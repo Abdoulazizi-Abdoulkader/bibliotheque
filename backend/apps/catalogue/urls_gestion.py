@@ -13,6 +13,7 @@ urlpatterns = [
     path("ressources/<int:pk>/", views_gestion.ressource, name="ressource"),
     path("sites/", views_gestion.sites, name="sites"),
     path("etiquettes.pdf", views_gestion.etiquettes, name="etiquettes"),
+    path("export/", views_gestion.export, name="export"),
     path("import/", views_gestion.import_catalogue, name="import"),
     path("import/modele.xlsx", views_gestion.import_modele, name="import_modele"),
 ]

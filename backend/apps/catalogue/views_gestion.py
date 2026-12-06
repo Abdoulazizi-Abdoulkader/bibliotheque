@@ -6,6 +6,7 @@ from datetime import timedelta
 from django.contrib import messages
 from django.db import transaction
 from django.db.models import Sum
+from django.http import HttpResponseBadRequest, StreamingHttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -13,10 +14,10 @@ from django.views.decorators.http import require_POST
 from apps.common.services import ServiceError
 from apps.comptes.habilitations import habilitation_requise
 
-from . import isbn_distant, services
+from . import isbn_distant, services, unimarc
 from .forms import AccesRessourceForm, AjoutExemplairesForm, NoticeForm, RessourceForm, SaisieRapideForm, SiteForm, StatutForm
 from .isbn import isbn_valide, normaliser_isbn
-from .models import ImportEnAttente, Notice, RessourceNumerique, Site
+from .models import ImportEnAttente, Notice, RessourceNumerique, Site, TypeDocument
 
 PERSONNEL = ("bibliothecaire", "admin_bu")
 
@@ -351,4 +352,20 @@ def import_modele(request):
         tampon.getvalue(), content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     )
     reponse["Content-Disposition"] = 'attachment; filename="modele_import_catalogue.xlsx"'
+    return reponse
+
+
+@habilitation_requise(*PERSONNEL)
+def export(request):
+    """Export UNIMARC ISO 2709 de tout le catalogue ou d'un type de document."""
+    if request.GET.get("format") != "mrc":
+        return render(request, "gestion/export.html", {"types": TypeDocument.choices})
+    type_document = request.GET.get("type", "")
+    notices = Notice.objects.all()
+    if type_document:
+        if type_document not in TypeDocument.values:
+            return HttpResponseBadRequest("Type de document inconnu.")
+        notices = notices.filter(type_document=type_document)
+    reponse = StreamingHttpResponse(unimarc.exporter(notices), content_type="application/marc")
+    reponse["Content-Disposition"] = f'attachment; filename="catalogue-uddm-{timezone.localdate():%Y-%m-%d}.mrc"'
     return reponse
