@@ -4,7 +4,7 @@
 
 L'UDDM n'a aujourd'hui qu'une bibliothèque tenue sur **registres papier** (aucune donnée à reprendre). On veut un
 **catalogue unique** mêlant ouvrages papier empruntables et documents numériques consultables en ligne, servi par une
-**application web Django** et une **écrans natifs dans les deux apps mobiles existantes** (étudiante et agent), pour les **étudiants** et le **personnel** ;
+**application web Django** et des **écrans natifs dans les deux apps mobiles existantes** (étudiante et agent), pour les **étudiants** et le **personnel** ;
 les lecteurs extérieurs viendront plus tard (modalités à définir — le modèle doit l'admettre sans refonte).
 
 Ce qui existe déjà et fixe le cadre :
