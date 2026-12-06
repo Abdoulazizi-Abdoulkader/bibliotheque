@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Règles de prêt — Bibliothèque{% endblock %}
+{% block contenu %}
+<h1>Règles de prêt</h1>
+<p>Le nombre de prêts simultanés se lit sur la règle générale de la catégorie, tous documents confondus. Une règle par type de document ne change que la durée et les renouvellements.</p>
+<table>
+  <thead><tr><th>Catégorie</th><th>Documents</th><th>Prêts simultanés</th><th>Durée</th><th>Renouvellements</th><th></th></tr></thead>
+  <tbody>
+  {% for r in regles %}
+    <tr>
+      <td>{{ r.get_categorie_display }}</td>
+      <td>{% if r.type_document %}{{ r.get_type_document_display }}{% else %}Tous (règle générale){% endif %}</td>
+      <td>{% if r.type_document %}—{% else %}{{ r.max_prets }}{% endif %}</td>
+      <td>{{ r.duree_jours }} jours</td>
+      <td>{{ r.renouvellements }}</td>
+      <td>{% if r.type_document %}<form method="post" class="en-ligne">{% csrf_token %}<input type="hidden" name="action" value="supprimer"><input type="hidden" name="regle" value="{{ r.pk }}"><button type="submit">Supprimer</button></form>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<h2>Modifier ou ajouter une règle</h2>
+<p>Une règle qui existe déjà pour la même catégorie et le même type est remplacée.</p>
+<form method="post" class="formulaire">{% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit">Enregistrer</button>
+</form>
+{% endblock %}

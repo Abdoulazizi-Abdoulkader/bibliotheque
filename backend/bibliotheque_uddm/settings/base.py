@@ -21,6 +21,7 @@ INSTALLED_APPS = [
     "apps.common",
     "apps.comptes",
     "apps.catalogue",
+    "apps.circulation",
 ]
 
 MIDDLEWARE = [
@@ -156,3 +157,19 @@ OIDC_FOURNISSEURS = {
 # ne doit pas laisser sa session au suivant (14 jours par défaut chez Django).
 SESSION_EXPIRE_AT_BROWSER_CLOSE = True
 SESSION_COOKIE_AGE = 4 * 3600
+
+# ─── Circulation ────────────────────────────────────────────────────────────
+# Un étudiant n'emprunte, ne renouvelle et ne réserve que si sa dernière
+# connexion (qui relit son inscription) date de moins de N jours.
+CIRCULATION_FRAICHEUR_JOURS = config("CIRCULATION_FRAICHEUR_JOURS", default=120, cast=int)
+
+# ─── E-mails (relances, réservations) ───────────────────────────────────────
+# SMTP d'O2switch en production ; console en développement (dev.py).
+EMAIL_BACKEND = config("EMAIL_BACKEND", default="django.core.mail.backends.smtp.EmailBackend")
+EMAIL_HOST = config("EMAIL_HOST", default="localhost")
+EMAIL_PORT = config("EMAIL_PORT", default=465, cast=int)
+EMAIL_HOST_USER = config("EMAIL_HOST_USER", default="")
+EMAIL_HOST_PASSWORD = config("EMAIL_HOST_PASSWORD", default="")
+EMAIL_USE_SSL = config("EMAIL_USE_SSL", default=True, cast=bool)
+EMAIL_TIMEOUT = 10
+DEFAULT_FROM_EMAIL = config("DEFAULT_FROM_EMAIL", default="Bibliothèque UDDM <bibliotheque@uddm.edu.ne>")
