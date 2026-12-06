@@ -1,4 +1,8 @@
 body { font-family: system-ui, sans-serif; margin: 0; color: #1d2733; }
+/* Lien d'évitement : hors écran, visible au focus (RGAA 12.7). */
+.evitement { position: absolute; left: -10000px; top: 0; z-index: 10; padding: .6rem 1rem; background: #fff; color: #0b4f6c; font-weight: 600; }
+.evitement:focus { left: 1rem; top: .5rem; }
+main:focus { outline: none; }
 .entete { display: flex; justify-content: space-between; align-items: center; padding: .8rem 1.5rem; background: #0b4f6c; }
 .entete a, .entete button { color: #fff; }
 .marque { font-weight: 600; text-decoration: none; }
@@ -24,7 +28,10 @@ main { max-width: 64rem; margin: 2rem auto; padding: 0 1.5rem; }
 table { border-collapse: collapse; }
 th, td { text-align: left; padding: .4rem .8rem; border-bottom: 1px solid #dde3e8; }
 .actions { display: flex; gap: 1rem; align-items: center; }
-.formulaire p { margin: .7rem 0; }
+.formulaire p, .formulaire > div { margin: .7rem 0; }
+.formulaire fieldset { border: 0; padding: 0; margin: 0; }
+.formulaire legend { font-weight: 600; padding: 0; }
+.requis > label::after, .requis legend::after { content: " *"; color: #b3261e; }
 .formulaire label { display: block; font-weight: 600; }
 .formulaire input[type=text], .formulaire input[type=number], .formulaire textarea, .formulaire select { width: 100%; max-width: 36rem; padding: .4rem; }
 .helptext { display: block; color: #5a6876; font-size: .85rem; }

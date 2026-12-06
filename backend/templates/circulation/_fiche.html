@@ -15,7 +15,7 @@
   {% endif %}{% endfor %}
   {% if prets %}
   <table>
-    <thead><tr><th>Document</th><th>Exemplaire</th><th>Échéance</th><th></th></tr></thead>
+    <thead><tr><th scope="col">Document</th><th scope="col">Exemplaire</th><th scope="col">Échéance</th><th scope="col"></th></tr></thead>
     <tbody>
     {% for p in prets %}
       <tr{% if p.retard %} class="retard"{% endif %}>

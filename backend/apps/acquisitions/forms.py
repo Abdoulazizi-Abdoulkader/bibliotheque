@@ -1,7 +1,9 @@
 from django import forms
 
+from apps.common.forms import FormulaireUDDM
 
-class SuggestionForm(forms.Form):
+
+class SuggestionForm(FormulaireUDDM):
     """Saisie seulement : les règles (longueurs, ISBN, limite) sont dans `services.suggerer`."""
 
     titre = forms.CharField(max_length=300, required=False)

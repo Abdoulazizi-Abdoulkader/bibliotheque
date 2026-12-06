@@ -4,7 +4,8 @@
 <h1>Compte local</h1>
 <p>Réservé aux comptes créés dans la bibliothèque. Étudiants et personnel : utilisez la <a href="{% url 'comptes:connexion' %}">connexion de l'université</a>.</p>
 <form method="post">{% csrf_token %}
-  {{ form.as_p }}
+  {% include "_obligatoires.html" with formulaire=form %}
+  {{ form.as_div }}
   <input type="hidden" name="next" value="{{ next }}">
   <button type="submit">Se connecter</button>
 </form>

@@ -10,7 +10,7 @@
 {% endif %}
 
 {% if analyse.erreurs %}
-<div class="erreurs">
+<div class="erreurs" role="alert">
   <h2>Le fichier contient des erreurs : rien n'a été importé</h2>
   <p>Corrigez ces lignes dans Excel, puis renvoyez le fichier.</p>
   <ul>{% for e in analyse.erreurs %}<li>{{ e }}</li>{% endfor %}</ul>

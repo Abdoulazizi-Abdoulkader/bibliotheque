@@ -4,7 +4,7 @@
 <h1>Règles de prêt</h1>
 <p>Le nombre de prêts simultanés se lit sur la règle générale de la catégorie, tous documents confondus. Une règle par type de document ne change que la durée et les renouvellements.</p>
 <table>
-  <thead><tr><th>Catégorie</th><th>Documents</th><th>Prêts simultanés</th><th>Durée</th><th>Renouvellements</th><th></th></tr></thead>
+  <thead><tr><th scope="col">Catégorie</th><th scope="col">Documents</th><th scope="col">Prêts simultanés</th><th scope="col">Durée</th><th scope="col">Renouvellements</th><th scope="col"></th></tr></thead>
   <tbody>
   {% for r in regles %}
     <tr>
@@ -21,7 +21,8 @@
 <h2>Modifier ou ajouter une règle</h2>
 <p>Une règle qui existe déjà pour la même catégorie et le même type est remplacée.</p>
 <form method="post" class="formulaire">{% csrf_token %}
-  {{ form.as_p }}
+  {% include "_obligatoires.html" with formulaire=form %}
+  {{ form.as_div }}
   <button type="submit">Enregistrer</button>
 </form>
 {% endblock %}

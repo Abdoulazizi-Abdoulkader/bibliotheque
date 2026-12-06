@@ -8,9 +8,10 @@
   <link rel="stylesheet" href="{% static 'css/bibliotheque.css' %}">
 </head>
 <body class="liseuse">
+  <a class="evitement" href="#contenu">Aller au document</a>
   <header class="liseuse-barre">
     <a href="{% url 'catalogue:notice' notice.pk %}">← Retour à la notice</a>
-    <span class="liseuse-titre" title="{{ notice.titre }}">{{ notice.titre }} — {{ ressource.libelle }}</span>
+    <h1 class="liseuse-titre" title="{{ notice.titre }}">{{ notice.titre }} — {{ ressource.libelle }}</h1>
     <nav aria-label="Navigation dans le document">
       <button type="button" id="precedente" aria-label="Page précédente">‹</button>
       <span><input type="number" id="numero" min="1" value="1" aria-label="Numéro de page"> / <span id="total">…</span></span>
@@ -20,7 +21,7 @@
       {% if telechargeable %}<a class="bouton" href="{% url 'catalogue:telecharger' ressource.pk %}">Télécharger</a>{% endif %}
     </nav>
   </header>
-  <main class="liseuse-page">
+  <main class="liseuse-page" id="contenu" tabindex="-1">
     <p id="etat" role="status">Chargement du document…</p>
     <canvas id="page" aria-label="Page du document"></canvas>
   </main>

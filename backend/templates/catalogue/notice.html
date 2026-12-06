@@ -43,7 +43,7 @@
   <h2>Disponibilité</h2>
   {% if disponibilite %}
   <table>
-    <thead><tr><th>Site</th><th>Exemplaires</th></tr></thead>
+    <thead><tr><th scope="col">Site</th><th scope="col">Exemplaires</th></tr></thead>
     <tbody>
       {% for d in disponibilite %}<tr><td>{{ d.site.libelle }}</td><td>{{ d.disponibles }} disponible{{ d.disponibles|pluralize }} sur {{ d.total }}</td></tr>{% endfor %}
     </tbody>

@@ -1,5 +1,7 @@
 from django import forms
 
+from apps.common.forms import FormulaireUDDM
+
 from .models import EMBARGOS_MOIS, Diffusion, Licence, TypeDepot
 
 ATTESTATION_AUTEUR = (
@@ -17,7 +19,7 @@ def _decouper(texte: str) -> list[str]:
     return [m.strip() for m in (texte or "").replace("\n", ";").split(";") if m.strip()]
 
 
-class DepotForm(forms.Form):
+class DepotForm(FormulaireUDDM):
     """Saisie seulement : toutes les règles sont dans `services._valider`."""
 
     type_document = forms.ChoiceField(label="Type de travail", choices=TypeDepot.choices)
@@ -60,7 +62,7 @@ class DepotForm(forms.Form):
         return initial
 
 
-class ValidationForm(forms.Form):
+class ValidationForm(FormulaireUDDM):
     """Ce que la BU peut corriger avant de valider (la diffusion seulement vers plus fermé : contrôlé par le service)."""
 
     titre = forms.CharField(max_length=300)

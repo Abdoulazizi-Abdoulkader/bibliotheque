@@ -13,7 +13,8 @@
 {% endif %}
 <form method="post" enctype="multipart/form-data" class="formulaire">{% csrf_token %}
   {% if not notice %}<p>Saisissez l'ISBN puis « Pré-remplir » pour reprendre la notice de la BnF ou d'Open Library. Seul l'ISBN leur est transmis.</p>{% endif %}
-  {{ form.as_p }}
+  {% include "_obligatoires.html" with formulaire=form %}
+  {{ form.as_div }}
   <button type="submit" class="bouton">Enregistrer</button>
   {% if not notice %}<button type="submit" name="action" value="prefill" class="bouton" formnovalidate>Pré-remplir par l'ISBN</button>{% endif %}
 </form>

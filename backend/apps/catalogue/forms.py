@@ -1,5 +1,7 @@
 from django import forms
 
+from apps.common.forms import FormulaireUDDM
+
 from .isbn import isbn_valide, normaliser_isbn
 from apps.comptes.models import Categorie
 
@@ -11,7 +13,7 @@ def _lignes(texte: str) -> list[str]:
     return [l.strip() for l in (texte or "").splitlines() if l.strip()]
 
 
-class NoticeForm(forms.Form):
+class NoticeForm(FormulaireUDDM):
     titre = forms.CharField(max_length=300)
     sous_titre = forms.CharField(max_length=300, required=False, label="Sous-titre")
     auteurs = forms.CharField(
@@ -63,13 +65,13 @@ class SaisieRapideForm(NoticeForm):
         return donnees
 
 
-class AjoutExemplairesForm(forms.Form):
+class AjoutExemplairesForm(FormulaireUDDM):
     nombre = forms.IntegerField(min_value=1, max_value=NOMBRE_MAX_EXEMPLAIRES, initial=1)
     site = forms.ModelChoiceField(queryset=Site.objects.filter(actif=True))
     cote = forms.CharField(max_length=50, required=False)
 
 
-class StatutForm(forms.Form):
+class StatutForm(FormulaireUDDM):
     exemplaire = forms.ModelChoiceField(queryset=Exemplaire.objects.none(), widget=forms.HiddenInput)
     statut = forms.ChoiceField(choices=[(s.value, s.label) for s in STATUTS_GESTION])
     motif = forms.CharField(max_length=150, required=False)
@@ -79,7 +81,7 @@ class StatutForm(forms.Form):
         self.fields["exemplaire"].queryset = notice.exemplaires.all()
 
 
-class SiteForm(forms.Form):
+class SiteForm(FormulaireUDDM):
     code = forms.CharField(max_length=10)
     libelle = forms.CharField(max_length=150, label="Libellé")
 
@@ -87,7 +89,7 @@ class SiteForm(forms.Form):
 CATEGORIES_LECTEURS = [(c, l) for c, l in Categorie.choices if c != Categorie.TECHNIQUE]
 
 
-class AccesRessourceForm(forms.Form):
+class AccesRessourceForm(FormulaireUDDM):
     """Libellé et accès d'un document. Les règles (catégories requises, EPUB…) restent dans les services."""
 
     libelle = forms.CharField(max_length=150, initial="Texte intégral", label="Libellé")

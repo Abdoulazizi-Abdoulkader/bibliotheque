@@ -10,7 +10,7 @@
 {% endif %}
 <h2>Premières lignes</h2>
 <table>
-  <thead><tr><th>Ligne</th><th>Titre</th><th>Auteurs</th><th>Année</th><th>Exemplaires</th><th>Site</th></tr></thead>
+  <thead><tr><th scope="col">Ligne</th><th scope="col">Titre</th><th scope="col">Auteurs</th><th scope="col">Année</th><th scope="col">Exemplaires</th><th scope="col">Site</th></tr></thead>
   <tbody>
   {% for l in apercu %}
     <tr><td>{{ l.numero }}</td><td>{{ l.donnees.titre }}</td><td>{{ l.auteurs|join:" ; " }}</td><td>{{ l.donnees.annee|default_if_none:"" }}</td><td>{{ l.exemplaires }}</td><td>{{ l.site_code }}</td></tr>

@@ -7,26 +7,28 @@
   <link rel="stylesheet" href="{% static 'css/bibliotheque.css' %}">
 </head>
 <body>
+  <a class="evitement" href="#contenu">Aller au contenu</a>
   <header class="entete">
     <a class="marque" href="{% url 'accueil' %}">Bibliothèque numérique — UDDM</a>
-    <nav class="compte">
+    <nav class="compte" aria-label="Menu principal">
       {% if user.is_authenticated %}
-      {% if droits.gestion %}<a href="{% url 'circulation:guichet' %}">Guichet</a> <a href="{% url 'gestion:accueil' %}">Gestion</a>{% endif %}
-      <a href="{% url 'circulation:compte' %}">Mon compte</a>
-      {% if user.categorie == "ETUDIANT" %}<a href="{% url 'depots:mes_depots' %}">Mon mémoire</a>{% endif %}
+      {% url 'circulation:guichet' as u_guichet %}{% url 'gestion:accueil' as u_gestion %}{% url 'circulation:compte' as u_compte %}{% url 'depots:mes_depots' as u_depots %}
+      {% if droits.gestion %}<a href="{{ u_guichet }}"{% if request.path == u_guichet %} aria-current="page"{% endif %}>Guichet</a> <a href="{{ u_gestion }}"{% if request.path == u_gestion %} aria-current="page"{% endif %}>Gestion</a>{% endif %}
+      <a href="{{ u_compte }}"{% if request.path == u_compte %} aria-current="page"{% endif %}>Mon compte</a>
+      {% if user.categorie == "ETUDIANT" %}<a href="{{ u_depots }}"{% if request.path == u_depots %} aria-current="page"{% endif %}>Mon mémoire</a>{% endif %}
       <span>{{ user }}</span>
       <form method="post" action="{% url 'comptes:deconnexion' %}" class="en-ligne">{% csrf_token %}<button type="submit">Se déconnecter</button></form>
       {% else %}
-      <a href="{% url 'comptes:connexion' %}">Se connecter</a>
+      {% url 'comptes:connexion' as u_connexion %}<a href="{{ u_connexion }}"{% if request.path == u_connexion %} aria-current="page"{% endif %}>Se connecter</a>
       {% endif %}
     </nav>
   </header>
   {% if messages %}
   <ul class="messages">
-    {% for message in messages %}<li class="message {{ message.tags }}">{{ message }}</li>{% endfor %}
+    {% for message in messages %}<li class="message {{ message.tags }}" role="{% if message.level_tag == 'error' %}alert{% else %}status{% endif %}">{{ message }}</li>{% endfor %}
   </ul>
   {% endif %}
-  <main>{% block contenu %}{% endblock %}</main>
+  <main id="contenu" tabindex="-1">{% block contenu %}{% endblock %}</main>
   <footer class="pied"><a href="{% url 'confidentialite' %}">Vos données personnelles</a></footer>
 </body>
 </html>

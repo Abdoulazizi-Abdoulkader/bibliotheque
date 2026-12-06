@@ -11,6 +11,7 @@ DEBUG = False
 ALLOWED_HOSTS = config("ALLOWED_HOSTS", default="", cast=lambda v: [h.strip() for h in v.split(",") if h.strip()])
 
 INSTALLED_APPS = [
+    "django.forms",  # gabarits de formulaire par défaut, surchargés dans templates/django/forms/
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -43,6 +44,9 @@ MIDDLEWARE = [
 
 ROOT_URLCONF = "bibliotheque_uddm.urls"
 WSGI_APPLICATION = "bibliotheque_uddm.wsgi.application"
+
+# Les gabarits de formulaire passent par TEMPLATES : `templates/django/forms/` peut en surcharger (erreurs annoncées).
+FORM_RENDERER = "django.forms.renderers.TemplatesSetting"
 
 TEMPLATES = [
     {

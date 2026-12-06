@@ -5,7 +5,7 @@
 <h1>Sites de la bibliothèque</h1>
 <p>Un site fermé reste visible sur les notices mais ne reçoit plus d'exemplaires.</p>
 <table>
-  <thead><tr><th>Code</th><th>Libellé</th><th>État</th><th></th></tr></thead>
+  <thead><tr><th scope="col">Code</th><th scope="col">Libellé</th><th scope="col">État</th><th scope="col"></th></tr></thead>
   <tbody>
   {% for s in sites %}
     <tr>
@@ -18,7 +18,8 @@
 <h2>Nouveau site</h2>
 <form method="post" class="formulaire">{% csrf_token %}
   <input type="hidden" name="action" value="creer">
-  {{ form.as_p }}
+  {% include "_obligatoires.html" with formulaire=form %}
+  {{ form.as_div }}
   <button type="submit">Créer</button>
 </form>
 {% endblock %}

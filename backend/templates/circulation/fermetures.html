@@ -5,7 +5,7 @@
 <p>Une échéance qui tombe un jour fermé passe au jour d'ouverture suivant ; les jours fermés ne comptent ni dans un
 retard ni dans le délai de retrait d'une réservation. Les échéances déjà fixées ne changent pas.</p>
 <table>
-  <thead><tr><th scope="col">Du</th><th scope="col">Au</th><th scope="col">Motif</th><th></th></tr></thead>
+  <thead><tr><th scope="col">Du</th><th scope="col">Au</th><th scope="col">Motif</th><th scope="col"></th></tr></thead>
   <tbody>
   {% for f in fermetures %}
     <tr>
@@ -19,7 +19,8 @@ retard ni dans le délai de retrait d'une réservation. Les échéances déjà f
 </table>
 <h2>Ajouter une période</h2>
 <form method="post" class="formulaire">{% csrf_token %}
-  {{ form.as_p }}
+  {% include "_obligatoires.html" with formulaire=form %}
+  {{ form.as_div }}
   <button type="submit">Enregistrer</button>
 </form>
 {% endblock %}

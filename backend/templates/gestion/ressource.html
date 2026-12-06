@@ -7,7 +7,8 @@
 <p class="meta">La lecture en ligne seule décourage la copie sans l'empêcher.</p>
 <form method="post" class="formulaire">{% csrf_token %}
   <input type="hidden" name="action" value="modifier">
-  {{ form.as_p }}
+  {% include "_obligatoires.html" with formulaire=form %}
+  {{ form.as_div }}
   <button type="submit">Enregistrer</button>
 </form>
 {% endblock %}

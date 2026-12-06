@@ -17,7 +17,8 @@
   <h2>Valider</h2>
   <p>La diffusion peut être restreinte, jamais élargie par rapport au choix de l'étudiant.</p>
   <form method="post" class="formulaire">{% csrf_token %}<input type="hidden" name="action" value="valider">
-    {{ form.as_p }}
+    {% include "_obligatoires.html" with formulaire=form %}
+    {{ form.as_div }}
     <button type="submit">Valider et cataloguer</button>
   </form>
   {% endif %}

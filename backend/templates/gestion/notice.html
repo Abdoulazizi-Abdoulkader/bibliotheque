@@ -11,7 +11,7 @@
 
 <h2>Exemplaires</h2>
 <table>
-  <thead><tr><th>Code-barres</th><th>Site</th><th>Cote</th><th>Statut</th><th>Changer le statut</th></tr></thead>
+  <thead><tr><th scope="col">Code-barres</th><th scope="col">Site</th><th scope="col">Cote</th><th scope="col">Statut</th><th scope="col">Changer le statut</th></tr></thead>
   <tbody>
   {% for e in exemplaires %}
     <tr>
@@ -37,7 +37,7 @@
 <h2>Documents numériques</h2>
 <p class="meta">La lecture en ligne seule décourage la copie sans l'empêcher.</p>
 <table>
-  <thead><tr><th>Libellé</th><th>Nature</th><th>Accès</th><th>Mode</th><th>Taille</th><th>Consultations</th><th>État</th><th></th></tr></thead>
+  <thead><tr><th scope="col">Libellé</th><th scope="col">Nature</th><th scope="col">Accès</th><th scope="col">Mode</th><th scope="col">Taille</th><th scope="col">Consultations</th><th scope="col">État</th><th scope="col"></th></tr></thead>
   <tbody>
   {% for r in ressources %}
     <tr>
@@ -64,7 +64,8 @@
 
 <h3>Ajouter un document</h3>
 <form method="post" action="{% url 'gestion:ressource_ajouter' notice.pk %}" enctype="multipart/form-data" class="formulaire">{% csrf_token %}
-  {{ ressource_form.as_p }}
+  {% include "_obligatoires.html" with formulaire=ressource_form %}
+  {{ ressource_form.as_div }}
   <button type="submit">Ajouter le document</button>
 </form>
 
@@ -79,7 +80,8 @@
 <h2>Ajouter des exemplaires</h2>
 <form method="post" class="formulaire en-ligne-formulaire">{% csrf_token %}
   <input type="hidden" name="action" value="ajouter">
-  {{ ajout_form.as_p }}
+  {% include "_obligatoires.html" with formulaire=ajout_form %}
+  {{ ajout_form.as_div }}
   <button type="submit">Ajouter</button>
 </form>
 {% endblock %}
