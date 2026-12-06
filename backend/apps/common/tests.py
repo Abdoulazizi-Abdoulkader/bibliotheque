@@ -48,3 +48,15 @@ class ServiceErrorTests(SimpleTestCase):
     def test_code_et_message(self):
         e = ServiceError("Refusé", code="refuse")
         self.assertEqual((e.message, e.code), ("Refusé", "refuse"))
+
+
+from apps.common.texte import normaliser  # noqa: E402
+
+
+class NormaliserTests(SimpleTestCase):
+    def test_normaliser(self):
+        self.assertEqual(normaliser("  Mémoire  de fin d’études — AGRONOMIE "), "memoire de fin d etudes agronomie")
+
+    def test_normaliser_vide(self):
+        self.assertEqual(normaliser(None), "")
+        self.assertEqual(normaliser("  « » "), "")
