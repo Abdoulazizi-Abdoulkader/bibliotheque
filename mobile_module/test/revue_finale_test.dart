@@ -78,4 +78,18 @@ void main() {
     expect(client.compte('deconnecter'), 1);
     expect(await CoffreJetons().rafraichissement(), isNull);
   });
+
+  testWidgets("la déconnexion de l'hôte vide aussi les écrans ouverts", (tester) async {
+    await CoffreJetons().enregistrer(
+        acces: 'a',
+        rafraichissement: 'r',
+        lecteur: const Lecteur(nom: 'Aïcha Issa', categorie: 'ETUDIANT', matricule: 'UDDM26001'));
+    await tester.pumpWidget(h.app_(const CompteEcran()));
+    await tester.pumpAndSettle();
+    expect(find.text('Se connecter'), findsNothing);
+    await deconnecterBibliotheque(h.hote);
+    await tester.pumpAndSettle();
+    expect(find.text('Se connecter'), findsOneWidget);
+    expect(await CoffreJetons().rafraichissement(), isNull);
+  });
 }

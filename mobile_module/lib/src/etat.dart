@@ -39,9 +39,20 @@ class BibliothequeScope extends StatefulWidget {
   State<BibliothequeScope> createState() => _BibliothequeScopeState();
 }
 
-/// À appeler à la déconnexion de l'app hôte (téléphone partagé) : jeton mis en liste noire si possible, clés effacées.
-Future<void> deconnecterBibliotheque(HoteBibliotheque hote) =>
-    (hote.client ?? ClientBibliothequeDio(api: hote.api, coffre: CoffreJetons(hote.stockage))).deconnecter();
+/// Sessions des `BibliothequeScope` montés, prévenues par [deconnecterBibliotheque].
+final _sessions = <SessionBibliotheque>{};
+
+/// À appeler à la déconnexion de l'app hôte (téléphone partagé) : jeton mis en liste noire si possible, clés effacées,
+/// et les écrans du paquet encore ouverts reviennent à la connexion.
+Future<void> deconnecterBibliotheque(HoteBibliotheque hote) async {
+  final ouvertes = _sessions.where((s) => s.hote.api == hote.api).toList();
+  if (ouvertes.isEmpty) {
+    await (hote.client ?? ClientBibliothequeDio(api: hote.api, coffre: CoffreJetons(hote.stockage))).deconnecter();
+  }
+  for (final s in ouvertes) {
+    await s.deconnecter();
+  }
+}
 
 class _BibliothequeScopeState extends State<BibliothequeScope> {
   late EtatBibliotheque _etat;
@@ -58,6 +69,7 @@ class _BibliothequeScopeState extends State<BibliothequeScope> {
     final client = hote.client ??
         ClientBibliothequeDio(api: hote.api, coffre: coffre, surSessionExpiree: () => session.restaurer());
     session = SessionBibliotheque(hote: hote, coffre: coffre, client: client)..restaurer();
+    _sessions.add(session);
     return EtatBibliotheque._(session);
   }
 
@@ -71,16 +83,21 @@ class _BibliothequeScopeState extends State<BibliothequeScope> {
         a.fournisseur != b.fournisseur ||
         a.client != b.client ||
         a.stockage != b.stockage) {
-      _etat.session.dispose();
+      _fermer();
       _etat = _creer(b);
     } else {
       _etat.session.hote = b;
     }
   }
 
+  void _fermer() {
+    _sessions.remove(_etat.session);
+    _etat.session.dispose();
+  }
+
   @override
   void dispose() {
-    _etat.session.dispose();
+    _fermer();
     super.dispose();
   }
 
