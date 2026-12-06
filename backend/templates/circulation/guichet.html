@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Guichet — Bibliothèque{% endblock %}
+{% block contenu %}
+<h1>Guichet</h1>
+<nav class="onglets">
+  <a href="?onglet=pret"{% if onglet != "retour" %} aria-current="page"{% endif %}>Prêt</a>
+  <a href="?onglet=retour"{% if onglet == "retour" %} aria-current="page"{% endif %}>Retour</a>
+  {% if droits.admin_bu %}<a href="{% url 'circulation:regles' %}">Règles de prêt</a>{% endif %}
+</nav>
+
+{% if onglet == "retour" %}
+<form method="post" class="scan" data-guichet>{% csrf_token %}
+  <input type="hidden" name="action" value="retour">
+  <label for="code-retour">Étiquette de l'exemplaire rendu</label>
+  <input id="code-retour" name="code" autocomplete="off" autofocus required>
+  <button type="submit">Rendre</button>
+</form>
+{% else %}
+  {% if candidats %}
+  <h2>Choisissez le lecteur</h2>
+  <ul class="candidats">
+    {% for c in candidats %}
+    <li><form method="post" class="en-ligne">{% csrf_token %}<input type="hidden" name="action" value="choisir"><input type="hidden" name="lecteur" value="{{ c.pk }}"><button type="submit">{{ c.nom_complet|default:c.username }}</button></form>
+      <span class="meta">{{ c.get_categorie_display }} · {{ c.get_fournisseur_display }} · {{ c.sub }}{% if c.entite_libelle %} · {{ c.entite_libelle }}{% endif %}</span></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% if lecteur %}
+  {% include "circulation/_fiche.html" %}
+  <form method="post" class="scan" data-guichet>{% csrf_token %}
+    <input type="hidden" name="action" value="preter">
+    <label for="code-exemplaire">Étiquette de l'exemplaire à prêter</label>
+    <input id="code-exemplaire" name="code" autocomplete="off" autofocus required>
+    <button type="submit">Prêter</button>
+  </form>
+  <form method="post">{% csrf_token %}<input type="hidden" name="action" value="suivant"><button type="submit">Lecteur suivant</button></form>
+  {% else %}
+  <form method="post" class="scan" data-guichet>{% csrf_token %}
+    <input type="hidden" name="action" value="lecteur">
+    <label for="code-lecteur">Carte du lecteur (matricule) ou nom</label>
+    <input id="code-lecteur" name="code" autocomplete="off" autofocus required>
+    <button type="submit">Chercher</button>
+  </form>
+  {% endif %}
+{% endif %}
+<script src="{% static 'js/guichet.js' %}" defer></script>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% load circulation %}
+<section class="fiche">
+  <h2>{{ lecteur.nom_complet|default:lecteur.username }}</h2>
+  <p class="meta">{{ lecteur.get_categorie_display }}{% if lecteur.sub %} · {{ lecteur.sub }}{% endif %}{% if lecteur.entite_libelle %} · {{ lecteur.entite_libelle }}{% endif %}{% if lecteur.section_libelle %} · {{ lecteur.section_libelle }}{% endif %}</p>
+  {% if motif_refus %}<p class="refus">{{ motif_refus }}</p>{% endif %}
+  {% if suspendu_jusqua %}<p class="refus">Suspendu jusqu'au {{ suspendu_jusqua|date:"d/m/Y" }} inclus.</p>{% endif %}
+  <p>{{ prets|length }} prêt{% if prets|length > 1 %}s{% endif %} en cours sur {{ max_prets }}</p>
+  {% for r in reservations %}{% if r.statut == "MISE_DE_COTE" %}
+  <p class="evidence">Exemplaire {{ r.exemplaire.code_barres }} mis de côté pour ce lecteur ({{ r.exemplaire.site }}) jusqu'au {{ r.expire_le|date:"d/m/Y" }} : « {{ r.notice.titre }} ».</p>
+  {% endif %}{% endfor %}
+  {% if prets %}
+  <table>
+    <thead><tr><th>Document</th><th>Exemplaire</th><th>Échéance</th><th></th></tr></thead>
+    <tbody>
+    {% for p in prets %}
+      <tr{% if p.retard %} class="retard"{% endif %}>
+        <td>{{ p.exemplaire.notice.titre }}</td>
+        <td>{{ p.exemplaire.code_barres }}</td>
+        <td>{{ p.echeance|date:"d/m/Y" }}{% if p.retard %} — {{ p.retard }} jour{{ p.retard|pluralize }} de retard{% endif %}</td>
+        <td class="actions">
+          {% if p.renouvelable %}<form method="post" class="en-ligne">{% csrf_token %}<input type="hidden" name="action" value="renouveler"><input type="hidden" name="pret" value="{{ p.pk }}"><button type="submit">Renouveler</button></form>{% endif %}
+          <form method="post" class="en-ligne">{% csrf_token %}<input type="hidden" name="action" value="perdu"><input type="hidden" name="pret" value="{{ p.pk }}"><input type="text" name="motif" placeholder="Motif de la perte" aria-label="Motif de la perte"><button type="submit">Déclarer perdu</button></form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</section>

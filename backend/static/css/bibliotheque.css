@@ -48,3 +48,17 @@ body.liseuse { margin: 0; background: #3a3a3a; }
 .documents { list-style: none; padding: 0; }
 .documents li { padding: .5rem 0; border-bottom: 1px solid #eee; }
 .documents .raison { color: #8a4b00; }
+
+/* Circulation */
+.onglets { display: flex; gap: 1.5rem; margin: 1rem 0; border-bottom: 1px solid #dde3e8; }
+.onglets a { padding: .4rem 0; text-decoration: none; }
+.onglets a[aria-current] { font-weight: 600; border-bottom: 3px solid #0b4f6c; }
+.scan { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 1rem 0; }
+.scan label { flex-basis: 100%; font-weight: 600; }
+.scan input { font-size: 1.3rem; padding: .5rem; min-width: 18rem; }
+.refus { color: #b3261e; font-weight: 600; }
+.evidence, .message.evidence { background: #fff3cd; border-left: 6px solid #b77d00; padding: .7rem 1rem; font-size: 1.15rem; font-weight: 600; }
+.message.warning { background: #fff8e1; }
+tr.retard td { color: #b3261e; }
+.candidats li { margin: .5rem 0; }
+.fiche { margin: 1rem 0; padding: 1rem; border: 1px solid #dde3e8; border-radius: .4rem; }

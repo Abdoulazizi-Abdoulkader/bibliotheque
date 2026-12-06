@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load circulation %}
 {% block title %}{{ notice.titre }} — Bibliothèque numérique{% endblock %}
 {% block contenu %}
 <p><a href="{% url 'catalogue:recherche' %}">← Catalogue</a></p>
@@ -50,5 +51,6 @@
   {% else %}
   <p>Aucun exemplaire disponible.</p>
   {% endif %}
+  {% bloc_reservation notice %}
 </article>
 {% endblock %}

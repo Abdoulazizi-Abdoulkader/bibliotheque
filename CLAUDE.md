@@ -118,3 +118,25 @@ PyMySQL — version épinglée, voir le commentaire de `base.py`).
   `pdfjs-dist` et changer `VERSION` (le test `test_pdfjs_embarque` la vérifie). Pas de requêtes partielles
   (`disableRange`). Les adresses passent par `json_script` (`liseuse-donnees`).
 
+
+## Circulation (`apps/circulation`, lot 5)
+
+- **Toute écriture par `circulation/services.py`** : `preter`, `rendre`, `renouveler`, `declarer_perdu`, `lever_suspension`,
+  `reserver`, `annuler_reservation`, `mettre_de_cote`, `expirer_reservations`, `enregistrer_regle`. Verrou **exemplaire
+  puis lecteur** (`select_for_update`) ; contrainte `pret_en_cours_unique` (un prêt en cours par exemplaire). Seul ce
+  module pose `PRETE` et `RESERVE`.
+- **`regles.motif_refus(lecteur, pour=…)` est la seule règle d'accès** (emprunter, renouveler, réserver), dans l'ordre :
+  compte désactivé, catégorie sans règle, étudiant non inscrit, étudiant dont la dernière connexion date de plus de
+  `CIRCULATION_FRAICHEUR_JOURS` (120), suspension, prêt en retard. Rendre reste toujours possible.
+- **`RegleCirculation`** : `type_document` vide = règle générale (porte le quota, tous types confondus) ; une règle par
+  type ne change que durée et renouvellements. Défauts (migration 0002) : étudiant 3/14 j/1, personnel 5/30 j/2.
+  Écran `/circulation/regles/` réservé à `admin_bu`.
+- **Retard de N jours → suspension de N jours** à la suite de celle en cours ; pas d'amende.
+- **Réservation** seulement si rien n'est en rayon (DISPONIBLE sur un site ouvert) ; file FIFO ; au retour, l'exemplaire
+  est mis de côté 3 jours pour le premier (`RESERVE`), puis passe au suivant (`expirer_reservations`). Prêter un exemplaire
+  au lecteur qui avait réservé la notice honore sa réservation.
+- **E-mails** (`notifications.envoyer`) : ne lèvent jamais, rien sans adresse, envoyés en `transaction.on_commit`
+  (en test : `captureOnCommitCallbacks(execute=True)`). Gabarits `templates/circulation/emails/*.txt` : 1re ligne = objet.
+- **Guichet** `/circulation/guichet/` (douchette = clavier + Entrée) : `guichet.identifier_lecteur` (matricule exact chez
+  eScolarité/ENT, sinon nom) et `identifier_exemplaire` reconnaissent un code scanné dans le mauvais champ. Un lecteur
+  qui ne s'est jamais connecté n'existe pas : aucune création de compte au guichet. « Mon compte » : `/circulation/compte/`.

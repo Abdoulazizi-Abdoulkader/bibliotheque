@@ -1,0 +1,13 @@
+{% load circulation %}
+{% if reservation %}
+  {% if reservation.statut == "MISE_DE_COTE" %}
+  <p class="evidence">Un exemplaire est mis de côté pour vous à {{ reservation.exemplaire.site }} jusqu'au {{ reservation.expire_le|date:"d/m/Y" }}.</p>
+  {% else %}
+  <p>Vous êtes {{ reservation.rang|rang }} dans la file. <a href="{% url 'circulation:compte' %}">Mon compte</a></p>
+  {% endif %}
+{% elif peut_reserver %}
+<form method="post" action="{% url 'circulation:reserver' notice.pk %}">{% csrf_token %}<button type="submit" class="bouton">Réserver</button></form>
+<p class="meta">Aucun exemplaire en rayon : réservez, un e-mail vous préviendra quand il sera mis de côté pour vous.</p>
+{% elif motif %}
+<p class="raison">Réservation impossible : {{ motif }}</p>
+{% endif %}
