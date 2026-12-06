@@ -3,6 +3,7 @@
 from django.db.models import Count, Exists, OuterRef, Q
 
 from apps.catalogue.models import HORS_FONDS, RessourceNumerique, StatutExemplaire
+from apps.circulation.services import rang_dans_la_file
 
 
 def annoter(notices):
@@ -75,4 +76,54 @@ def etat_reservation(etat: dict | None) -> dict | None:
         "site": str(r.exemplaire.site) if r and r.exemplaire_id else None,
         "peut_reserver": etat["peut_reserver"],
         "motif": etat["motif"],
+    }
+
+
+def pret(p) -> dict:
+    return {
+        "id": p.pk,
+        "notice_id": p.exemplaire.notice_id,
+        "titre": p.exemplaire.notice.titre,
+        "code_barres": p.exemplaire.code_barres,
+        "site": str(p.exemplaire.site),
+        "echeance": _date(p.echeance),
+        "jours_de_retard": getattr(p, "retard", p.jours_de_retard()),
+        "renouvellements": p.renouvellements,
+        "renouvelable": getattr(p, "renouvelable", False),
+    }
+
+
+def reservation(r) -> dict:
+    return {
+        "id": r.pk,
+        "notice_id": r.notice_id,
+        "titre": r.notice.titre,
+        "statut": r.statut,
+        "rang": r.rang if hasattr(r, "rang") else rang_dans_la_file(r),
+        "site": str(r.exemplaire.site) if r.exemplaire_id else None,
+        "expire_le": _date(r.expire_le),
+    }
+
+
+def compte(fiche: dict, historique) -> dict:
+    l = fiche["lecteur"]
+    return {
+        "nom": l.nom_complet,
+        "matricule": l.sub,
+        "fournisseur": l.fournisseur,
+        "categorie": l.categorie,
+        "categorie_libelle": l.get_categorie_display(),
+        "entite": l.entite_libelle,
+        "section": l.section_libelle,
+        "email": l.email,
+        "motif_refus": fiche["motif_refus"],
+        "suspendu_jusqua": _date(fiche["suspendu_jusqua"]),
+        "max_prets": fiche["max_prets"],
+        "prets": [pret(p) for p in fiche["prets"]],
+        "reservations": [reservation(r) for r in fiche["reservations"]],
+        "historique": [
+            {"notice_id": p.exemplaire.notice_id, "titre": p.exemplaire.notice.titre, "date_pret": _date(p.date_pret.date()),
+             "date_retour": _date(p.date_retour.date()), "perdu": p.perdu}
+            for p in historique
+        ],
     }

@@ -142,3 +142,19 @@ PyMySQL — version épinglée, voir le commentaire de `base.py`).
 - **Guichet** `/circulation/guichet/` (douchette = clavier + Entrée) : `guichet.identifier_lecteur` (matricule exact chez
   eScolarité/ENT, sinon nom) et `identifier_exemplaire` reconnaissent un code scanné dans le mauvais champ. Un lecteur
   qui ne s'est jamais connecté n'existe pas : aucune création de compte au guichet. « Mon compte » : `/circulation/compte/`.
+
+## API et courtier mobile (`apps/api`, `apps/comptes/courtier.py`, lot 6)
+
+- **Contrat** : `docs/api-v1.md` (formes JSON, codes d'erreur, parcours du courtier). Le paquet Flutter s'écrit contre
+  lui ; toute route nouvelle doit y figurer (`test_documentation_couvre_les_routes`).
+- **Courtier** : `/auth/mobile/<fournisseur>/?app=…&code_challenge=…&code_challenge_method=S256` ; apps et schémas dans
+  `settings.APPS_MOBILES` (fournisseur imposé par app). Le retour OIDC est **celui du web** (marqueur de session
+  `courtier_mobile`, 10 min) : rien à déclarer de plus chez les fournisseurs, et pas de `login()` web. Redirection vers
+  l'app par `courtier.rediriger_vers_app` (Django refuse sinon les schémas non web). Code 60 s, usage unique, gardé en
+  empreinte SHA-256, lié au défi PKCE ; `echanger_code` répond toujours `code_invalide`, quelle que soit la cause.
+- **Jetons** SimpleJWT : accès 15 min, rafraîchissement 30 jours sans rotation, liste noire à la déconnexion.
+- **Erreurs** : `ServiceError` → 400 `{"detail", "code"}` (`apps.api.erreurs.gestionnaire`) ; objet d'un autre lecteur → 404.
+- **Fichiers** : `ressources/<pk>/acces/` signe une adresse `fichiers/<jeton>/` (300 s, lecteur dans le jeton) ; `peut_lire`
+  est revérifiée au téléchargement. `views_lecture.servir_fichier` est partagé avec le web.
+- Les sélecteurs (`circulation.selectors.fiche`, `etat_reservation`, `catalogue.selectors.ressources_listees`) servent le
+  web et l'API : une règle ne s'écrit qu'une fois.
