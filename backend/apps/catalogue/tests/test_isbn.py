@@ -12,7 +12,7 @@ class IsbnTests(SimpleTestCase):
         self.assertTrue(isbn_valide("080442957X"))
 
     def test_isbn10_valide(self):
-        self.assertTrue(isbn_valide("2070368228"))
+        self.assertTrue(isbn_valide("207036822X"))
 
     def test_isbn_faux(self):
         self.assertFalse(isbn_valide("9782070368229"))
