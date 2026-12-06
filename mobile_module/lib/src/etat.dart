@@ -18,9 +18,13 @@ class EtatBibliotheque {
 
 /// À placer au-dessus des écrans du paquet (une fois, au-dessus du `Navigator` : `MaterialApp.builder`).
 class BibliothequeScope extends StatefulWidget {
-  const BibliothequeScope({super.key, required this.hote, required this.child});
+  const BibliothequeScope({super.key, required this.hote, this.identite, required this.child});
 
   final HoteBibliotheque hote;
+
+  /// Matricule du compte connecté dans l'hôte : un lecteur de la bibliothèque d'un autre matricule est déconnecté
+  /// (téléphone partagé, session de l'hôte expirée app fermée). `null` (mode factice, hôte non connecté) : aucun contrôle.
+  final String? identite;
   final Widget child;
 
   /// État du paquet ; le widget appelant est reconstruit à chaque changement de session.
@@ -68,7 +72,9 @@ class _BibliothequeScopeState extends State<BibliothequeScope> {
     late final SessionBibliotheque session;
     final client = hote.client ??
         ClientBibliothequeDio(api: hote.api, coffre: coffre, surSessionExpiree: () => session.restaurer());
-    session = SessionBibliotheque(hote: hote, coffre: coffre, client: client)..restaurer();
+    session = SessionBibliotheque(hote: hote, coffre: coffre, client: client)
+      ..identite = widget.identite
+      ..restaurer();
     _sessions.add(session);
     return EtatBibliotheque._(session);
   }
@@ -88,6 +94,7 @@ class _BibliothequeScopeState extends State<BibliothequeScope> {
     } else {
       _etat.session.hote = b;
     }
+    _etat.session.identite = widget.identite;
   }
 
   void _fermer() {

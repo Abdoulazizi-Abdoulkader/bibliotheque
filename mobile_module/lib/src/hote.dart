@@ -23,6 +23,7 @@ class HoteBibliotheque {
     this.ouvrirConnexion,
     this.maintenant = DateTime.now,
     this.afficheurPdf,
+    this.apresConnexion,
   });
 
   /// Base de l'API, `…/api/v1/`.
@@ -62,4 +63,9 @@ class HoteBibliotheque {
 
   /// Afficheur des PDF ; `null` : pdfx (qui exige Android ou iOS).
   final AfficheurPdf? afficheurPdf;
+
+  /// Appelé une fois le lecteur connecté par le retour du courtier, à la place de la navigation du paquet. Le lien de
+  /// retour remplace la pile de l'hôte (et, à froid, saute son écran de démarrage) : l'hôte y rebâtit la sienne, par
+  /// exemple son accueil puis `${prefixe}/compte`. `null` : revenir à l'écran précédent, sinon ouvrir le compte.
+  final void Function(BuildContext context)? apresConnexion;
 }

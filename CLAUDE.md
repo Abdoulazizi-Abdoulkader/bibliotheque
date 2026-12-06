@@ -260,6 +260,9 @@ PyMySQL — version épinglée, voir le commentaire de `base.py`).
   sans second mot de passe.
 - Jetons sous les clés `bibliotheque_uddm.*`, dans le `FlutterSecureStorage` **de l'hôte et avec ses options** (`HoteBibliotheque.stockage` : deux modes Android mêlés migrent les clés) ; `deconnecterBibliotheque(hote)` à la déconnexion de l'hôte ; rafraîchissement unique sur 401 (`QueuedInterceptor`) ;
   vérificateur PKCE stocké avec son heure (10 min) car Android peut tuer l'app pendant la connexion.
+- **Démarrage à froid et téléphone partagé** : `BibliothequeScope(identite: matricule de l'hôte)` déconnecte un lecteur
+  d'un autre matricule (`autre_lecteur`) ; le lien de retour remplace la pile de l'hôte, qui la rebâtit dans
+  `HoteBibliotheque.apresConnexion` ; `demarrer` est occupé (`enCours`) jusqu'à l'ouverture du navigateur.
 - Adresse signée d'un fichier : redemandée à chaque ouverture, jamais journalisée ; PDF gardé en mémoire (pdfx, Android/iOS
   seulement : l'afficheur se surcharge par `HoteBibliotheque.afficheurPdf`).
 - Tests d'écran : `test/support/hote_double.dart` (`HoteTest.app_`, `verifierAccessibilite` = cibles tactiles, libellés,

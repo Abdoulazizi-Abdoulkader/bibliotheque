@@ -28,10 +28,33 @@ class SessionBibliotheque extends ChangeNotifier {
 
   Lecteur? get lecteur => _lecteur;
 
+  String? _identite;
+
+  /// Matricule du compte de l'hôte (`BibliothequeScope.identite`) : un lecteur d'un autre matricule est déconnecté.
+  String? get identite => _identite;
+  set identite(String? valeur) {
+    if (valeur == _identite) return;
+    _identite = valeur;
+    if (_restauree) _verifierIdentite().then((_) => notifyListeners());
+  }
+
+  static String _sansEspaces(String s) => s.replaceAll(RegExp(r'\s'), '').toUpperCase();
+
+  /// Ferme la bibliothèque ouverte sous un autre compte que celui de l'hôte.
+  Future<void> _verifierIdentite() async {
+    final attendu = _identite, lecteur = _lecteur;
+    if (attendu == null || attendu.trim().isEmpty || lecteur == null) return;
+    if (_sansEspaces(attendu) == _sansEspaces(lecteur.matricule)) return;
+    await deconnecter();
+    _erreur = const ErreurBibliotheque(
+        "La bibliothèque était ouverte sous un autre compte que celui de l'application : connectez-vous avec le vôtre.",
+        code: 'autre_lecteur');
+  }
+
   /// Faux tant que le coffre n'a pas été relu.
   bool get restauree => _restauree;
 
-  /// Échange du code en cours.
+  /// Ouverture de la connexion ou échange du code en cours.
   bool get enCours => _enCours;
   ErreurBibliotheque? get erreur => _erreur;
 
@@ -51,24 +74,27 @@ class SessionBibliotheque extends ChangeNotifier {
         final lecteur = await coffre.rafraichissement() == null ? null : await coffre.lecteur();
         _changerLecteur(lecteur);
         _restauree = true;
+        await _verifierIdentite();
         notifyListeners();
       }();
 
   /// Ouvre la connexion du courtier (par l'hôte s'il fournit `ouvrirConnexion`) ; le vérificateur est stocké, l'app
   /// pouvant être tuée.
   Future<void> demarrer() async {
+    if (_enCours) return; // Second appui pendant l'ouverture : un seul vérificateur, un seul lien.
     _erreur = null;
+    _enCours = true;
     notifyListeners();
-    final verificateur = nouveauVerificateur();
-    await coffre.poserVerificateur(verificateur, hote.maintenant());
-    final base = hote.site.toString().endsWith('/') ? hote.site : Uri.parse('${hote.site}/');
-    final defi = defiS256(verificateur);
-    final adresse = base.resolve('auth/mobile/${hote.fournisseur}/').replace(queryParameters: {
-      'app': hote.app,
-      'code_challenge': defi,
-      'code_challenge_method': 'S256',
-    });
     try {
+      final verificateur = nouveauVerificateur();
+      await coffre.poserVerificateur(verificateur, hote.maintenant());
+      final base = hote.site.toString().endsWith('/') ? hote.site : Uri.parse('${hote.site}/');
+      final defi = defiS256(verificateur);
+      final adresse = base.resolve('auth/mobile/${hote.fournisseur}/').replace(queryParameters: {
+        'app': hote.app,
+        'code_challenge': defi,
+        'code_challenge_method': 'S256',
+      });
       final ouvrirConnexion = hote.ouvrirConnexion;
       if (ouvrirConnexion != null) {
         await ouvrirConnexion(adresse, defi);
@@ -77,6 +103,7 @@ class SessionBibliotheque extends ChangeNotifier {
       }
     } catch (_) {
       _erreur = const ErreurBibliotheque("Impossible d'ouvrir la connexion.", code: 'navigateur');
+    } finally {
       _enCours = false;
       notifyListeners();
     }
@@ -98,6 +125,7 @@ class SessionBibliotheque extends ChangeNotifier {
     try {
       _changerLecteur(await _echanger(code));
       _restauree = true;
+      await _verifierIdentite();
     } on ErreurBibliotheque catch (e) {
       _erreur = e;
     } catch (_) {

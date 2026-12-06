@@ -49,7 +49,7 @@ final hote = HoteBibliotheque(
 
 MaterialApp.router(
   routerConfig: routeur,
-  builder: (context, enfant) => BibliothequeScope(hote: hote, child: enfant!),
+  builder: (context, enfant) => BibliothequeScope(hote: hote, identite: matriculeDeLHote, child: enfant!),
 );
 ```
 
@@ -69,6 +69,16 @@ MaterialApp.router(
   courtier. Passer l'instance de l'hôte (SysUDDM, en mode par défaut, peut l'omettre).
 - **Déconnexion de l'app** : appeler `await deconnecterBibliotheque(hote)` dans la déconnexion de l'hôte. Sinon, sur un
   téléphone partagé, le lecteur suivant hériterait du compte bibliothèque (prêts, réservations) du précédent.
+- **`identite`** (de `BibliothequeScope`) : le matricule du compte connecté dans l'hôte, `null` tant que personne ne
+  l'est et en mode factice. Un lecteur de la bibliothèque d'un autre matricule (casse et espaces ignorés) est
+  déconnecté, avec le message « La bibliothèque était ouverte sous un autre compte… ». Cela couvre ce que
+  `deconnecterBibliotheque` ne voit pas : session de l'hôte expirée pendant que l'app était fermée, ou navigateur
+  resté connecté au compte d'un autre.
+- **`apresConnexion(context)`** : le lien de retour du courtier remplace la pile de navigation de l'hôte et, au
+  démarrage à froid, saute son écran de démarrage. Une fois le lecteur connecté, le paquet appelle ce rappel au lieu
+  de naviguer lui-même. L'hôte y rebâtit sa pile, par exemple `context.go('/accueil')` puis
+  `context.push('/bibliotheque/compte')`, en passant par sa restauration de session si elle n'a pas eu lieu. Sans ce
+  rappel, le paquet revient à l'écran précédent, sinon ouvre « Mon compte ».
 
 ### 3. Routes
 

@@ -30,35 +30,10 @@ class ConnexionPanneau extends StatefulWidget {
 }
 
 class _ConnexionPanneauState extends State<ConnexionPanneau> {
-  /// Lecteur au dernier rendu : son passage de nul à connecté déclenche la navigation.
-  String? _avant;
-  bool _premier = true;
-
   @override
   void initState() {
     super.initState();
     _traiterRetour();
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final etat = BibliothequeScope.of(context);
-    final lecteur = etat.session.lecteur?.matricule;
-    final connecte = _avant == null && lecteur != null && !_premier;
-    _premier = false;
-    _avant = lecteur;
-    if (!widget.naviguerApres || !connecte) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      // L'écran d'où l'on venait (compte, notice) se met à jour seul : y revenir plutôt qu'empiler.
-      final navigateur = Navigator.of(context);
-      if (navigateur.canPop()) {
-        navigateur.pop();
-      } else {
-        etat.hote.naviguer(context, '${etat.hote.prefixe}/compte');
-      }
-    });
   }
 
   /// go_router garde la même page (clé = motif du chemin) pour un second retour du courtier : le traiter aussi.
@@ -73,9 +48,20 @@ class _ConnexionPanneauState extends State<ConnexionPanneau> {
     if (parametres.isEmpty) return;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
-      final session = BibliothequeScope.lire(context).session;
+      final etat = BibliothequeScope.lire(context);
+      final session = etat.session;
       await session.restauration;
       await session.terminer(parametres);
+      if (!mounted || !widget.naviguerApres || session.lecteur == null || session.erreur != null) return;
+      final apres = etat.hote.apresConnexion;
+      if (apres != null) return apres(context);
+      // L'écran d'où l'on venait (compte, notice) se met à jour seul : y revenir plutôt qu'empiler.
+      final navigateur = Navigator.of(context);
+      if (navigateur.canPop()) {
+        navigateur.pop();
+      } else {
+        etat.hote.naviguer(context, '${etat.hote.prefixe}/compte');
+      }
     });
   }
 
@@ -85,6 +71,17 @@ class _ConnexionPanneauState extends State<ConnexionPanneau> {
     final session = etat.session;
     final compte = etat.hote.fournisseur == 'ent' ? 'ENT UDDM' : 'eScolarité';
     final erreur = session.erreur;
+    final lecteur = session.lecteur;
+    if (lecteur != null && !session.enCours) {
+      return ListView(padding: const EdgeInsets.all(24), children: [
+        Text('Vous êtes connecté : ${lecteur.nom}', style: Theme.of(context).textTheme.titleLarge),
+        const SizedBox(height: 24),
+        FilledButton(
+          onPressed: () => etat.hote.naviguer(context, '${etat.hote.prefixe}/compte'),
+          child: const Text('Mon compte'),
+        ),
+      ]);
+    }
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [

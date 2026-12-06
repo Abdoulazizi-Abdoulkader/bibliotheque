@@ -18,6 +18,10 @@ class HoteTest {
   DateTime Function()? maintenant;
   AfficheurPdf? afficheurPdf;
   Future<void> Function(Uri courtier, String defi)? ouvrirConnexion;
+  void Function(BuildContext context)? apresConnexion;
+
+  /// Matricule du compte de l'hôte, passé à `BibliothequeScope.identite`.
+  String? identite;
 
   HoteBibliotheque get hote => HoteBibliotheque(
         api: Uri.parse('https://bu.test/api/v1/'),
@@ -30,6 +34,7 @@ class HoteTest {
         maintenant: maintenant ?? DateTime.now,
         afficheurPdf: afficheurPdf,
         ouvrirConnexion: ouvrirConnexion,
+        apresConnexion: apresConnexion,
       );
 
   /// Session seule, hors widgets (coffre sur le stockage simulé).
@@ -43,7 +48,7 @@ class HoteTest {
         locale: const Locale('fr'),
         supportedLocales: const [Locale('fr')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        builder: (_, navigateur) => BibliothequeScope(hote: hote, child: navigateur!),
+        builder: (_, navigateur) => BibliothequeScope(hote: hote, identite: identite, child: navigateur!),
         home: ecran,
       );
 }
