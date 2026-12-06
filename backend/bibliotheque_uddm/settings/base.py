@@ -25,6 +25,7 @@ INSTALLED_APPS = [
     "apps.circulation",
     "apps.api",
     "apps.statistiques",
+    "apps.depots",
 ]
 
 MIDDLEWARE = [
@@ -198,6 +199,9 @@ CIRCULATION_JOURS_FERMES = config("CIRCULATION_JOURS_FERMES", default="6", cast=
 # Données personnelles (`circulation.conservation`, cron `anonymiser`) : prêts anonymisés, réservations closes,
 # suspensions terminées, journal de circulation et adresses IP effacés après DONNEES_HISTORIQUE_MOIS ;
 # le reste du journal (catalogue, droits, règles) après JOURNAL_CONSERVATION_MOIS.
+# Version du texte des attestations de dépôt (`depots.forms`) : à changer si le texte change.
+CONSENTEMENT_VERSION = "2026-12"
+
 DONNEES_HISTORIQUE_MOIS = config("DONNEES_HISTORIQUE_MOIS", default=12, cast=int)
 JOURNAL_CONSERVATION_MOIS = config("JOURNAL_CONSERVATION_MOIS", default=36, cast=int)
 

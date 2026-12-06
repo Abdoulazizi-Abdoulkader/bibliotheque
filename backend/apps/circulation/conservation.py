@@ -33,7 +33,8 @@ ACTIONS_NOMINATIVES = (
 ACTIONS_NON_NOMINATIVES = (
     "notice_creee", "notice_modifiee", "exemplaires_ajoutes", "statut_exemplaire", "ressource_ajoutee",
     "ressource_modifiee", "ressource_retiree", "ressource_retablie", "site_cree", "site_ouvert", "site_ferme", "regle_circulation",
-    "regle_circulation_supprimee", "fermeture", "fermeture_supprimee", "habilitation_octroyee", "habilitation_retiree",
+    "regle_circulation_supprimee", "fermeture", "fermeture_supprimee",
+    "depot_soumis", "depot_modifie", "depot_retire", "habilitation_octroyee", "habilitation_retiree",
 )
 
 

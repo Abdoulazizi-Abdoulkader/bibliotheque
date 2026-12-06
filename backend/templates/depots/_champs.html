@@ -1,0 +1,18 @@
+{% if form.non_field_errors %}<ul class="messages">{% for e in form.non_field_errors %}<li class="message error">{{ e }}</li>{% endfor %}</ul>{% endif %}
+<fieldset>
+  <legend>Votre travail</legend>
+  {% for champ in form %}{% if champ.name in "type_document titre sous_titre resume mots_cles langue date_soutenance directeur co_auteurs fichier" %}
+  <p>{{ champ.label_tag }} {{ champ }}{% if champ.help_text %} <span class="meta">{{ champ.help_text }}</span>{% endif %}{{ champ.errors }}</p>
+  {% endif %}{% endfor %}
+</fieldset>
+<fieldset>
+  <legend>Diffusion</legend>
+  {% for champ in form %}{% if champ.name in "diffusion licence embargo_mois motif_embargo" %}
+  <p>{{ champ.label_tag }} {{ champ }}{% if champ.help_text %} <span class="meta">{{ champ.help_text }}</span>{% endif %}{{ champ.errors }}</p>
+  {% endif %}{% endfor %}
+</fieldset>
+<fieldset>
+  <legend>Attestations</legend>
+  <p>{{ form.attestation_auteur }} {{ form.attestation_auteur.label_tag }}{{ form.attestation_auteur.errors }}</p>
+  <p>{{ form.attestation_diffusion }} {{ form.attestation_diffusion.label_tag }}{{ form.attestation_diffusion.errors }}</p>
+</fieldset>

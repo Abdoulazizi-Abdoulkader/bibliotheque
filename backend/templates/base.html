@@ -13,6 +13,7 @@
       {% if user.is_authenticated %}
       {% if droits.gestion %}<a href="{% url 'circulation:guichet' %}">Guichet</a> <a href="{% url 'gestion:accueil' %}">Gestion</a>{% endif %}
       <a href="{% url 'circulation:compte' %}">Mon compte</a>
+      {% if user.categorie == "ETUDIANT" %}<a href="{% url 'depots:mes_depots' %}">Mon mémoire</a>{% endif %}
       <span>{{ user }}</span>
       <form method="post" action="{% url 'comptes:deconnexion' %}" class="en-ligne">{% csrf_token %}<button type="submit">Se déconnecter</button></form>
       {% else %}

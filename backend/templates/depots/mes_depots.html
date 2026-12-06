@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Mes dépôts — Bibliothèque numérique{% endblock %}
+{% block contenu %}
+<h1>Mon mémoire ou ma thèse</h1>
+<p>Déposez la version définitive de votre travail, validée par le jury. La bibliothèque la vérifie puis l'ajoute au
+catalogue, selon les choix de diffusion que vous faites.</p>
+{% if peut_deposer %}<p class="actions"><a class="bouton" href="{% url 'depots:nouveau' %}">Déposer un travail</a></p>{% endif %}
+<table>
+  <thead><tr><th scope="col">Titre</th><th scope="col">Déposé le</th><th scope="col">État</th></tr></thead>
+  <tbody>
+  {% for d in depots %}
+    <tr><td><a href="{% url 'depots:depot' d.pk %}">{{ d.titre }}</a></td><td>{{ d.cree_le|date:"d/m/Y" }}</td><td>{{ d.get_statut_display }}</td></tr>
+  {% empty %}
+    <tr><td colspan="3">Aucun dépôt pour l'instant.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}
