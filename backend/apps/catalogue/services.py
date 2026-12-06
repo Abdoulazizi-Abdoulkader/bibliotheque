@@ -28,9 +28,22 @@ STATUTS_CIRCULATION = (StatutExemplaire.PRETE, StatutExemplaire.RESERVE)
 CHAMPS_NOTICE = ("titre", "sous_titre", "editeur", "annee", "isbn", "langue", "type_document", "cote", "resume", "couverture")
 
 
-def _exiger_droit(par) -> None:
+def exiger_droit(par) -> None:
     if not a_habilitation(par, "bibliothecaire", "admin_bu"):
         raise ServiceError("Réservé au personnel de la bibliothèque.", code="interdit")
+
+
+LIBELLES = {"titre": "Le titre", "sous_titre": "Le sous-titre", "editeur": "L'éditeur", "langue": "La langue", "cote": "La cote"}
+
+
+def longueur_max(modele, champ: str) -> int:
+    return modele._meta.get_field(champ).max_length
+
+
+def controler_longueur(texte: str, maximum: int, quoi: str) -> None:
+    """Refuse avant la base : MariaDB en mode strict lèverait une DataError (une 500)."""
+    if len(texte) > maximum:
+        raise ServiceError(f"{quoi} dépasse {maximum} caractères ({len(texte)}).", code="champ_trop_long")
 
 
 def _valider(donnees: dict) -> dict:
@@ -38,6 +51,8 @@ def _valider(donnees: dict) -> dict:
     for champ in ("titre", "sous_titre", "editeur", "langue", "cote", "resume"):
         if champ in propres and isinstance(propres[champ], str):
             propres[champ] = propres[champ].strip()
+            if champ in LIBELLES:
+                controler_longueur(propres[champ], longueur_max(Notice, champ), LIBELLES[champ])
     if not propres.get("titre"):
         raise ServiceError("Le titre est obligatoire.", code="titre_requis")
     isbn = normaliser_isbn(propres.get("isbn") or "")
@@ -64,7 +79,15 @@ def _uniques(entrees) -> list[str]:
     return resultat
 
 
+def controler_auteurs_et_sujets(auteurs, sujets) -> None:
+    for nom in auteurs:
+        controler_longueur(nom.strip(), longueur_max(Auteur, "nom"), f"L'auteur « {nom.strip()[:30]}… »")
+    for libelle in sujets:
+        controler_longueur(libelle.strip(), longueur_max(Sujet, "libelle"), f"Le sujet « {libelle.strip()[:30]}… »")
+
+
 def _lier(notice: Notice, auteurs, sujets) -> None:
+    controler_auteurs_et_sujets(auteurs, sujets)
     notice.auteurs_lies.all().delete()
     for rang, nom in enumerate(_uniques(auteurs), start=1):
         auteur = Auteur.objects.filter(nom_normalise=normaliser(nom)).first() or Auteur.objects.create(nom=nom)
@@ -78,7 +101,7 @@ def _lier(notice: Notice, auteurs, sujets) -> None:
 
 @transaction.atomic
 def creer_notice(donnees: dict, *, auteurs: list[str], sujets: list[str], par) -> Notice:
-    _exiger_droit(par)
+    exiger_droit(par)
     notice = Notice.objects.create(**_valider(donnees))
     _lier(notice, auteurs, sujets)
     journaliser("notice_creee", acteur=par, objet=notice, details=notice.titre)
@@ -87,7 +110,7 @@ def creer_notice(donnees: dict, *, auteurs: list[str], sujets: list[str], par) -
 
 @transaction.atomic
 def modifier_notice(notice: Notice, donnees: dict, *, auteurs: list[str], sujets: list[str], par) -> Notice:
-    _exiger_droit(par)
+    exiger_droit(par)
     for champ, valeur in _valider(donnees).items():
         setattr(notice, champ, valeur)
     notice.save()
@@ -108,15 +131,21 @@ def prochains_codes(nombre: int) -> list[str]:
 
 
 @transaction.atomic
-def ajouter_exemplaires(notice: Notice, nombre: int, *, site, cote: str = "", par) -> list[Exemplaire]:
-    _exiger_droit(par)
+def ajouter_exemplaires(notice: Notice, nombre: int, *, site, cote: str = "", par, codes: list[str] | None = None) -> list[Exemplaire]:
+    """`codes` : codes déjà réservés par `prochains_codes` (import), pour ne pas tenir le verrou du compteur
+    pendant toute une transaction longue. Sans eux, les codes sont réservés ici."""
+    exiger_droit(par)
     if not (1 <= nombre <= NOMBRE_MAX_EXEMPLAIRES):
         raise ServiceError(f"Nombre d'exemplaires invalide (1 à {NOMBRE_MAX_EXEMPLAIRES}).", code="nombre_invalide")
     if not site.actif:
         raise ServiceError(f"Le site « {site} » est fermé.", code="site_inactif")
+    cote = (cote or "").strip()
+    controler_longueur(cote, longueur_max(Exemplaire, "cote"), "La cote")
+    if codes is not None and len(codes) != nombre:
+        raise ValueError("Autant de codes que d'exemplaires.")
     exemplaires = [
-        Exemplaire.objects.create(notice=notice, code_barres=code, site=site, cote=(cote or "").strip())
-        for code in prochains_codes(nombre)
+        Exemplaire.objects.create(notice=notice, code_barres=code, site=site, cote=cote)
+        for code in (codes if codes is not None else prochains_codes(nombre))
     ]
     journaliser(
         "exemplaires_ajoutes",
@@ -129,7 +158,7 @@ def ajouter_exemplaires(notice: Notice, nombre: int, *, site, cote: str = "", pa
 
 @transaction.atomic
 def changer_statut(exemplaire: Exemplaire, statut: str, *, par, motif: str = "") -> Exemplaire:
-    _exiger_droit(par)
+    exiger_droit(par)
     if statut in STATUTS_CIRCULATION:
         raise ServiceError("Prêts et réservations se gèrent au guichet.", code="statut_reserve_a_la_circulation")
     if statut not in STATUTS_GESTION:

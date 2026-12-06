@@ -30,12 +30,15 @@ def rechercher(
         notices = notices.filter(annee__gte=annee_min)
     if annee_max is not None:
         notices = notices.filter(annee__lte=annee_max)
-    if site:
-        dans_le_fonds = Exemplaire.objects.filter(site__code=site).exclude(statut__in=HORS_FONDS)
-        notices = notices.filter(pk__in=dans_le_fonds.values("notice"))
-    if disponible:
-        disponibles = Exemplaire.objects.filter(statut=StatutExemplaire.DISPONIBLE)
-        notices = notices.filter(pk__in=disponibles.values("notice"))
+    # Site et disponibilité portent sur les MÊMES exemplaires : « disponible à la FAC »,
+    # pas « au fonds de la FAC et disponible ailleurs ».
+    if site or disponible:
+        exemplaires = Exemplaire.objects.exclude(statut__in=HORS_FONDS)
+        if site:
+            exemplaires = exemplaires.filter(site__code=site)
+        if disponible:
+            exemplaires = exemplaires.filter(statut=StatutExemplaire.DISPONIBLE)
+        notices = notices.filter(pk__in=exemplaires.values("notice"))
     ordre = ("titre", "pk") if termes else ("-cree_le", "-pk")
     return notices.order_by(*ordre).prefetch_related("auteurs_lies__auteur")
 

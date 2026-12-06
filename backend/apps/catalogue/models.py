@@ -3,6 +3,9 @@
 Toute écriture passe par `services.py`, qui tient `Notice.texte_recherche` à jour.
 """
 
+import uuid
+
+from django.conf import settings
 from django.db import models
 
 from apps.common.texte import normaliser
@@ -142,3 +145,16 @@ class Compteur(models.Model):
 
     nom = models.CharField(max_length=30, unique=True)
     valeur = models.PositiveIntegerField(default=0)
+
+
+class ImportEnAttente(models.Model):
+    """Aperçu d'import validé, en attente de confirmation.
+
+    Le jeton est consommé (ligne supprimée sous verrou) avant d'importer : deux clics sur
+    « Confirmer », ou deux onglets, n'importent le fichier qu'une fois. Purgé après 24 h.
+    """
+
+    jeton = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    auteur = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    cree_le = models.DateTimeField(auto_now_add=True)
+    donnees = models.JSONField()

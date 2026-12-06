@@ -2,7 +2,9 @@
 
 Première feuille, en-têtes en ligne 1 (ordre libre, casse et accents indifférents).
 `lire_classeur` ne lève jamais : tout problème devient une erreur listée, avec
-son numéro de ligne Excel. `importer` écrit tout dans une seule transaction.
+son numéro de ligne Excel. `importer` réserve d'abord tous les codes-barres d'un coup (verrou bref
+sur le compteur), puis écrit tout dans une seule transaction ; un import qui échoue perd ces codes
+(trou dans la série, sans conséquence).
 """
 
 from dataclasses import asdict, dataclass, field
@@ -15,7 +17,8 @@ from apps.common.texte import normaliser
 
 from . import services
 from .isbn import isbn_valide, normaliser_isbn
-from .models import Notice, Site, TypeDocument
+from .models import Auteur, Notice, Site, Sujet, TypeDocument
+from .services import prochains_codes
 
 MAX_LIGNES = 2000
 COLONNES = (
@@ -67,6 +70,24 @@ def _entier(valeur) -> int | None:
 
 def _liste(valeur) -> list[str]:
     return [morceau.strip() for morceau in _texte(valeur).split(";") if morceau.strip()]
+
+
+_LONGUEURS = (("titre", "titre"), ("sous_titre", "sous-titre"), ("editeur", "éditeur"), ("langue", "langue"), ("cote", "cote"))
+
+
+def _trop_longs(titre, val, auteurs, sujets) -> list[str]:
+    erreurs = []
+    valeurs = {"titre": titre} | {c: _texte(val(c)) for c, _ in _LONGUEURS if c != "titre"}
+    for champ, libelle in _LONGUEURS:
+        maximum = services.longueur_max(Notice, champ)
+        if len(valeurs[champ]) > maximum:
+            erreurs.append(f"{libelle} trop long ({len(valeurs[champ])} > {maximum})")
+    for liste, modele, champ, libelle in ((auteurs, Auteur, "nom", "auteur"), (sujets, Sujet, "libelle", "sujet")):
+        maximum = services.longueur_max(modele, champ)
+        for element in liste:
+            if len(element) > maximum:
+                erreurs.append(f"{libelle} trop long ({len(element)} > {maximum})")
+    return erreurs
 
 
 def lire_classeur(fichier) -> Analyse:
@@ -145,6 +166,9 @@ def lire_classeur(fichier) -> Analyse:
         if site_code not in sites:
             erreurs.append(f"site « {site_code} » inconnu ou fermé")
 
+        auteurs, sujets = _liste(val("auteurs")), _liste(val("sujets"))
+        erreurs += _trop_longs(titre, val, auteurs, sujets)
+
         if erreurs:
             analyse.erreurs.extend(f"Ligne {numero} : {e}." for e in erreurs)
             continue
@@ -166,8 +190,8 @@ def lire_classeur(fichier) -> Analyse:
                     "cote": _texte(val("cote")),
                     "resume": _texte(val("resume")),
                 },
-                auteurs=_liste(val("auteurs")),
-                sujets=_liste(val("sujets")),
+                auteurs=auteurs,
+                sujets=sujets,
                 exemplaires=exemplaires,
                 site_code=site_code,
                 notice_existante_id=existante.pk if existante else None,
@@ -176,10 +200,17 @@ def lire_classeur(fichier) -> Analyse:
     return analyse
 
 
-@transaction.atomic
 def importer(analyse: Analyse, *, par) -> dict:
     if analyse.erreurs:
         raise ServiceError("Le fichier contient des erreurs : rien n'a été importé.", code="analyse_en_erreur")
+    services.exiger_droit(par)
+    total = sum(ligne.exemplaires for ligne in analyse.lignes)
+    codes = iter(prochains_codes(total) if total else [])
+    with transaction.atomic():
+        return _ecrire(analyse, codes, par)
+
+
+def _ecrire(analyse: Analyse, codes, par) -> dict:
     notices, exemplaires = 0, []
     for ligne in analyse.lignes:
         if ligne.notice_existante_id:
@@ -192,7 +223,9 @@ def importer(analyse: Analyse, *, par) -> dict:
             if site is None:
                 raise ServiceError(f"Ligne {ligne.numero} : site « {ligne.site_code} » introuvable.", code="site_inconnu")
             try:
-                exemplaires += services.ajouter_exemplaires(notice, ligne.exemplaires, site=site, par=par)
+                exemplaires += services.ajouter_exemplaires(
+                    notice, ligne.exemplaires, site=site, par=par, codes=[next(codes) for _ in range(ligne.exemplaires)]
+                )
             except ServiceError as e:
                 raise ServiceError(f"Ligne {ligne.numero} : {e.message}", code=e.code) from e
     return {

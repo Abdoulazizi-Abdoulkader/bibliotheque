@@ -60,6 +60,7 @@ class EchangeReelTests(SimpleTestCase):
         self.metadonnees = dict(METADONNEES)
         self.id_token = None  # fonction (nonce) -> str, ou None pour un jeton opaque seul
         self.userinfo = reponse(f"{ENT}/sso/userinfo", USERINFO)
+        self.reponse_jeton = None  # réponse imposée au point « jeton », sinon un jeton valide
         patch = mock.patch("requests.Session.request", side_effect=self.fournisseur)
         patch.start()
         self.addCleanup(patch.stop)
@@ -70,6 +71,8 @@ class EchangeReelTests(SimpleTestCase):
         if url.endswith("/jwks"):
             return reponse(url, {"keys": [JWK]})
         if url.endswith("/jeton"):
+            if self.reponse_jeton is not None:
+                return self.reponse_jeton
             corps = {"access_token": "a" * 32, "token_type": "Bearer", "expires_in": 300}
             if self.id_token:
                 corps["id_token"] = self.id_token(self.nonce)
@@ -139,6 +142,13 @@ class EchangeReelTests(SimpleTestCase):
     def test_userinfo_401_compte_refuse(self):
         self.userinfo = reponse(f"{ENT}/sso/userinfo", {"error": "invalid_token"}, statut=401)
         self.assertRefus(code="compte_refuse")
+
+    def test_jeton_401_client_mal_declare_n_est_pas_un_compte_refuse(self):
+        # Secret client faux ou client non déclaré : c'est la bibliothèque qui est mal réglée, pas le lecteur.
+        for corps in ({"error": "invalid_client"}, "Unauthorized"):
+            with self.subTest(corps=corps):
+                self.reponse_jeton = reponse(f"{ENT}/sso/jeton", corps, statut=401)
+                self.assertRefus(code="indisponible")
 
     def test_metadonnees_incompletes(self):
         del self.metadonnees["authorization_endpoint"]

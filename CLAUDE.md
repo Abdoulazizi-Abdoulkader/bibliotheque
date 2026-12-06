@@ -91,7 +91,12 @@ PyMySQL — version épinglée, voir le commentaire de `base.py`).
   `PERDU`/`RETIRE` (`models.HORS_FONDS`) ne sont jamais comptés dans la disponibilité.
 - **Étiquettes** (`etiquettes.planche_pdf`) : A4, 3 × 8 de 70 × 37 mm, `depart` = première case libre.
 - **Import Excel** (`import_excel`) : `lire_classeur` ne lève jamais (erreurs « Ligne N : … »), `importer` est
-  tout ou rien ; aperçu gardé en session (`import_catalogue`) entre l'envoi et la confirmation. ISBN déjà au
-  catalogue → exemplaires ajoutés à la notice existante.
+  tout ou rien (codes réservés d'un coup **avant** la transaction : un import raté laisse un trou dans la
+  série). L'aperçu est une ligne `ImportEnAttente` (jeton UUID, propre à son auteur, purgée après 24 h)
+  consommée sous verrou à la confirmation : un double clic n'importe qu'une fois. ISBN déjà au catalogue →
+  exemplaires ajoutés à la notice existante.
+- **Admin Django du catalogue en lecture seule** : il contournerait services, journal et `texte_recherche`.
+- Longueurs contrôlées dans les services (`champ_trop_long`) : MariaDB strict ferait sinon une 500.
+  `normaliser` déplie les ligatures (œ, æ, ß) avant NFKD.
 - Pages publiques `/catalogue/` (anonymes admis), gestion `/gestion/` ; `droits.gestion` / `droits.admin_bu`
   dans les gabarits (`apps.comptes.context_processors.droits`).

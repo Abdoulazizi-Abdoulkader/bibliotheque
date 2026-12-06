@@ -19,6 +19,7 @@
 </table>
 <form method="post">{% csrf_token %}
   <input type="hidden" name="confirmer" value="1">
+  <input type="hidden" name="jeton" value="{{ jeton }}">
   <button type="submit" class="bouton">Confirmer l'import</button>
 </form>
 {% endblock %}

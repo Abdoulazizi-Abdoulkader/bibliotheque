@@ -102,8 +102,10 @@ def rediriger_vers(request, fournisseur: str, retour: str):
 def terminer(request, fournisseur: str) -> dict:
     """Échange le code reçu au retour et renvoie la réponse `userinfo`."""
     client = _client(fournisseur)
+    etape = "jeton"
     try:
         jeton = client.authorize_access_token(request)
+        etape = "userinfo"
         infos = client.userinfo(token=jeton)
         if not isinstance(infos, dict):
             raise TypeError(f"userinfo n'est pas un objet JSON : {type(infos).__name__}")
@@ -113,10 +115,15 @@ def terminer(request, fournisseur: str) -> dict:
     except OAuthError as e:
         if request.GET.get("error"):
             raise ErreurConnexion("Connexion refusée par le fournisseur.", "annule") from e
+        if getattr(e, "error", None) in ("invalid_client", "unauthorized_client"):
+            # Client mal déclaré ou secret faux : la bibliothèque est mal réglée, pas le lecteur.
+            logger.warning("Client refusé par %s : %s", fournisseur, e)
+            raise ErreurConnexion("Fournisseur mal configuré.", "indisponible") from e
         logger.warning("Échange refusé par %s : %s", fournisseur, e)
         raise ErreurConnexion("Échange du code refusé.", "etat_invalide") from e
     except requests.HTTPError as e:
-        if e.response is not None and e.response.status_code in (401, 403):
+        # 401/403 sur userinfo seulement : le compte est refusé. Au point « jeton », c'est le client.
+        if etape == "userinfo" and e.response is not None and e.response.status_code in (401, 403):
             logger.warning("Identité refusée par %s : %s", fournisseur, e)
             raise ErreurConnexion("Identité refusée par le fournisseur.", "compte_refuse") from e
         logger.warning("Fournisseur %s en erreur : %s", fournisseur, e)

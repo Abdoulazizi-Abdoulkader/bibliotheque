@@ -1,15 +1,19 @@
 """Espace de gestion du catalogue (`/gestion/`) : personnel de la bibliothèque seulement."""
 
+import uuid
+from datetime import timedelta
+
 from django.contrib import messages
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 
 from apps.common.services import ServiceError
 from apps.comptes.habilitations import habilitation_requise
 
 from . import services
 from .forms import AjoutExemplairesForm, NoticeForm, SaisieRapideForm, SiteForm, StatutForm
-from .models import Notice, Site
+from .models import ImportEnAttente, Notice, Site
 
 PERSONNEL = ("bibliothecaire", "admin_bu")
 
@@ -177,7 +181,22 @@ def etiquettes(request):
     return reponse
 
 
-CLE_IMPORT = "import_catalogue"
+DUREE_APERCU = timedelta(hours=24)
+
+
+def _consommer_apercu(jeton, auteur):
+    """Retire l'aperçu sous verrou et rend ses données ; None s'il a déjà servi (ou n'est pas à lui)."""
+    try:
+        uuid.UUID(str(jeton))
+    except ValueError:
+        return None
+    with transaction.atomic():
+        attente = ImportEnAttente.objects.select_for_update().filter(jeton=jeton, auteur=auteur).first()
+        if attente is None:
+            return None
+        donnees = attente.donnees
+        attente.delete()
+    return donnees
 
 
 @habilitation_requise(*PERSONNEL)
@@ -187,9 +206,9 @@ def import_catalogue(request):
     from .import_excel import Analyse, importer, lire_classeur
 
     if request.method == "POST" and request.POST.get("confirmer"):
-        brut = request.session.pop(CLE_IMPORT, None)
+        brut = _consommer_apercu(request.POST.get("jeton", ""), request.user)
         if brut is None:
-            messages.error(request, "Aucun aperçu en cours : renvoyez le fichier.")
+            messages.error(request, "Ce fichier a déjà été importé, ou son aperçu a expiré : renvoyez-le si besoin.")
             return redirect("gestion:import")
         try:
             bilan = importer(Analyse.depuis_dict(brut), par=request.user)
@@ -207,16 +226,17 @@ def import_catalogue(request):
         return render(request, "gestion/import.html", {"bilan": bilan, "lien_etiquettes": lien})
 
     if request.method == "POST" and request.FILES.get("fichier"):
+        ImportEnAttente.objects.filter(cree_le__lt=timezone.now() - DUREE_APERCU).delete()
         analyse = lire_classeur(request.FILES["fichier"])
         if analyse.erreurs:
-            request.session.pop(CLE_IMPORT, None)
             return render(request, "gestion/import.html", {"analyse": analyse})
-        request.session[CLE_IMPORT] = analyse.en_dict()
+        attente = ImportEnAttente.objects.create(auteur=request.user, donnees=analyse.en_dict())
         return render(
             request,
             "gestion/import_apercu.html",
             {
                 "analyse": analyse,
+                "jeton": str(attente.jeton),
                 "apercu": analyse.lignes[:20],
                 "nombre_exemplaires": sum(l.exemplaires for l in analyse.lignes),
                 "nouvelles": sum(1 for l in analyse.lignes if not l.notice_existante_id),

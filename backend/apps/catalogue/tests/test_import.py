@@ -7,7 +7,7 @@ from openpyxl import Workbook, load_workbook
 
 from apps.common.services import ServiceError
 from apps.catalogue.import_excel import MAX_LIGNES, importer, lire_classeur
-from apps.catalogue.models import Exemplaire, Notice, Site
+from apps.catalogue.models import ImportEnAttente, Exemplaire, Notice, Site
 from apps.catalogue.services import creer_notice
 
 from .fabriques import bibliothecaire
@@ -144,12 +144,12 @@ class ParcoursWebTests(TestCase):
         self.assertContains(r, "Hydrologie")
         self.assertContains(r, "Confirmer")
         self.assertEqual(Notice.objects.count(), 0)
-        r = self.client.post(self.url, {"confirmer": "1"}, follow=True)
+        r = self.client.post(self.url, {"confirmer": "1", "jeton": r.context["jeton"]}, follow=True)
         self.assertEqual(Notice.objects.count(), 1)
         self.assertEqual(Exemplaire.objects.count(), 2)
         self.assertContains(r, "1 notice")
         self.assertContains(r, reverse("gestion:etiquettes"))
-        self.assertNotIn("import_catalogue", self.client.session)
+        self.assertFalse(ImportEnAttente.objects.exists())
 
     def test_erreurs_affichees_rien_ecrit(self):
         r = self.envoyer([["", "", 2019, "", "Livre", 1, "BUC"]])
