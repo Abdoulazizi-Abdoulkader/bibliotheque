@@ -129,4 +129,25 @@ void main() {
     await s.terminer({});
     expect((s.generation, s.erreur, s.enCours), (g0, null, false));
   });
+
+  test("ouvrirConnexion reçoit le courtier et le défi (app étudiante)", () async {
+    final recus = <(Uri, String)>[];
+    h.ouvrirConnexion = (courtier, defi) async => recus.add((courtier, defi));
+    await h.session(maintenant: maintenant).demarrer();
+    expect(h.ouvertes, isEmpty, reason: "l'hôte ouvre lui-même");
+    final (courtier, defi) = recus.single;
+    expect(courtier.path, '/auth/mobile/escolarite/');
+    expect(courtier.queryParameters['code_challenge'], defi);
+    final (verificateur, _) = (await CoffreJetons().verificateur())!;
+    expect(defiS256(verificateur), defi);
+  });
+
+  test('ouvrirConnexion qui lève : erreur affichable, rien en cours', () async {
+    h.ouvrirConnexion = (_, __) async => throw Exception('pas de navigateur');
+    final s = h.session(maintenant: maintenant);
+    await s.demarrer();
+    expect(s.erreur!.code, 'navigateur');
+    expect(s.erreur!.message, "Impossible d'ouvrir la connexion.");
+    expect(s.enCours, isFalse);
+  });
 }

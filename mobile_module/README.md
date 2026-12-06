@@ -53,8 +53,11 @@ MaterialApp.router(
 );
 ```
 
-- **App étudiante** : `ouvrirNavigateur` passe d'abord par `get_web_login_link` (session eScolarité déjà ouverte dans le
-  navigateur, pas de second mot de passe), puis ouvre l'adresse du courtier.
+- **App étudiante** : fournir `ouvrirConnexion: (courtier, defi) async { … }`. Elle appelle `get_web_login_link` avec
+  `suite: 'bibliotheque_mobile'` et `code_challenge: defi` (lot 21 de l'eScolarité), puis ouvre le lien obtenu. Ce lien
+  ouvre la session eScolarité dans le navigateur, puis mène au courtier avec ce même défi : aucun second mot de passe.
+  En cas d'échec (réseau, service fermé), ouvrir `courtier` : l'étudiant saisit alors son mot de passe eScolarité. Si
+  `ouvrirConnexion` lève une exception, l'écran affiche « Impossible d'ouvrir la connexion. ».
 - **App agent** : l'agent saisit son mot de passe ENT dans le navigateur (SysUDDM n'a pas de lien de connexion à usage
   unique).
 - `maintenant` (horloge) et `afficheurPdf` (pdfx par défaut, qui exige Android ou iOS) se remplacent en test.

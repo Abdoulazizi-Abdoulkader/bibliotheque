@@ -54,19 +54,32 @@ class SessionBibliotheque extends ChangeNotifier {
         notifyListeners();
       }();
 
-  /// Ouvre la connexion du courtier ; le vérificateur est stocké, l'app pouvant être tuée.
+  /// Ouvre la connexion du courtier (par l'hôte s'il fournit `ouvrirConnexion`) ; le vérificateur est stocké, l'app
+  /// pouvant être tuée.
   Future<void> demarrer() async {
     _erreur = null;
     notifyListeners();
     final verificateur = nouveauVerificateur();
     await coffre.poserVerificateur(verificateur, hote.maintenant());
     final base = hote.site.toString().endsWith('/') ? hote.site : Uri.parse('${hote.site}/');
+    final defi = defiS256(verificateur);
     final adresse = base.resolve('auth/mobile/${hote.fournisseur}/').replace(queryParameters: {
       'app': hote.app,
-      'code_challenge': defiS256(verificateur),
+      'code_challenge': defi,
       'code_challenge_method': 'S256',
     });
-    await hote.ouvrirNavigateur(adresse);
+    try {
+      final ouvrirConnexion = hote.ouvrirConnexion;
+      if (ouvrirConnexion != null) {
+        await ouvrirConnexion(adresse, defi);
+      } else {
+        await hote.ouvrirNavigateur(adresse);
+      }
+    } catch (_) {
+      _erreur = const ErreurBibliotheque("Impossible d'ouvrir la connexion.", code: 'navigateur');
+      _enCours = false;
+      notifyListeners();
+    }
   }
 
   /// Retour du courtier : `parametres` est la requête du lien (`code`, ou `erreur` et `message`).
