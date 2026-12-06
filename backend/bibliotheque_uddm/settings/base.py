@@ -214,6 +214,8 @@ CONSENTEMENT_VERSION = "2026-12"
 # et adresse de contact annoncée aux moissonneurs (à renseigner en production).
 OAI_DOMAINE = config("OAI_DOMAINE", default="bibliotheque.uddm.edu.ne")
 OAI_EMAIL_ADMIN = config("OAI_EMAIL_ADMIN", default="bibliotheque@uddm.edu.ne")
+# Adresse affichée sur /accessibilite/ pour signaler un défaut ou demander un document sous une autre forme (à confirmer par la BU).
+CONTACT_BIBLIOTHEQUE = config("CONTACT_BIBLIOTHEQUE", default="bibliotheque@uddm.edu.ne")
 
 # Applications de l'UDDM autorisées sur l'API de service (`/api/v1/doublons/`) : « nom:empreinte_sha256,… »,
 # lignes produites par `manage.py cle_service --nom …`. Seules les empreintes sont gardées.

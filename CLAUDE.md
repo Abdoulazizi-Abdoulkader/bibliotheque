@@ -208,6 +208,21 @@ PyMySQL — version épinglée, voir le commentaire de `base.py`).
   un exemplaire par `ajouter_exemplaires` (cote = libellé) ; réclamation = non reçu 30 jours après la date prévue,
   abonnement actif (`selectors.en_retard`).
 
+## Accessibilité (RGAA, lot 6e)
+
+- **`apps/common/tests_accessibilite.py`** rend chaque page de `PAGES` (profil, nom d'URL, objet) et passe le HTML au
+  `Verificateur` (lang, title, un seul h1 sans saut de niveau, un seul main, ids uniques, étiquettes, noms accessibles,
+  `alt`, `th scope`, lien d'évitement vers `#contenu`, `fieldset`/`legend` des cases multiples). **Toute nouvelle page va
+  dans `PAGES`** (ou `HORS_PARCOURS`, motivé) : `test_pages_couvertes` le vérifie.
+- **Formulaires** : hériter de `apps.common.forms.FormulaireUDDM` (astérisque des obligatoires), rendre en `as_div`
+  (jamais `as_p`), inclure `_obligatoires.html` ; erreurs générales en `role="alert"` (gabarit `django/forms/errors/list/ul.html`).
+- **CSS** (`tests_styles.py`) : contraste ≥ 4,5:1 (texte) et 3:1 (boutons, focus), `:focus-visible` jamais retiré, tout
+  tableau dans `.tableau-defilant`, **tout conteneur flex en `flex-wrap: wrap`** (rien ne déborde à 320 px).
+- Titre d'une notice : `{% attributs_langue notice.langue %}` (`lang`, `dir="rtl"` pour l'arabe).
+- Liseuse : `canvas` en `aria-hidden`, couche de texte pdf.js (`TextLayer`) lue par les lecteurs d'écran.
+- Déclaration `/accessibilite/` (« partiellement conforme », contact `CONTACT_BIBLIOTHEQUE`, à confirmer par la BU) ;
+  grille `docs/accessibilite/audit-rgaa-2026-12.md`, à mettre à jour après chaque audit.
+
 ## API et courtier mobile (`apps/api`, `apps/comptes/courtier.py`, lot 6)
 
 - **Contrat** : `docs/api-v1.md` (formes JSON, codes d'erreur, parcours du courtier). Le paquet Flutter s'écrit contre

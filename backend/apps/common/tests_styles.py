@@ -88,8 +88,9 @@ class StylesTests(SimpleTestCase):
 
     def test_affichage_etroit(self):
         r = regles()
-        self.assertEqual(r[".entete"].get("flex-wrap"), "wrap")
-        self.assertEqual(r[".compte"].get("flex-wrap"), "wrap")
+        # Tout conteneur flex passe à la ligne (contrôle au navigateur du 06/12/2026 : .actions débordait à 320 px).
+        sans_retour = sorted(sel for sel, d in r.items() if d.get("display") == "flex" and d.get("flex-wrap") != "wrap")
+        self.assertEqual(sans_retour, [])
         self.assertEqual(r[".tableau-defilant"].get("overflow-x"), "auto")
         fautifs = []
         for config in settings.TEMPLATES:

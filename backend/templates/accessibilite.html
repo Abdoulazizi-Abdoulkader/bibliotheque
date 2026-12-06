@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Accessibilité — Bibliothèque numérique{% endblock %}
+{% block contenu %}
+<h1>Déclaration d'accessibilité</h1>
+<p>L'Université Dan Dicko Dankoulodo de Maradi veut que sa bibliothèque numérique soit utilisable par tous, y compris
+au clavier seul, avec un lecteur d'écran, un agrandissement de l'affichage ou un petit écran. Elle a choisi pour
+référence le <abbr title="Référentiel général d'amélioration de l'accessibilité">RGAA</abbr> 4.1.2, niveau AA.</p>
+
+<h2>État de conformité</h2>
+<p>Le site de la bibliothèque numérique (<strong>bibliotheque.uddm.edu.ne</strong>) est <strong>partiellement conforme</strong>
+au RGAA 4.1.2. Les critères vérifiables dans le code sont contrôlés à chaque modification par des tests automatiques ;
+le parcours au clavier, l'agrandissement à 200 % et l'affichage sur un écran de 320 pixels ont été contrôlés à la main
+le 6 décembre 2026. Aucun audit complet des 106 critères par un auditeur, avec un lecteur d'écran, n'a encore été fait :
+c'est pourquoi la conformité n'est que partielle.</p>
+
+<h2>Contenus non accessibles</h2>
+<ul>
+  <li><strong>Documents numérisés sans texte</strong> : un PDF qui n'est qu'une image (document scanné) ne peut pas être
+    lu par un lecteur d'écran dans la liseuse. Les autres PDF y sont lus page par page.</li>
+  <li><strong>Mémoires, thèses et documents déposés</strong> : leur accessibilité dépend de leurs auteurs (dérogation pour
+    les contenus de tiers). La bibliothèque ne les modifie pas.</li>
+  <li><strong>Documents imprimés par le personnel</strong> (planches d'étiquettes, bilan de récolement) : réservés à
+    l'usage interne, non vérifiés.</li>
+</ul>
+
+<h2>Signaler un défaut, demander un document sous une autre forme</h2>
+<p>Si vous n'arrivez pas à utiliser une page ou à lire un document, écrivez à
+<a href="mailto:{{ contact }}">{{ contact }}</a> en décrivant la page et la difficulté. La bibliothèque vous répondra et
+vous proposera, quand c'est possible, le document sous une autre forme ou une aide sur place.</p>
+<p>Si la réponse ne vous satisfait pas, vous pouvez vous adresser à la direction de l'université.</p>
+{% endblock %}

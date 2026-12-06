@@ -14,7 +14,7 @@ from datetime import date
 from html.parser import HTMLParser
 
 from django.conf import settings
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import URLPattern, URLResolver, get_resolver, reverse
 
 VIDES = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
@@ -136,7 +136,7 @@ def _gabarits_html():
 
 # (profil, nom d'URL, clé de l'objet dans `self.objets` ou None)
 PAGES = [
-    ("anonyme", "accueil", None), ("anonyme", "confidentialite", None), ("anonyme", "catalogue:recherche", None),
+    ("anonyme", "accueil", None), ("anonyme", "confidentialite", None), ("anonyme", "accessibilite", None), ("anonyme", "catalogue:recherche", None),
     ("anonyme", "catalogue:notice", "notice"), ("anonyme", "comptes:connexion", None), ("anonyme", "comptes:connexion_locale", None),
     ("etudiant", "circulation:compte", None), ("etudiant", "acquisitions:suggerer", None), ("etudiant", "depots:mes_depots", None),
     ("etudiant", "depots:nouveau", None), ("etudiant", "depots:depot", "depot"), ("etudiant", "catalogue:liseuse", "ressource"),
@@ -312,3 +312,19 @@ class GabaritsTests(TestCase):
         fautifs = [f"{g}:{i}" for g in _gabarits_html() for i, l in enumerate(g.read_text().splitlines(), 1)
                    if re.search(r"\.as_(p|table|ul)\b", l)]
         self.assertEqual(fautifs, [], "Rendre les formulaires avec as_div (fieldset/legend pour les groupes de cases).")
+
+
+class DeclarationTests(Donnees):
+    @override_settings(CONTACT_BIBLIOTHEQUE="accessibilite@bu.example")
+    def test_declaration(self):
+        r = self.client.get(reverse("accessibilite"))
+        self.assertContains(r, "partiellement conforme")
+        self.assertContains(r, "RGAA 4.1.2")
+        self.assertContains(r, 'href="mailto:accessibilite@bu.example"')
+
+    def test_lien_dans_le_pied(self):
+        lien = f'href="{reverse("accessibilite")}"'
+        self.connecter("personnel")
+        for url in (reverse("accueil"), reverse("catalogue:notice", args=[self.objets["notice"].pk]), reverse("gestion:accueil")):
+            with self.subTest(url=url):
+                self.assertRegex(self.client.get(url).content.decode(), rf'<footer class="pied">.*{lien}[^>]*>Accessibilité : partiellement conforme</a>')

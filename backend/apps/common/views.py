@@ -12,3 +12,7 @@ def confidentialite(request):
         "journal_mois": settings.JOURNAL_CONSERVATION_MOIS,
         "session_heures": settings.SESSION_COOKIE_AGE // 3600,
     })
+
+
+def accessibilite(request):
+    return render(request, "accessibilite.html", {"contact": settings.CONTACT_BIBLIOTHEQUE})

@@ -25,7 +25,7 @@ main { max-width: 64rem; margin: 2rem auto; padding: 0 1.5rem; }
 .recherche input[type=search] { flex: 1 1 18rem; padding: .5rem; }
 .resultats li { margin: .8rem 0; }
 .meta, .compte-resultats, .sous-titre { color: #5a6876; font-size: .92rem; }
-.pagination { display: flex; gap: 1rem; margin: 1.5rem 0; }
+.pagination { display: flex; flex-wrap: wrap; gap: 1rem; margin: 1.5rem 0; }
 .notice dl { display: grid; grid-template-columns: max-content 1fr; gap: .3rem 1rem; }
 .notice dt { font-weight: 600; }
 .couverture { float: right; max-width: 10rem; margin: 0 0 1rem 1rem; }
@@ -33,7 +33,7 @@ table { border-collapse: collapse; }
 /* Un tableau large défile dans son cadre au lieu d'élargir la page (RGAA 10.11, 320 px). */
 .tableau-defilant { overflow-x: auto; max-width: 100%; }
 th, td { text-align: left; padding: .4rem .8rem; border-bottom: 1px solid #dde3e8; }
-.actions { display: flex; gap: 1rem; align-items: center; }
+.actions { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; }
 .formulaire p, .formulaire > div { margin: .7rem 0; }
 .formulaire fieldset { border: 0; padding: 0; margin: 0; }
 .formulaire legend { font-weight: 600; padding: 0; }
@@ -50,7 +50,7 @@ body.liseuse { margin: 0; background: #3a3a3a; }
   padding: .5rem 1rem; background: #fff; border-bottom: 1px solid #ccc; }
 .liseuse-barre a { white-space: nowrap; }
 .liseuse-titre { font-size: 1rem; margin: 0; flex: 1; min-width: 10rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-.liseuse-barre nav { display: flex; gap: .4rem; align-items: center; }
+.liseuse-barre nav { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
 .liseuse-barre nav button { min-width: 2.2rem; }
 #numero { width: 4rem; }
 .liseuse-page { max-width: none; margin: 0; padding: 1rem; text-align: center; overflow-x: auto; }
@@ -75,7 +75,7 @@ body.liseuse { margin: 0; background: #3a3a3a; }
 .documents .raison { color: #8a4b00; }
 
 /* Circulation */
-.onglets { display: flex; gap: 1.5rem; margin: 1rem 0; border-bottom: 1px solid #dde3e8; }
+.onglets { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; margin: 1rem 0; border-bottom: 1px solid #dde3e8; }
 .onglets a { padding: .4rem 0; text-decoration: none; }
 .onglets a[aria-current] { font-weight: 600; border-bottom: 3px solid #0b4f6c; }
 .scan { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 1rem 0; }

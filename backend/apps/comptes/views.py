@@ -104,6 +104,7 @@ def _retour_mobile(request, fournisseur, mobile):
 
 class FormulaireConnexionLocale(AuthenticationForm):
     required_css_class = "requis"
+
     def confirm_login_allowed(self, user):
         super().confirm_login_allowed(user)
         if user.fournisseur != Fournisseur.LOCAL:
