@@ -10,4 +10,5 @@ urlpatterns = [
     path("notices/<int:pk>/", views_gestion.notice, name="notice"),
     path("notices/<int:pk>/modifier/", views_gestion.notice_modifier, name="notice_modifier"),
     path("sites/", views_gestion.sites, name="sites"),
+    path("etiquettes.pdf", views_gestion.etiquettes, name="etiquettes"),
 ]

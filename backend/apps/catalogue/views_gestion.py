@@ -121,3 +121,57 @@ def sites(request):
             messages.error(request, e.message)
         return redirect("gestion:sites")
     return render(request, "gestion/sites.html", {"sites": Site.objects.all(), "form": SiteForm()})
+
+
+MAX_ETIQUETTES = 500
+
+
+def _refus(message: str):
+    from django.http import HttpResponseBadRequest
+
+    return HttpResponseBadRequest(message, content_type="text/plain; charset=utf-8")
+
+
+@habilitation_requise(*PERSONNEL)
+def etiquettes(request):
+    """PDF des étiquettes : `?notice=<pk>` (hors retirés) ou `?exemplaires=1,2,3` (ordre conservé), `&depart=1..24`."""
+    from django.http import HttpResponse
+
+    from .etiquettes import ETIQUETTES_PAR_PAGE, planche_pdf
+    from .models import Exemplaire, StatutExemplaire
+
+    try:
+        depart = int(request.GET.get("depart", 1))
+    except ValueError:
+        return _refus("Position de départ invalide.")
+    if not 1 <= depart <= ETIQUETTES_PAR_PAGE:
+        return _refus(f"La première étiquette libre doit être entre 1 et {ETIQUETTES_PAR_PAGE}.")
+
+    if "notice" in request.GET:
+        try:
+            notice = Notice.objects.get(pk=int(request.GET["notice"]))
+        except (ValueError, Notice.DoesNotExist):
+            return _refus("Notice introuvable.")
+        exemplaires = list(notice.exemplaires.exclude(statut=StatutExemplaire.RETIRE).select_related("notice"))
+    else:
+        brut = [morceau for morceau in request.GET.get("exemplaires", "").split(",") if morceau.strip()]
+        if not brut:
+            return _refus("Aucun exemplaire demandé.")
+        if len(brut) > MAX_ETIQUETTES:
+            return _refus(f"{MAX_ETIQUETTES} étiquettes au plus par planche.")
+        try:
+            ids = [int(morceau) for morceau in brut]
+        except ValueError:
+            return _refus("Identifiants d'exemplaires invalides.")
+        trouves = Exemplaire.objects.select_related("notice").in_bulk(ids)
+        if len(trouves) != len(set(ids)):
+            return _refus("Exemplaire introuvable.")
+        exemplaires = [trouves[i] for i in ids]
+
+    if not exemplaires:
+        return _refus("Aucun exemplaire à étiqueter.")
+    if len(exemplaires) > MAX_ETIQUETTES:
+        return _refus(f"{MAX_ETIQUETTES} étiquettes au plus par planche.")
+    reponse = HttpResponse(planche_pdf(exemplaires, depart), content_type="application/pdf")
+    reponse["Content-Disposition"] = 'inline; filename="etiquettes.pdf"'
+    return reponse

@@ -34,6 +34,14 @@
   </tbody>
 </table>
 
+<h2>Étiquettes</h2>
+<form method="get" action="{% url 'gestion:etiquettes' %}" target="_blank" class="en-ligne-formulaire">
+  <input type="hidden" name="notice" value="{{ notice.pk }}">
+  <label for="depart">Première étiquette libre sur la planche (1 à 24)</label>
+  <input id="depart" type="number" name="depart" value="1" min="1" max="24">
+  <button type="submit">Imprimer les étiquettes</button>
+</form>
+
 <h2>Ajouter des exemplaires</h2>
 <form method="post" class="formulaire en-ligne-formulaire">{% csrf_token %}
   <input type="hidden" name="action" value="ajouter">
