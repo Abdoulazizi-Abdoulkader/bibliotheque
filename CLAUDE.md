@@ -27,6 +27,11 @@ DJANGO_ENV=prod SECRET_KEY=… ALLOWED_HOSTS=… PROTEGE_ROOT=… python manage.
 docker compose up -d                # MariaDB de dev (port 3307), puis DB_ENGINE=mysql DB_PORT=3307
 ```
 
+Les tests tournent **toujours** sur SQLite en mémoire (`settings/test.py` impose `DATABASES`) : `DB_ENGINE=mysql`
+ne les change pas. Pour éprouver MariaDB (verrous, contraintes, W036), lancer les tests avec un module de réglages
+hors dépôt qui importe `bibliotheque_uddm.settings` puis remplace `DATABASES` (moteur `mysql`, `root` /
+`racine-dev`, `127.0.0.1:3307`, après `pymysql.install_as_MySQLdb()`), via `PYTHONPATH=… DJANGO_SETTINGS_MODULE=…`.
+
 ## Réglages
 
 Paquet `bibliotheque_uddm/settings/` : `base` puis la surcouche `dev` | `prod` | `test` désignée par
@@ -67,7 +72,9 @@ PyMySQL — version épinglée, voir le commentaire de `base.py`).
   `SESSION_COOKIE_AGE`). Ne pas allonger.
 - **Un compte fermé chez le fournisseur n'est pas désactivé d'office** : aucun des deux n'envoie
   `actif: false` (l'eScolarité refuse dès `autoriser`, l'ENT répond 401 → `compte_refuse`). Le lecteur garde
-  `is_active` et ses données de la dernière connexion ; à traiter au lot 5 (prêt au guichet).
+  `is_active` et ses données de la dernière connexion. Parades : un étudiant connecté pour la dernière fois il y a
+  plus de 120 jours ne peut plus emprunter (lot 5) ; l'API mobile reste ouverte jusqu'à 30 jours (lot 6) ; rien pour
+  le personnel.
 - **Un rôle ne confère jamais un pouvoir** : ni une fonction transmise par l'ENT (recteur, doyen…), ni
   `is_superuser` ne donnent `bibliothecaire` / `admin_bu`. Seule une `Habilitation` octroyée sur
   `/comptes/habilitations/` compte (`habilitations.a_habilitation`, décorateur `habilitation_requise`).
@@ -88,7 +95,9 @@ PyMySQL — version épinglée, voir le commentaire de `base.py`).
   `select_for_update`). Le préfixe les distingue au guichet des matricules `UDDM…` des cartes.
 - **Statuts** : le catalogue ne pose que `DISPONIBLE`, `EN_REPARATION`, `PERDU`, `RETIRE` ; **`PRETE` et
   `RESERVE` appartiennent à la circulation** (lot 5), et un exemplaire en circulation ne change pas ici.
-  `PERDU`/`RETIRE` (`models.HORS_FONDS`) ne sont jamais comptés dans la disponibilité.
+  `PERDU`/`RETIRE` (`models.HORS_FONDS`) ne sont jamais comptés dans la disponibilité. Toute écriture qui rend un
+  exemplaire `DISPONIBLE` hors du guichet émet `signaux.exemplaires_en_rayon` (la circulation le met alors de côté
+  pour le premier de la file d'attente) : une nouvelle écriture de ce genre doit l'émettre aussi.
 - **Étiquettes** (`etiquettes.planche_pdf`) : A4, 3 × 8 de 70 × 37 mm, `depart` = première case libre.
 - **Import Excel** (`import_excel`) : `lire_classeur` ne lève jamais (erreurs « Ligne N : … »), `importer` est
   tout ou rien (codes réservés d'un coup **avant** la transaction : un import raté laisse un trou dans la
@@ -109,7 +118,7 @@ PyMySQL — version épinglée, voir le commentaire de `base.py`).
   Apache) ; nom aléatoire (`stockage.nom_de_stockage`), type reconnu **sur le contenu** (`valider_fichier`),
   50 Mo par défaut (`RESSOURCE_TAILLE_MAX`). Retirer ne supprime pas le fichier.
 - **`selectors.peut_lire(lecteur, ressource)` est la seule règle** (notice, liseuse, fichier, téléchargement,
-  API à venir). `COMMUNAUTE` = membres en règle (personnel actif, étudiant inscrit cette année) ; le personnel
+  API `apps/api`). `COMMUNAUTE` = membres en règle (personnel actif, étudiant inscrit cette année) ; le personnel
   de la BU lit tout. Vues de `views_lecture.py` : absent, retiré ou refusé → **même 404**, sans détail.
 - `LECTURE_SEULE` décourage la copie sans l'empêcher (pas de route de téléchargement, PDF servi `inline`).
 - Consultations : compteur anonyme par jour (`compter_consultation`, ne lève jamais).
