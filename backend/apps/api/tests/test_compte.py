@@ -105,3 +105,22 @@ class CompteTests(TestCase):
                 self.assertIn(f"/api/v1/{chemin}", doc)
         self.assertIn("/auth/mobile/{fournisseur}/", doc)
         self.assertEqual(Reservation.objects.count(), 0)
+
+
+class DatesTests(TestCase):
+    def test_historique_en_jours_de_niamey(self):
+        from datetime import datetime, timezone as tz
+
+        b = bibliothecaire()
+        e = etudiant()
+        _, (ex,) = ouvrage()
+        p = services.preter(ex, e, par=b)
+        services.rendre(ex, par=b)
+        # 23 h 30 UTC le 5 = 0 h 30 le 6 à Niamey (UTC+1).
+        Pret.objects.filter(pk=p.pk).update(
+            date_pret=datetime(2026, 12, 1, 23, 30, tzinfo=tz.utc), date_retour=datetime(2026, 12, 5, 23, 30, tzinfo=tz.utc)
+        )
+        api = APIClient()
+        api.force_authenticate(user=e)
+        (h,) = api.get(reverse("api:moi")).json()["historique"]
+        self.assertEqual((h["date_pret"], h["date_retour"]), ("2026-12-02", "2026-12-06"))

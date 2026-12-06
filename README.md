@@ -32,7 +32,10 @@ Adapter les chemins à l'installation ; `--jour AAAA-MM-JJ` simule un autre jour
 ```cron
 30 0 * * * cd ~/bibliotheque/backend && DJANGO_ENV=prod ~/bibliotheque/venv/bin/python manage.py expirer_reservations >> ~/logs/bibliotheque-cron.log 2>&1
 0 7 * * *  cd ~/bibliotheque/backend && DJANGO_ENV=prod ~/bibliotheque/venv/bin/python manage.py relancer_retards >> ~/logs/bibliotheque-cron.log 2>&1
+0 3 * * 0  cd ~/bibliotheque/backend && DJANGO_ENV=prod ~/bibliotheque/venv/bin/python manage.py flushexpiredtokens >> ~/logs/bibliotheque-cron.log 2>&1
 ```
+
+La troisième ligne purge chaque semaine les jetons expirés des apps mobiles (une ligne par connexion).
 
 Les e-mails partent par le SMTP déclaré dans `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`,
 `EMAIL_USE_SSL`, `DEFAULT_FROM_EMAIL`. Un envoi raté est consigné et retenté le lendemain.

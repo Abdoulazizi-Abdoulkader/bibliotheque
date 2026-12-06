@@ -58,7 +58,9 @@ toujours le même corps. Un vérificateur faux ne consomme pas le code.
 ### `POST /api/v1/auth/rafraichir/` — public
 
 Corps `{"refresh": "…"}` → **200** `{"access": "…"}`. Accès valable **15 min** ; rafraîchissement **30 jours**, non
-renouvelé : au bout de 30 jours, nouvelle connexion par le courtier. Jeton en liste noire ou compte désactivé : 401.
+renouvelé : au bout de 30 jours, nouvelle connexion par le courtier. Jeton en liste noire ou compte désactivé **dans la
+bibliothèque** : 401. Un compte fermé chez l'eScolarité ou l'ENT n'est connu qu'à la connexion suivante : il garde
+l'accès jusqu'à la fin de ses 30 jours au plus.
 
 ### `POST /api/v1/auth/deconnexion/` — authentifié
 
@@ -107,7 +109,8 @@ Valeurs inconnues ignorées.
 ```json
 {"nature": "PDF", "url": "https://…/api/v1/fichiers/<jeton>/", "expire_dans": 300, "telechargeable": false}
 ```
-- `url` : adresse signée, valable **300 s**, liée au lecteur ; à charger directement (sans en-tête) par le lecteur PDF.
+- `url` : adresse signée, valable **300 s**, à charger directement (sans en-tête) par le lecteur PDF. Elle vaut pour
+  **qui la détient**, avec les droits du lecteur qui l'a demandée : ne pas la journaliser ni la partager.
 - `LIEN` : `url` est l'adresse externe, `expire_dans: null` ; l'ouvrir dans le navigateur.
 - `EPUB` : servi seulement si `telechargeable` (aucune liseuse EPUB).
 - Absent, retiré ou non lisible : 404. Compte une consultation.

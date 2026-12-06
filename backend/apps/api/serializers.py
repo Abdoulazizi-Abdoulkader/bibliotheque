@@ -1,6 +1,7 @@
 """Formes JSON de l'API v1 (contrat : `docs/api-v1.md`). Des fonctions simples : lecture seule."""
 
 from django.db.models import Count, Exists, OuterRef, Q
+from django.utils import timezone
 
 from apps.catalogue.models import HORS_FONDS, RessourceNumerique, StatutExemplaire
 from apps.circulation.services import rang_dans_la_file
@@ -122,8 +123,8 @@ def compte(fiche: dict, historique) -> dict:
         "prets": [pret(p) for p in fiche["prets"]],
         "reservations": [reservation(r) for r in fiche["reservations"]],
         "historique": [
-            {"notice_id": p.exemplaire.notice_id, "titre": p.exemplaire.notice.titre, "date_pret": _date(p.date_pret.date()),
-             "date_retour": _date(p.date_retour.date()), "perdu": p.perdu}
+            {"notice_id": p.exemplaire.notice_id, "titre": p.exemplaire.notice.titre, "date_pret": _date(timezone.localdate(p.date_pret)),
+             "date_retour": _date(timezone.localdate(p.date_retour)), "perdu": p.perdu}
             for p in historique
         ],
     }

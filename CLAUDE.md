@@ -152,9 +152,10 @@ PyMySQL — version épinglée, voir le commentaire de `base.py`).
   `courtier_mobile`, 10 min) : rien à déclarer de plus chez les fournisseurs, et pas de `login()` web. Redirection vers
   l'app par `courtier.rediriger_vers_app` (Django refuse sinon les schémas non web). Code 60 s, usage unique, gardé en
   empreinte SHA-256, lié au défi PKCE ; `echanger_code` répond toujours `code_invalide`, quelle que soit la cause.
-- **Jetons** SimpleJWT : accès 15 min, rafraîchissement 30 jours sans rotation, liste noire à la déconnexion.
+- **Jetons** SimpleJWT : accès 15 min, rafraîchissement 30 jours sans rotation, liste noire à la déconnexion. Seul
+  `is_active` est revérifié : un compte fermé chez le fournisseur garde l'API jusqu'à 30 jours (le web : 4 h).
 - **Erreurs** : `ServiceError` → 400 `{"detail", "code"}` (`apps.api.erreurs.gestionnaire`) ; objet d'un autre lecteur → 404.
-- **Fichiers** : `ressources/<pk>/acces/` signe une adresse `fichiers/<jeton>/` (300 s, lecteur dans le jeton) ; `peut_lire`
+- **Fichiers** : `ressources/<pk>/acces/` signe une adresse `fichiers/<jeton>/` (300 s, au porteur, droits du lecteur du jeton) ; `peut_lire`
   est revérifiée au téléchargement. `views_lecture.servir_fichier` est partagé avec le web.
 - Les sélecteurs (`circulation.selectors.fiche`, `etat_reservation`, `catalogue.selectors.ressources_listees`) servent le
   web et l'API : une règle ne s'écrit qu'une fois.
