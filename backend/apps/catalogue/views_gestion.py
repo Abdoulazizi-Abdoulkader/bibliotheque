@@ -13,8 +13,9 @@ from django.views.decorators.http import require_POST
 from apps.common.services import ServiceError
 from apps.comptes.habilitations import habilitation_requise
 
-from . import services
+from . import isbn_distant, services
 from .forms import AccesRessourceForm, AjoutExemplairesForm, NoticeForm, RessourceForm, SaisieRapideForm, SiteForm, StatutForm
+from .isbn import isbn_valide, normaliser_isbn
 from .models import ImportEnAttente, Notice, RessourceNumerique, Site
 
 PERSONNEL = ("bibliothecaire", "admin_bu")
@@ -32,6 +33,9 @@ def accueil(request):
 
 @habilitation_requise(*PERSONNEL)
 def notice_nouvelle(request):
+    if request.method == "POST" and request.POST.get("action") == "prefill":
+        form, prefill = _preremplir(request.POST.get("isbn", ""))
+        return render(request, "gestion/notice_form.html", {"form": form, "titre_page": "Nouvelle notice", "prefill": prefill})
     form = SaisieRapideForm(request.POST or None, request.FILES or None)
     if request.method == "POST" and form.is_valid():
         try:
@@ -57,6 +61,25 @@ def notice_nouvelle(request):
                 messages.success(request, "Notice enregistrée, sans exemplaire.")
             return redirect("gestion:notice", notice.pk)
     return render(request, "gestion/notice_form.html", {"form": form, "titre_page": "Nouvelle notice"})
+
+
+def _preremplir(saisi: str):
+    """Formulaire vierge rempli depuis la BnF ou Open Library ; aucune écriture."""
+    isbn = normaliser_isbn(saisi)
+    if not isbn_valide(isbn):
+        return SaisieRapideForm(initial={"isbn": saisi.strip()[:20]}), {"etat": "invalide"}
+    isbn = isbn_distant.vers_isbn13(isbn)
+    existante = Notice.objects.filter(isbn__in={isbn, normaliser_isbn(saisi)}).first()
+    if existante:
+        return SaisieRapideForm(initial={"isbn": isbn}), {"etat": "existe", "notice": existante}
+    trouve = isbn_distant.chercher(isbn)
+    if not trouve:
+        return SaisieRapideForm(initial={"isbn": isbn}), {"etat": "rien"}
+    initial = {"isbn": isbn, "auteurs": "\n".join(trouve["auteurs"]), "sujets": "\n".join(trouve["sujets"])}
+    for champ in ("titre", "sous_titre", "editeur", "annee", "langue", "resume"):
+        if trouve.get(champ):
+            initial[champ] = trouve[champ]
+    return SaisieRapideForm(initial=initial), {"etat": "trouve", "source": trouve["source"]}
 
 
 @habilitation_requise(*PERSONNEL)
