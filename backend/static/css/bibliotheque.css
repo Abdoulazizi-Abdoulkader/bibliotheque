@@ -29,3 +29,4 @@ th, td { text-align: left; padding: .4rem .8rem; border-bottom: 1px solid #dde3e
 .formulaire input[type=text], .formulaire input[type=number], .formulaire textarea, .formulaire select { width: 100%; max-width: 36rem; padding: .4rem; }
 .helptext { display: block; color: #5a6876; font-size: .85rem; }
 .errorlist { color: #b3261e; }
+.erreurs { background: #fbe9e7; padding: .5rem 1rem; border-radius: .3rem; }

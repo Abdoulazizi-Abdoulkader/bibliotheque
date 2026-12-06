@@ -74,3 +74,24 @@ PyMySQL — version épinglée, voir le commentaire de `base.py`).
   Le dernier `admin_bu` ne peut pas être retiré.
 - Premier compte : `python manage.py amorcer_admin --identifiant admin --mot-de-passe …` (compte `LOCAL`,
   connexion sur `/comptes/connexion/locale/`, refusée aux comptes eScolarité/ENT).
+
+## Catalogue (`apps/catalogue`)
+
+- **Notice** (l'ouvrage) et **Exemplaire** (l'objet papier, par `Site`). Toute écriture passe par
+  `catalogue/services.py` (`creer_notice`, `modifier_notice`, `ajouter_exemplaires`, `changer_statut`,
+  `creer_site`, `basculer_site`), qui exige `bibliothecaire`/`admin_bu`, journalise et recalcule
+  **`Notice.texte_recherche`** (minuscules, sans accents). Ne jamais lier auteurs ou sujets hors des services :
+  la recherche ne les verrait pas.
+- **Recherche** (`recherche.rechercher`) : chaque terme normalisé doit figurer dans `texte_recherche`.
+  Pas de FULLTEXT MariaDB (choix du plan du lot 3 : portable et insensible aux accents).
+- **Codes-barres** `EX` + 7 chiffres, attribués par `prochains_codes()` sous verrou (`Compteur`,
+  `select_for_update`). Le préfixe les distingue au guichet des matricules `UDDM…` des cartes.
+- **Statuts** : le catalogue ne pose que `DISPONIBLE`, `EN_REPARATION`, `PERDU`, `RETIRE` ; **`PRETE` et
+  `RESERVE` appartiennent à la circulation** (lot 5), et un exemplaire en circulation ne change pas ici.
+  `PERDU`/`RETIRE` (`models.HORS_FONDS`) ne sont jamais comptés dans la disponibilité.
+- **Étiquettes** (`etiquettes.planche_pdf`) : A4, 3 × 8 de 70 × 37 mm, `depart` = première case libre.
+- **Import Excel** (`import_excel`) : `lire_classeur` ne lève jamais (erreurs « Ligne N : … »), `importer` est
+  tout ou rien ; aperçu gardé en session (`import_catalogue`) entre l'envoi et la confirmation. ISBN déjà au
+  catalogue → exemplaires ajoutés à la notice existante.
+- Pages publiques `/catalogue/` (anonymes admis), gestion `/gestion/` ; `droits.gestion` / `droits.admin_bu`
+  dans les gabarits (`apps.comptes.context_processors.droits`).

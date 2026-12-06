@@ -175,3 +175,77 @@ def etiquettes(request):
     reponse = HttpResponse(planche_pdf(exemplaires, depart), content_type="application/pdf")
     reponse["Content-Disposition"] = 'inline; filename="etiquettes.pdf"'
     return reponse
+
+
+CLE_IMPORT = "import_catalogue"
+
+
+@habilitation_requise(*PERSONNEL)
+def import_catalogue(request):
+    from django.urls import reverse
+
+    from .import_excel import Analyse, importer, lire_classeur
+
+    if request.method == "POST" and request.POST.get("confirmer"):
+        brut = request.session.pop(CLE_IMPORT, None)
+        if brut is None:
+            messages.error(request, "Aucun aperçu en cours : renvoyez le fichier.")
+            return redirect("gestion:import")
+        try:
+            bilan = importer(Analyse.depuis_dict(brut), par=request.user)
+        except ServiceError as e:
+            messages.error(request, f"Import annulé, rien n'a été écrit. {e.message}")
+            return redirect("gestion:import")
+        texte = f"Import terminé : {bilan['notices']} notice(s) créée(s), {bilan['exemplaires']} exemplaire(s)"
+        if bilan["exemplaires"]:
+            texte += f" ({bilan['premier_code']} à {bilan['dernier_code']})"
+        messages.success(request, texte + ".")
+        ids = bilan["ids_exemplaires"]
+        lien = None
+        if ids and len(ids) <= MAX_ETIQUETTES:
+            lien = f"{reverse('gestion:etiquettes')}?exemplaires={','.join(map(str, ids))}"
+        return render(request, "gestion/import.html", {"bilan": bilan, "lien_etiquettes": lien})
+
+    if request.method == "POST" and request.FILES.get("fichier"):
+        analyse = lire_classeur(request.FILES["fichier"])
+        if analyse.erreurs:
+            request.session.pop(CLE_IMPORT, None)
+            return render(request, "gestion/import.html", {"analyse": analyse})
+        request.session[CLE_IMPORT] = analyse.en_dict()
+        return render(
+            request,
+            "gestion/import_apercu.html",
+            {
+                "analyse": analyse,
+                "apercu": analyse.lignes[:20],
+                "nombre_exemplaires": sum(l.exemplaires for l in analyse.lignes),
+                "nouvelles": sum(1 for l in analyse.lignes if not l.notice_existante_id),
+            },
+        )
+    return render(request, "gestion/import.html", {})
+
+
+@habilitation_requise(*PERSONNEL)
+def import_modele(request):
+    from io import BytesIO
+
+    from django.http import HttpResponse
+    from openpyxl import Workbook
+
+    from .import_excel import COLONNES
+
+    classeur = Workbook()
+    feuille = classeur.active
+    feuille.title = "Notices"
+    feuille.append(list(COLONNES))
+    feuille.append([
+        "Hydrologie des bassins sahéliens", "", "Issa, Aïcha; Garba, Moussa", "Presses universitaires", 2019,
+        "978-2-07-036822-8", "Français", "Livre", "551 ISS", "Hydrologie; Sahel", "", 2, "BUC",
+    ])
+    tampon = BytesIO()
+    classeur.save(tampon)
+    reponse = HttpResponse(
+        tampon.getvalue(), content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    )
+    reponse["Content-Disposition"] = 'attachment; filename="modele_import_catalogue.xlsx"'
+    return reponse
