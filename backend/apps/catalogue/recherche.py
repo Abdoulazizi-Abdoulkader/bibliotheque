@@ -8,7 +8,7 @@ from django.db.models import Count, Q
 
 from apps.common.texte import normaliser
 
-from .models import HORS_FONDS, Exemplaire, Notice, Site, StatutExemplaire
+from .models import HORS_FONDS, Exemplaire, Notice, RessourceNumerique, Site, StatutExemplaire
 
 
 def rechercher(
@@ -19,8 +19,11 @@ def rechercher(
     annee_max: int | None = None,
     site: str = "",
     disponible: bool = False,
+    numerique: bool = False,
 ):
     notices = Notice.objects.all()
+    if numerique:
+        notices = notices.filter(pk__in=RessourceNumerique.objects.filter(retiree=False).values("notice"))
     termes = normaliser(q).split()
     for terme in termes:
         notices = notices.filter(texte_recherche__contains=terme)

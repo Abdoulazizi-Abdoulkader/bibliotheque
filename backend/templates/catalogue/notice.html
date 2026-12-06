@@ -18,6 +18,27 @@
   </dl>
   {% if notice.resume %}<h2>Résumé</h2><p>{{ notice.resume|linebreaksbr }}</p>{% endif %}
 
+  {% if documents %}
+  <h2>Documents numériques</h2>
+  <ul class="documents">
+    {% for d in documents %}{% with r=d.ressource %}
+    <li>
+      <strong>{{ r.libelle }}</strong> <span class="meta">({{ r.get_nature_display }}{% if r.taille %}, {{ r.taille|filesizeformat }}{% endif %}{% if r.retiree %}, retiré{% endif %})</span>
+      {% if d.lisible %}
+        {% if r.nature == "LIEN" %}<a class="bouton" href="{% url 'catalogue:liseuse' r.pk %}" rel="noopener" target="_blank">Ouvrir le lien</a>
+        {% else %}
+          {% if r.est_pdf %}<a class="bouton" href="{% url 'catalogue:liseuse' r.pk %}">Lire en ligne</a>{% endif %}
+          {% if r.mode == "TELECHARGEABLE" %}<a class="bouton" href="{% url 'catalogue:telecharger' r.pk %}">Télécharger</a>{% endif %}
+        {% endif %}
+      {% else %}
+        <span class="raison">{{ d.raison }}</span>
+        {% if not user.is_authenticated %}<a href="{% url 'comptes:connexion' %}?next={{ request.path|urlencode }}">Se connecter</a>{% endif %}
+      {% endif %}
+    </li>
+    {% endwith %}{% endfor %}
+  </ul>
+  {% endif %}
+
   <h2>Disponibilité</h2>
   {% if disponibilite %}
   <table>

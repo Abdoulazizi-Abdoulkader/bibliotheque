@@ -15,6 +15,7 @@
     {% for s in sites %}<option value="{{ s.code }}"{% if s.code == filtres.site %} selected{% endif %}>{{ s.libelle }}</option>{% endfor %}
   </select>
   <label><input type="checkbox" name="disponible" value="1"{% if filtres.disponible %} checked{% endif %}> Disponible</label>
+  <label><input type="checkbox" name="numerique" value="1"{% if filtres.numerique %} checked{% endif %}> Document numérique</label>
   <button type="submit">Rechercher</button>
 </form>
 

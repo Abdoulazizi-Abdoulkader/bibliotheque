@@ -34,6 +34,40 @@
   </tbody>
 </table>
 
+<h2>Documents numériques</h2>
+<p class="meta">La lecture en ligne seule décourage la copie sans l'empêcher.</p>
+<table>
+  <thead><tr><th>Libellé</th><th>Nature</th><th>Accès</th><th>Mode</th><th>Taille</th><th>Consultations</th><th>État</th><th></th></tr></thead>
+  <tbody>
+  {% for r in ressources %}
+    <tr>
+      <td>{% if r.nature == "LIEN" or r.est_pdf %}<a href="{% url 'catalogue:liseuse' r.pk %}">{{ r.libelle }}</a>{% else %}{{ r.libelle }}{% endif %}</td>
+      <td>{{ r.get_nature_display }}</td>
+      <td>{{ r.get_visibilite_display }}{% if r.categories %} ({{ r.categories|join:", " }}){% endif %}</td>
+      <td>{{ r.get_mode_display }}</td>
+      <td>{% if r.taille %}{{ r.taille|filesizeformat }}{% endif %}</td>
+      <td>{{ r.vues|default:0 }}</td>
+      <td>{% if r.retiree %}Retiré{% else %}En ligne{% endif %}</td>
+      <td>
+        <a href="{% url 'gestion:ressource' r.pk %}">Modifier l'accès</a>
+        <form method="post" action="{% url 'gestion:ressource' r.pk %}" class="en-ligne">{% csrf_token %}
+          {% if r.retiree %}<input type="hidden" name="action" value="retablir"><button type="submit">Rétablir</button>
+          {% else %}<input type="hidden" name="action" value="retirer"><button type="submit">Retirer</button>{% endif %}
+        </form>
+      </td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="8">Aucun document numérique.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<h3>Ajouter un document</h3>
+<form method="post" action="{% url 'gestion:ressource_ajouter' notice.pk %}" enctype="multipart/form-data" class="formulaire">{% csrf_token %}
+  {{ ressource_form.as_p }}
+  <button type="submit">Ajouter le document</button>
+</form>
+
 <h2>Étiquettes</h2>
 <form method="get" action="{% url 'gestion:etiquettes' %}" target="_blank" class="en-ligne-formulaire">
   <input type="hidden" name="notice" value="{{ notice.pk }}">

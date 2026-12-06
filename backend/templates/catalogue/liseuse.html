@@ -1,0 +1,30 @@
+{% load static %}<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>{{ notice.titre }} — Liseuse</title>
+  <link rel="stylesheet" href="{% static 'css/bibliotheque.css' %}">
+</head>
+<body class="liseuse">
+  <header class="liseuse-barre">
+    <a href="{% url 'catalogue:notice' notice.pk %}">← Retour à la notice</a>
+    <span class="liseuse-titre" title="{{ notice.titre }}">{{ notice.titre }} — {{ ressource.libelle }}</span>
+    <nav aria-label="Navigation dans le document">
+      <button type="button" id="precedente" aria-label="Page précédente">‹</button>
+      <span><input type="number" id="numero" min="1" value="1" aria-label="Numéro de page"> / <span id="total">…</span></span>
+      <button type="button" id="suivante" aria-label="Page suivante">›</button>
+      <button type="button" id="dezoomer" aria-label="Réduire">−</button>
+      <button type="button" id="zoomer" aria-label="Agrandir">+</button>
+      {% if telechargeable %}<a class="bouton" href="{% url 'catalogue:telecharger' ressource.pk %}">Télécharger</a>{% endif %}
+    </nav>
+  </header>
+  <main class="liseuse-page">
+    <p id="etat" role="status">Chargement du document…</p>
+    <canvas id="page" aria-label="Page du document"></canvas>
+  </main>
+  {{ donnees|json_script:"liseuse-donnees" }}
+  <script type="module" src="{% static 'js/liseuse.js' %}"></script>
+</body>
+</html>

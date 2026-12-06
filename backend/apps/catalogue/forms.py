@@ -1,7 +1,9 @@
 from django import forms
 
 from .isbn import isbn_valide, normaliser_isbn
-from .models import Exemplaire, Site, TypeDocument
+from apps.comptes.models import Categorie
+
+from .models import Exemplaire, ModeAcces, Site, TypeDocument, Visibilite
 from .services import NOMBRE_MAX_EXEMPLAIRES, STATUTS_GESTION
 
 
@@ -80,3 +82,27 @@ class StatutForm(forms.Form):
 class SiteForm(forms.Form):
     code = forms.CharField(max_length=10)
     libelle = forms.CharField(max_length=150, label="Libellé")
+
+
+CATEGORIES_LECTEURS = [(c, l) for c, l in Categorie.choices if c != Categorie.TECHNIQUE]
+
+
+class AccesRessourceForm(forms.Form):
+    """Libellé et accès d'un document. Les règles (catégories requises, EPUB…) restent dans les services."""
+
+    libelle = forms.CharField(max_length=150, initial="Texte intégral", label="Libellé")
+    visibilite = forms.ChoiceField(
+        choices=Visibilite.choices, initial=Visibilite.COMMUNAUTE, label="Qui peut le consulter",
+        help_text="Communauté UDDM : personnel et étudiants inscrits cette année. Restreint : catégories cochées.",
+    )
+    categories = forms.MultipleChoiceField(
+        choices=CATEGORIES_LECTEURS, required=False, widget=forms.CheckboxSelectMultiple, label="Catégories (si restreint)"
+    )
+    mode = forms.ChoiceField(choices=ModeAcces.choices, initial=ModeAcces.LECTURE_SEULE, label="Mode d'accès")
+
+
+class RessourceForm(AccesRessourceForm):
+    fichier = forms.FileField(required=False, label="Fichier PDF ou EPUB")
+    url = forms.CharField(max_length=500, required=False, label="ou lien (https://…)")
+
+    field_order = ["libelle", "fichier", "url", "visibilite", "categories", "mode"]

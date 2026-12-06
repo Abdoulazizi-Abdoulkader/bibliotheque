@@ -5,15 +5,17 @@ from datetime import timedelta
 
 from django.contrib import messages
 from django.db import transaction
+from django.db.models import Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.views.decorators.http import require_POST
 
 from apps.common.services import ServiceError
 from apps.comptes.habilitations import habilitation_requise
 
 from . import services
-from .forms import AjoutExemplairesForm, NoticeForm, SaisieRapideForm, SiteForm, StatutForm
-from .models import ImportEnAttente, Notice, Site
+from .forms import AccesRessourceForm, AjoutExemplairesForm, NoticeForm, RessourceForm, SaisieRapideForm, SiteForm, StatutForm
+from .models import ImportEnAttente, Notice, RessourceNumerique, Site
 
 PERSONNEL = ("bibliothecaire", "admin_bu")
 
@@ -103,8 +105,61 @@ def notice(request, pk):
             "exemplaires": notice.exemplaires.select_related("site"),
             "ajout_form": AjoutExemplairesForm(initial={"site": Site.objects.filter(code="BUC").first()}),
             "statuts": StatutForm(notice=notice).fields["statut"].choices,
+            "ressources": notice.ressources.annotate(vues=Sum("consultations__nombre")),
+            "ressource_form": RessourceForm(),
         },
     )
+
+
+@habilitation_requise(*PERSONNEL)
+@require_POST
+def ressource_ajouter(request, pk):
+    notice = get_object_or_404(Notice, pk=pk)
+    form = RessourceForm(request.POST, request.FILES)
+    if not form.is_valid():
+        messages.error(request, "Formulaire incomplet : " + " ".join(e for erreurs in form.errors.values() for e in erreurs))
+        return redirect("gestion:notice", notice.pk)
+    d = form.cleaned_data
+    try:
+        services.ajouter_ressource(
+            notice, libelle=d["libelle"], visibilite=d["visibilite"], mode=d["mode"], categories=d["categories"],
+            fichier=d["fichier"], url=d["url"], par=request.user,
+        )
+        messages.success(request, "Document ajouté.")
+    except ServiceError as e:
+        messages.error(request, e.message)
+    return redirect("gestion:notice", notice.pk)
+
+
+@habilitation_requise(*PERSONNEL)
+def ressource(request, pk):
+    r = get_object_or_404(RessourceNumerique.objects.select_related("notice"), pk=pk)
+    if request.method == "POST":
+        action = request.POST.get("action")
+        try:
+            if action == "retirer":
+                services.retirer_ressource(r, par=request.user)
+                messages.success(request, "Document retiré : seul le personnel peut encore l'ouvrir.")
+            elif action == "retablir":
+                services.retablir_ressource(r, par=request.user)
+                messages.success(request, "Document rétabli.")
+            elif action == "modifier":
+                form = AccesRessourceForm(request.POST)
+                if not form.is_valid():
+                    return render(request, "gestion/ressource.html", {"ressource": r, "form": form})
+                d = form.cleaned_data
+                services.modifier_ressource(
+                    r, libelle=d["libelle"], visibilite=d["visibilite"], mode=d["mode"], categories=d["categories"], par=request.user
+                )
+                messages.success(request, "Accès mis à jour.")
+            else:
+                messages.error(request, "Demande invalide.")
+        except ServiceError as e:
+            messages.error(request, e.message)
+            return redirect("gestion:ressource", r.pk)
+        return redirect("gestion:notice", r.notice_id)
+    form = AccesRessourceForm(initial={"libelle": r.libelle, "visibilite": r.visibilite, "mode": r.mode, "categories": r.categories})
+    return render(request, "gestion/ressource.html", {"ressource": r, "form": form})
 
 
 @habilitation_requise("admin_bu")

@@ -100,3 +100,21 @@ PyMySQL — version épinglée, voir le commentaire de `base.py`).
   `normaliser` déplie les ligatures (œ, æ, ß) avant NFKD.
 - Pages publiques `/catalogue/` (anonymes admis), gestion `/gestion/` ; `droits.gestion` / `droits.admin_bu`
   dans les gabarits (`apps.comptes.context_processors.droits`).
+
+## Documents numériques (`apps/catalogue`, lot 4)
+
+- **`RessourceNumerique`** (fichier PDF/EPUB ou lien `https://`) rattachée à une notice ; écritures par
+  `services.ajouter_ressource` / `modifier_ressource` / `retirer_ressource` / `retablir_ressource`.
+- **Stockage protégé** `PROTEGE_ROOT` (hors `MEDIA_ROOT`, jamais servi par le serveur web ni déclaré en alias
+  Apache) ; nom aléatoire (`stockage.nom_de_stockage`), type reconnu **sur le contenu** (`valider_fichier`),
+  50 Mo par défaut (`RESSOURCE_TAILLE_MAX`). Retirer ne supprime pas le fichier.
+- **`selectors.peut_lire(lecteur, ressource)` est la seule règle** (notice, liseuse, fichier, téléchargement,
+  API à venir). `COMMUNAUTE` = membres en règle (personnel actif, étudiant inscrit cette année) ; le personnel
+  de la BU lit tout. Vues de `views_lecture.py` : absent, retiré ou refusé → **même 404**, sans détail.
+- `LECTURE_SEULE` décourage la copie sans l'empêcher (pas de route de téléchargement, PDF servi `inline`).
+- Consultations : compteur anonyme par jour (`compter_consultation`, ne lève jamais).
+- **pdf.js embarqué** dans `static/vendor/pdfjs/` (build « legacy », version dans `VERSION`, source et sha1 dans
+  `SOURCE.txt`) ; pour le mettre à jour, remplacer les deux `.mjs` et `LICENSE` depuis le paquet npm
+  `pdfjs-dist` et changer `VERSION` (le test `test_pdfjs_embarque` la vérifie). Pas de requêtes partielles
+  (`disableRange`). Les adresses passent par `json_script` (`liseuse-donnees`).
+

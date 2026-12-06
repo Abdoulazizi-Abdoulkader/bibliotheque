@@ -13,3 +13,4 @@ STORAGES = {
 }
 
 PROTEGE_ROOT = tempfile.mkdtemp(prefix="bu-proteges-")
+STATIC_ROOT = tempfile.mkdtemp(prefix="bu-static-")  # WhiteNoise exige un dossier existant
