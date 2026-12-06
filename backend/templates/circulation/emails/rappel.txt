@@ -1,0 +1,10 @@
+{% autoescape off %}Bibliothèque UDDM — à rendre le {{ pret.echeance|date:"d/m/Y" }}
+Bonjour {{ lecteur.nom_complet|default:lecteur.username }},
+
+Ce document est à rendre dans deux jours, le {{ pret.echeance|date:"d/m/Y" }} :
+
+  {{ pret.exemplaire.notice.titre }} (exemplaire {{ pret.exemplaire.code_barres }})
+
+Vous pouvez le renouveler depuis votre compte de la bibliothèque, si personne ne l'a réservé.
+
+— La bibliothèque de l'UDDM{% endautoescape %}

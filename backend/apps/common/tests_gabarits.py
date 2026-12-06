@@ -14,10 +14,11 @@ from django.test import SimpleTestCase
 
 
 def _gabarits():
-    """Tous les .html des dossiers de gabarits configurés."""
+    """Tous les .html et .txt (e-mails) des dossiers de gabarits configurés."""
     for config in settings.TEMPLATES:
         for racine in config.get("DIRS", []):
-            yield from sorted(pathlib.Path(racine).rglob("*.html"))
+            for motif in ("*.html", "*.txt"):
+                yield from sorted(pathlib.Path(racine).rglob(motif))
 
 
 class CommentairesTests(SimpleTestCase):

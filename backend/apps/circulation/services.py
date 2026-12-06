@@ -4,7 +4,7 @@ réservations, suspensions et règles. Chaque violation lève `ServiceError`."""
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError, models, transaction
 from django.utils import timezone
 
 from apps.catalogue.models import Exemplaire, StatutExemplaire, TypeDocument
@@ -13,8 +13,13 @@ from apps.common.journal import journaliser
 from apps.common.services import ServiceError
 from apps.comptes.habilitations import a_habilitation
 
-from . import regles
-from .models import CATEGORIES_EMPRUNTEUSES, Pret, RegleCirculation, Reservation, StatutReservation, Suspension
+from apps.catalogue.models import HORS_FONDS
+
+from . import notifications, regles
+from .models import ACTIVES, CATEGORIES_EMPRUNTEUSES, Pret, RegleCirculation, Reservation, StatutReservation, Suspension
+
+MAX_RESERVATIONS = 3
+DELAI_RETRAIT_JOURS = 3
 
 BORNES = {"max_prets": (1, 50), "duree_jours": (1, 365), "renouvellements": (0, 10)}
 LIBELLES_BORNES = {"max_prets": "Le nombre de prêts", "duree_jours": "La durée", "renouvellements": "Le nombre de renouvellements"}
@@ -107,9 +112,19 @@ def preter(exemplaire, lecteur, *, par) -> Pret:
             raise ServiceError("Cet exemplaire est déjà prêté.", code="exemplaire_indisponible") from None
         ex.statut = StatutExemplaire.PRETE
         ex.save(update_fields=["statut"])
+        # La réservation du lecteur sur cette notice est honorée, quel que soit l'exemplaire prêté ;
+        # un autre exemplaire qui lui était mis de côté passe au suivant de la file.
+        reservation = reservation or Reservation.objects.select_for_update().filter(
+            notice=ex.notice_id, lecteur=lecteur, statut__in=ACTIVES
+        ).first()
+        a_liberer = None
         if reservation is not None:
+            if reservation.exemplaire_id and reservation.exemplaire_id != ex.pk:
+                a_liberer = reservation.exemplaire
             reservation.statut = StatutReservation.HONOREE
             reservation.save(update_fields=["statut"])
+        if a_liberer is not None:
+            mettre_de_cote(_verrouiller_exemplaire(a_liberer))
     journaliser("pret", acteur=par, objet=pret, details=f"{ex.code_barres} → {lecteur.username}, échéance {pret.echeance:%d/%m/%Y}")
     return pret
 
@@ -136,17 +151,11 @@ def rendre(exemplaire, *, par) -> dict:
                 lecteur=lecteur, debut=debut, fin=debut + timedelta(days=retard - 1),
                 motif=f"Retour de {ex.code_barres} avec {retard} jour(s) de retard", pret=pret,
             )
-        reservation = _apres_retour(ex)
+        reservation = mettre_de_cote(ex)
     journaliser("retour", acteur=par, objet=pret, details=f"{ex.code_barres}, retard {retard} j")
     if suspension:
         journaliser("suspension", acteur=par, objet=suspension, details=f"{lecteur.username} jusqu'au {suspension.fin:%d/%m/%Y}")
     return {"pret": pret, "jours_de_retard": retard, "suspension": suspension, "reservation": reservation}
-
-
-def _apres_retour(ex) -> Reservation | None:
-    ex.statut = StatutExemplaire.DISPONIBLE
-    ex.save(update_fields=["statut"])
-    return None
 
 
 def renouveler(pret, *, par) -> Pret:
@@ -212,3 +221,107 @@ def lever_suspension(suspension, *, par, motif: str) -> Suspension:
         suspension.save(update_fields=["levee_le", "levee_par", "motif_levee"])
     journaliser("suspension_levee", acteur=par, objet=suspension, details=motif)
     return suspension
+
+
+# ─── Réservations ───────────────────────────────────────────────────────────
+
+def _exiger_lecteur_ou_personnel(lecteur_id, par, message: str) -> None:
+    if getattr(par, "pk", None) != lecteur_id and not a_habilitation(par, "bibliothecaire", "admin_bu"):
+        raise ServiceError(message, code="interdit")
+
+
+def reserver(notice, lecteur, *, par) -> Reservation:
+    """Réserve une notice dont aucun exemplaire n'est en rayon (file d'attente FIFO)."""
+    _exiger_lecteur_ou_personnel(lecteur.pk, par, "Vous ne pouvez réserver que pour vous-même.")
+    with transaction.atomic():
+        lecteur = _verrouiller_lecteur(lecteur)
+        exemplaires = notice.exemplaires.exclude(statut__in=HORS_FONDS)
+        if not exemplaires.exists():
+            raise ServiceError("Ce document n'a aucun exemplaire au fonds.", code="aucun_exemplaire")
+        if exemplaires.filter(statut=StatutExemplaire.DISPONIBLE, site__actif=True).exists():
+            raise ServiceError("Un exemplaire est en rayon : empruntez-le au guichet.", code="exemplaire_disponible")
+        if Reservation.objects.filter(notice=notice, lecteur=lecteur, statut__in=ACTIVES).exists():
+            raise ServiceError("Vous avez déjà réservé ce document.", code="deja_reservee")
+        if Pret.objects.filter(exemplaire__notice=notice, lecteur=lecteur, date_retour__isnull=True).exists():
+            raise ServiceError("Vous avez déjà ce document en prêt.", code="deja_empruntee")
+        if Reservation.objects.filter(lecteur=lecteur, statut__in=ACTIVES).count() >= MAX_RESERVATIONS:
+            raise ServiceError(f"Vous avez déjà {MAX_RESERVATIONS} réservations en cours.", code="trop_de_reservations")
+        _refus(lecteur, "reserver")
+        reservation = Reservation.objects.create(notice=notice, lecteur=lecteur)
+    journaliser("reservation", acteur=par, objet=reservation, details=f"{notice.pk} pour {lecteur.username}")
+    return reservation
+
+
+def rang_dans_la_file(reservation) -> int:
+    """1 pour le premier en attente ; 0 si la réservation n'attend plus."""
+    if reservation.statut != StatutReservation.EN_ATTENTE:
+        return 0
+    avant = Reservation.objects.filter(notice=reservation.notice_id, statut=StatutReservation.EN_ATTENTE).filter(
+        models.Q(creee_le__lt=reservation.creee_le) | models.Q(creee_le=reservation.creee_le, pk__lt=reservation.pk)
+    )
+    return avant.count() + 1
+
+
+def mettre_de_cote(ex) -> Reservation | None:
+    """Exemplaire verrouillé, revenu en rayon : au premier de la file, sinon disponible.
+
+    À appeler dans la transaction de l'appelant. L'e-mail part après la validation.
+    """
+    reservation = (
+        Reservation.objects.select_for_update()
+        .filter(notice=ex.notice_id, statut=StatutReservation.EN_ATTENTE)
+        .order_by("creee_le", "pk")
+        .first()
+    )
+    if reservation is None:
+        ex.statut = StatutExemplaire.DISPONIBLE
+        ex.save(update_fields=["statut"])
+        return None
+    reservation.statut = StatutReservation.MISE_DE_COTE
+    reservation.exemplaire = ex
+    reservation.mise_de_cote_le = timezone.now()
+    reservation.expire_le = timezone.localdate() + timedelta(days=DELAI_RETRAIT_JOURS)
+    reservation.save(update_fields=["statut", "exemplaire", "mise_de_cote_le", "expire_le"])
+    ex.statut = StatutExemplaire.RESERVE
+    ex.save(update_fields=["statut"])
+    transaction.on_commit(lambda: notifications.envoyer(reservation.lecteur, "reservation_prete", {"reservation": reservation}))
+    journaliser("mise_de_cote", objet=reservation, details=f"{ex.code_barres} pour {reservation.lecteur.username}")
+    return reservation
+
+
+def annuler_reservation(reservation, *, par) -> Reservation:
+    """Le lecteur ou le personnel ; un exemplaire mis de côté passe au suivant."""
+    _exiger_lecteur_ou_personnel(reservation.lecteur_id, par, "Vous ne pouvez annuler que vos propres réservations.")
+    with transaction.atomic():
+        # L'objet reçu peut être périmé (mis de côté depuis) : relire, verrouiller l'exemplaire, puis la réservation.
+        exemplaire_id = Reservation.objects.values_list("exemplaire_id", flat=True).get(pk=reservation.pk)
+        ex = _verrouiller_exemplaire(Exemplaire(pk=exemplaire_id)) if exemplaire_id else None
+        reservation = Reservation.objects.select_for_update().get(pk=reservation.pk)
+        if not reservation.active:
+            raise ServiceError("Cette réservation n'est plus active.", code="reservation_close")
+        etait_de_cote = reservation.statut == StatutReservation.MISE_DE_COTE
+        reservation.statut = StatutReservation.ANNULEE
+        reservation.save(update_fields=["statut"])
+        if etait_de_cote and ex is not None and ex.statut == StatutExemplaire.RESERVE:
+            mettre_de_cote(ex)
+    journaliser("reservation_annulee", acteur=par, objet=reservation)
+    return reservation
+
+
+def expirer_reservations(jour=None) -> int:
+    """Mises de côté dont le délai est passé (`expire_le` < jour) → expirées, exemplaire au suivant. Idempotent."""
+    jour = jour or timezone.localdate()
+    nombre = 0
+    for pk in list(Reservation.objects.filter(statut=StatutReservation.MISE_DE_COTE, expire_le__lt=jour).values_list("pk", flat=True)):
+        with transaction.atomic():
+            reservation = Reservation.objects.select_for_update().get(pk=pk)
+            if reservation.statut != StatutReservation.MISE_DE_COTE or reservation.expire_le >= jour:
+                continue
+            ex = _verrouiller_exemplaire(reservation.exemplaire) if reservation.exemplaire_id else None
+            reservation.statut = StatutReservation.EXPIREE
+            reservation.save(update_fields=["statut"])
+            if ex is not None and ex.statut == StatutExemplaire.RESERVE:
+                mettre_de_cote(ex)
+        journaliser("reservation_expiree", objet=reservation)
+        nombre += 1
+    return nombre
