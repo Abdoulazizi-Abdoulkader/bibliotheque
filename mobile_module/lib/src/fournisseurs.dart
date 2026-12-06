@@ -26,3 +26,65 @@ final AsyncNotifierProvider<SessionNotifier, Lecteur?> sessionProvider = AsyncNo
   SessionNotifier.new,
   dependencies: [hoteProvider, coffreProvider, clientProvider, maintenantProvider],
 );
+
+/// Critères de la recherche en cours.
+class Criteres {
+  const Criteres({this.q = '', this.type, this.disponible = false, this.numerique = false});
+
+  final String q;
+  final String? type;
+  final bool disponible;
+  final bool numerique;
+
+  Criteres copier({String? q, String? Function()? type, bool? disponible, bool? numerique}) => Criteres(
+        q: q ?? this.q,
+        type: type != null ? type() : this.type,
+        disponible: disponible ?? this.disponible,
+        numerique: numerique ?? this.numerique,
+      );
+}
+
+/// Pages de résultats cumulées.
+class Resultats {
+  const Resultats({required this.criteres, required this.count, required this.notices, required this.page, required this.aSuivante});
+
+  final Criteres criteres;
+  final int count;
+  final List<NoticeResume> notices;
+  final int page;
+  final bool aSuivante;
+}
+
+class RechercheNotifier extends AutoDisposeAsyncNotifier<Resultats> {
+  Criteres _criteres = const Criteres();
+
+  @override
+  Future<Resultats> build() => _page(_criteres, 1, const []);
+
+  Future<Resultats> _page(Criteres c, int page, List<NoticeResume> avant) async {
+    final p = await ref.read(clientProvider).rechercher(
+          q: c.q, type: c.type, disponible: c.disponible, numerique: c.numerique, page: page);
+    return Resultats(criteres: c, count: p.count, notices: [...avant, ...p.results], page: page, aSuivante: p.aSuivante);
+  }
+
+  Future<void> chercher(Criteres criteres) async {
+    _criteres = criteres;
+    state = const AsyncLoading();
+    state = await AsyncValue.guard(() => _page(criteres, 1, const []));
+  }
+
+  /// Page suivante ; une erreur laisse les résultats déjà affichés et remonte à l'appelant.
+  Future<void> chargerSuite() async {
+    final actuel = state.value;
+    if (actuel == null || !actuel.aSuivante) return;
+    state = AsyncData(await _page(actuel.criteres, actuel.page + 1, actuel.notices));
+  }
+
+  Future<void> relancer() => chercher(_criteres);
+}
+
+final AutoDisposeAsyncNotifierProvider<RechercheNotifier, Resultats> rechercheProvider =
+    AsyncNotifierProvider.autoDispose<RechercheNotifier, Resultats>(RechercheNotifier.new, dependencies: [clientProvider]);
+
+final AutoDisposeFutureProviderFamily<Notice, int> noticeProvider = FutureProvider.autoDispose
+    .family<Notice, int>((ref, id) => ref.watch(clientProvider).notice(id), dependencies: [clientProvider]);
