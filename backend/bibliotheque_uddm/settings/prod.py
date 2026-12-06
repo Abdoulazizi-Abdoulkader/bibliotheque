@@ -6,6 +6,9 @@ DEBUG = False
 # Sans défaut : une production sans clé ni hôtes déclarés refuse de démarrer.
 SECRET_KEY = config("SECRET_KEY")
 ALLOWED_HOSTS = config("ALLOWED_HOSTS", cast=lambda v: [h.strip() for h in v.split(",") if h.strip()])
+# Documents numériques : un dossier HORS du code déployé et hors de toute racine web, déclaré
+# explicitement (sinon un redéploiement les effacerait, ou Apache pourrait les servir).
+PROTEGE_ROOT = config("PROTEGE_ROOT")
 
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SECURE_SSL_REDIRECT = True

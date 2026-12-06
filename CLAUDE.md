@@ -23,7 +23,7 @@ python manage.py test                                   # tout (DJANGO_ENV=test 
 python manage.py test apps.comptes                      # une app
 python manage.py test apps.comptes.tests.test_oidc.RetourTests   # une classe
 python manage.py makemigrations && python manage.py migrate
-DJANGO_ENV=prod SECRET_KEY=… ALLOWED_HOSTS=… python manage.py check --deploy
+DJANGO_ENV=prod SECRET_KEY=… ALLOWED_HOSTS=… PROTEGE_ROOT=… python manage.py check --deploy
 docker compose up -d                # MariaDB de dev (port 3307), puis DB_ENGINE=mysql DB_PORT=3307
 ```
 
