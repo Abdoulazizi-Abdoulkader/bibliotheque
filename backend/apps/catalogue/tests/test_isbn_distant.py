@@ -91,6 +91,16 @@ class ChercherTests(TestCase):
             self.assertIsNone(isbn_distant.chercher("9780306406157"))
         self.assertEqual(len(appels), 2)  # BnF + Open Library une seule fois : le « rien » est aussi gardé
 
+    def test_panne_non_gardee_en_cache(self):
+        """Revue finale n° 2 : une coupure ne fige pas l'ISBN pour 24 h."""
+        patch, _ = reseau(bnf=requests.ConnectionError("coupé"), ol=requests.Timeout("lent"))
+        with patch:
+            self.assertIsNone(isbn_distant.chercher("9782070612758"))
+        patch, appels = reseau(bnf=BNF)
+        with patch:
+            self.assertEqual(isbn_distant.chercher("9782070612758")["titre"], "Le petit prince")
+        self.assertEqual(len(appels), 1)
+
     def test_sources_en_panne_ou_bizarres(self):
         cas = {
             "délai": requests.Timeout("lent"),

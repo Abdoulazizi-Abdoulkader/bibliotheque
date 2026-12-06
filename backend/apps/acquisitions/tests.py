@@ -134,7 +134,7 @@ class EcransTests(Base):
 
 class ConservationTests(Base):
     def test_anonymisees_apres_12_mois(self):
-        vieille, recente, ouverte = self.suggestion(titre="A"), self.suggestion(titre="B"), self.suggestion(titre="C")
+        vieille, recente, ouverte = self.suggestion(titre="A", motif="perso"), self.suggestion(titre="B"), self.suggestion(titre="C")
         services.refuser(vieille, "Non", par=self.biblio)
         services.refuser(recente, "Non", par=self.biblio)
         jour = date(2027, 12, 6)
@@ -148,5 +148,15 @@ class ConservationTests(Base):
             {"A": None, "B": self.lecteur.pk, "C": self.lecteur.pk},
         )
         self.assertEqual(conservation.anonymiser(jour)["suggestions"], 0)
+        self.assertEqual(Suggestion.objects.get(titre="A").motif, "")
+
+    def test_acceptee_jamais_arrivee_anonymisee_aussi(self):
+        """Revue finale n° 5 et 12 : une acceptation est une réponse ; le motif libre du lecteur disparaît."""
+        s = self.suggestion(titre="Commande perdue", motif="Pour mon mémoire avec Pr Moussa")
+        services.accepter(s, par=self.biblio)
+        Suggestion.objects.filter(pk=s.pk).update(traitee_le=timezone.make_aware(timezone.datetime(2026, 12, 1)))
+        self.assertEqual(conservation.anonymiser(date(2027, 12, 6))["suggestions"], 1)
+        s.refresh_from_db()
+        self.assertEqual((s.lecteur, s.motif), (None, ""))
         for action in ("suggestion_creee", "suggestion_acceptee", "suggestion_refusee", "suggestion_arrivee"):
             self.assertIn(action, conservation.ACTIONS_NOMINATIVES)

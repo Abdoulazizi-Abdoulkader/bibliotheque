@@ -22,6 +22,7 @@ MXC = "{info:lc/xmlns/marcxchange-v2}"
 LANGUES = {"fre": "Français", "eng": "Anglais", "ara": "Arabe"}
 CACHE_DUREE = 24 * 3600
 RIEN = "rien"  # le cache ne distingue pas None d'une clé absente
+PANNE = object()  # source injoignable ou réponse illisible : « rien » n'est alors pas gardé en cache
 SUJETS_MAX = 10
 ANNEE = re.compile(r"(1[5-9]\d\d|20\d\d)")
 
@@ -45,14 +46,18 @@ def chercher(isbn: str) -> dict | None:
         garde = cache.get(cle)
         if garde is not None:
             return None if garde == RIEN else garde
-        resultat = None
+        resultat, panne = None, False
         with requests.Session() as session:
             session.trust_env = False  # pas d'identifiants .netrc ni de mandataire implicite
             for source in (_bnf, _open_library):
-                resultat = source(session, isbn)
-                if resultat:
+                reponse = source(session, isbn)
+                if reponse is PANNE:
+                    panne = True
+                elif reponse:
+                    resultat = reponse
                     break
-        cache.set(cle, resultat or RIEN, CACHE_DUREE)
+        if resultat or not panne:
+            cache.set(cle, resultat or RIEN, CACHE_DUREE)
         return resultat
     except Exception:  # noqa: BLE001 — une source étrangère ne doit jamais casser le formulaire
         journal.warning("Recherche ISBN impossible", exc_info=True)
@@ -76,7 +81,7 @@ def _bnf(session, isbn: str) -> dict | None:
         r.raise_for_status()
         racine = ET.fromstring(r.content)
     except (requests.RequestException, ET.ParseError, ValueError):
-        return None
+        return PANNE
     notice = racine.find(f".//{MXC}record")
     if notice is None:
         return None
@@ -130,7 +135,7 @@ def _open_library(session, isbn: str) -> dict | None:
         r.raise_for_status()
         donnees = r.json()
     except (requests.RequestException, ValueError):
-        return None
+        return PANNE
     livre = donnees.get(f"ISBN:{isbn}") if isinstance(donnees, dict) else None
     if not isinstance(livre, dict) or not str(livre.get("title") or "").strip():
         return None

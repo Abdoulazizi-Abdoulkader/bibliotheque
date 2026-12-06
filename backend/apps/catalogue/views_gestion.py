@@ -20,6 +20,7 @@ from .isbn import isbn_valide, normaliser_isbn
 from .models import ImportEnAttente, Notice, Recolement, RessourceNumerique, Site, TypeDocument
 
 PERSONNEL = ("bibliothecaire", "admin_bu")
+MANQUANTS_A_L_ECRAN = 200
 
 
 @habilitation_requise(*PERSONNEL)
@@ -402,9 +403,9 @@ def recolement_detail(request, pk):
         except ServiceError as e:
             erreur = e.message
         r.refresh_from_db()
-    b = recolement.bilan_affiche(r)
+    b = recolement.bilan_affiche(r, limite=MANQUANTS_A_L_ECRAN)
     return render(request, "gestion/recolement.html", {
-        "r": r, "bilan": b, "manquants": b["manquants"][:200], "resultat": resultat, "erreur": erreur,
+        "r": r, "bilan": b, "manquants": b["manquants"][:MANQUANTS_A_L_ECRAN], "resultat": resultat, "erreur": erreur,
     })
 
 

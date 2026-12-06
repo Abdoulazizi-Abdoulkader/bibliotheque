@@ -161,3 +161,42 @@ class EcranTests(Base):
         r = self.client.post(reverse("gestion:recolement", args=[self.r.pk]), {"action": "cloturer", "declarer_perdus": "on"})
         self.assertRedirects(r, reverse("gestion:recolement", args=[self.r.pk]))
         self.assertEqual(self.statut("EX0000002"), S.PERDU)
+
+
+class MouvementsPendantLaCampagneTests(Base):
+    """Revue finale n° 1 : ce qui revient en rayon pendant la campagne n'est jamais manquant."""
+
+    def test_rendu_pendant_la_campagne_jamais_perdu(self):
+        from apps.circulation import services as circulation
+        from apps.circulation.tests.fabriques import etudiant as lecteur_inscrit
+
+        from apps.catalogue.models import Compteur
+
+        Compteur.objects.update_or_create(nom="exemplaire", defaults={"valeur": 5000})
+        ex = self.ex["EX0000003"]
+        pret = circulation.preter(ex, lecteur_inscrit(), par=self.biblio)
+        circulation.rendre(pret.exemplaire, par=self.biblio)
+        ajoute = services_catalogue().ajouter_exemplaires(self.n, 1, site=self.site, par=self.biblio)[0]
+        Exemplaire.objects.filter(code_barres="EX0000002").update(statut=S.EN_REPARATION)
+        services_catalogue().changer_statut(self.ex["EX0000002"], S.DISPONIBLE, par=self.biblio)
+        b = recolement.cloturer(self.r, par=self.admin, declarer_perdus=True)
+        self.assertEqual([e.code_barres for e in b["manquants"]], ["EX0000001"])
+        for code in ("EX0000002", "EX0000003", ajoute.code_barres):
+            self.assertEqual(self.statut(code), S.DISPONIBLE, code)
+
+    def test_ecran_ne_charge_que_200_manquants(self):
+        from apps.catalogue.tests.fabriques import exemplaire as fabrique
+
+        for i in range(250):
+            fabrique(self.n, code_barres=f"EM{i:07d}")
+        b = recolement.bilan(self.r, limite=200)
+        self.assertEqual((len(b["manquants"]), b["nb_manquants"]), (200, 253))
+        r = self.client
+        r.force_login(self.biblio)
+        self.assertContains(r.get(reverse("gestion:recolement", args=[self.r.pk])), "Manquants : 253")
+
+
+def services_catalogue():
+    from apps.catalogue import services
+
+    return services

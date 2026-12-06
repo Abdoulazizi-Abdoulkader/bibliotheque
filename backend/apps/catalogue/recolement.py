@@ -68,22 +68,46 @@ def pointer(recolement: Recolement, code: str, *, par) -> dict:
     return {"statut": "vu", "exemplaire": ex, "message": message}
 
 
-def bilan(recolement: Recolement) -> dict:
+def noter_mouvements(exemplaires) -> None:
+    """Exemplaires revenus en rayon pendant une campagne ouverte sur leur site (retour, ajout, fin de réparation) :
+    ils sont présents, on les compte vus. Appelé par le signal `exemplaires_en_rayon` et par
+    `circulation.services.mettre_de_cote` ; ne lève jamais (le récolement ne doit pas casser un retour)."""
+    try:
+        exemplaires = [e for e in exemplaires if getattr(e, "pk", None)]
+        if not exemplaires:
+            return
+        ouverts = dict(
+            Recolement.objects.filter(clos_le__isnull=True, site_id__in={e.site_id for e in exemplaires}).values_list("site_id", "pk")
+        )
+        for e in exemplaires:
+            if e.site_id in ouverts:
+                PointageRecolement.objects.get_or_create(recolement_id=ouverts[e.site_id], exemplaire_id=e.pk)
+    except Exception:  # noqa: BLE001
+        import logging
+
+        logging.getLogger(__name__).warning("Pointage automatique du récolement impossible", exc_info=True)
+
+
+def bilan(recolement: Recolement, *, limite: int | None = None) -> dict:
+    """`limite` : nombre de manquants chargés (l'écran n'en montre que 200) ; `nb_manquants` est toujours exact."""
     fonds = Exemplaire.objects.filter(site=recolement.site).exclude(statut__in=HORS_FONDS)
     vus = PointageRecolement.objects.filter(recolement=recolement).values("exemplaire_id")
     non_vus = fonds.exclude(pk__in=vus)
+    manquants = non_vus.filter(statut=S.DISPONIBLE).select_related("notice").order_by("code_barres")
+    liste = list(manquants[:limite] if limite is not None else manquants)
     return {
         "vus": PointageRecolement.objects.filter(recolement=recolement).count(),
         "presents_en_circulation": non_vus.filter(statut__in=STATUTS_CIRCULATION).count(),
         "en_reparation": non_vus.filter(statut=S.EN_REPARATION).count(),
-        "manquants": list(non_vus.filter(statut=S.DISPONIBLE).select_related("notice").order_by("code_barres")),
+        "manquants": liste,
+        "nb_manquants": len(liste) if limite is None else manquants.count(),
         "total": fonds.count(),
     }
 
 
 def _fige(b: dict) -> dict:
     return {
-        **{k: b[k] for k in ("vus", "presents_en_circulation", "en_reparation", "total")},
+        **{k: b[k] for k in ("vus", "presents_en_circulation", "en_reparation", "total", "nb_manquants")},
         "manquants": [{"code_barres": e.code_barres, "titre": e.notice.titre, "cote": e.cote_effective} for e in b["manquants"]],
     }
 
@@ -109,11 +133,13 @@ def cloturer(recolement: Recolement, *, par, declarer_perdus: bool) -> dict:
     return b
 
 
-def bilan_affiche(recolement: Recolement) -> dict:
+def bilan_affiche(recolement: Recolement, *, limite: int | None = None) -> dict:
     """Bilan figé d'une campagne close, sinon calculé ; manquants sous forme de dictionnaires."""
     if recolement.clos_le is not None and recolement.bilan_cloture:
-        return recolement.bilan_cloture
-    return _fige(bilan(recolement))
+        b = dict(recolement.bilan_cloture)
+        b.setdefault("nb_manquants", len(b["manquants"]))
+        return b
+    return _fige(bilan(recolement, limite=limite))
 
 
 def bilan_pdf(recolement: Recolement) -> bytes:
@@ -138,7 +164,7 @@ def bilan_pdf(recolement: Recolement) -> bytes:
         Table([
             ["Exemplaires attendus", b["total"]], ["Vus en rayon", b["vus"]],
             ["Prêtés ou réservés (présents)", b["presents_en_circulation"]], ["En réparation", b["en_reparation"]],
-            ["Manquants", len(b["manquants"])],
+            ["Manquants", b["nb_manquants"]],
         ], colWidths=[90 * mm, 30 * mm], style=TableStyle([("GRID", (0, 0), (-1, -1), 0.5, "#999999")])),
         Spacer(1, 6 * mm),
     ]

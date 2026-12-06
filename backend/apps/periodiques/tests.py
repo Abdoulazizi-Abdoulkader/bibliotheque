@@ -62,6 +62,23 @@ class AbonnementTests(Base):
         self.assertEqual(services.prevoir(ab, date(2027, 1, 31)), 4)
         self.assertEqual(self.dates(ab), [date(2027, 1, 4), date(2027, 1, 11), date(2027, 1, 18), date(2027, 1, 25)])
 
+    def test_debut_ancien_ni_blocage_ni_inondation(self):
+        """Revue finale n° 4 : un abonnement repris de longue date ne crée pas des années de réclamations,
+        et la prévision continue au-delà du garde-fou."""
+        from django.utils import timezone
+
+        aujourdhui = timezone.localdate()
+        ab = self.abonnement(periodicite=P.HEBDOMADAIRE, debut=date(2010, 1, 4))
+        dates = self.dates(ab)
+        self.assertGreaterEqual(min(dates), aujourdhui - timedelta(days=30))
+        self.assertGreaterEqual(max(dates), aujourdhui + timedelta(days=300))
+        self.assertEqual(selectors.en_retard().filter(abonnement=ab).count(), 0)
+        avant = len(dates)
+        self.assertGreater(services.prevoir(ab, aujourdhui + timedelta(days=500)), 0)
+        self.assertEqual(services.prevoir(ab, aujourdhui + timedelta(days=500)), 0)
+        self.assertGreater(len(self.dates(ab)), avant)
+        self.assertEqual(len(self.dates(ab)), len(set(self.dates(ab))))
+
     def test_creation_prevoit_douze_mois(self):
         ab = self.abonnement(periodicite=P.TRIMESTRIELLE, debut=date(2027, 1, 15))
         self.assertEqual(self.dates(ab), [date(2027, 1, 15), date(2027, 4, 15), date(2027, 7, 15), date(2027, 10, 15)])

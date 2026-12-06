@@ -304,6 +304,9 @@ def mettre_de_cote(ex) -> Reservation | None:
 
     À appeler dans la transaction de l'appelant. L'e-mail part après la validation.
     """
+    from apps.catalogue.recolement import noter_mouvements
+
+    noter_mouvements([ex])  # revenu au comptoir pendant un récolement : présent, jamais manquant
     reservation = (
         Reservation.objects.select_for_update()
         .filter(notice=ex.notice_id, statut=StatutReservation.EN_ATTENTE)

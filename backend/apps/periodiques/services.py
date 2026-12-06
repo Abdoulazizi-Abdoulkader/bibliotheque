@@ -14,6 +14,7 @@ from apps.common.services import ServiceError
 from .models import MOIS_PAR_PERIODICITE, Abonnement, Numero, Periodicite
 
 PREVISION_MOIS = 12
+DELAI_PASSE = timedelta(days=30)
 NUMEROS_MAX = 600  # garde-fou d'une prévision (un hebdomadaire sur plus de dix ans)
 
 
@@ -31,6 +32,20 @@ def _date(abonnement: Abonnement, rang: int) -> date:
     return ajouter_mois(abonnement.debut, MOIS_PAR_PERIODICITE[abonnement.periodicite] * rang)
 
 
+def _premier_rang_depuis(abonnement: Abonnement, jour: date) -> int:
+    """Premier rang dont la date prévue tombe le `jour` ou après."""
+    if jour <= abonnement.debut:
+        return 0
+    if abonnement.periodicite == Periodicite.HEBDOMADAIRE:
+        rang = (jour - abonnement.debut).days // 7
+    else:
+        mois = (jour.year - abonnement.debut.year) * 12 + jour.month - abonnement.debut.month
+        rang = max(0, mois // MOIS_PAR_PERIODICITE[abonnement.periodicite] - 1)
+    while _date(abonnement, rang) < jour:
+        rang += 1
+    return rang
+
+
 @transaction.atomic
 def creer_abonnement(notice, *, periodicite, debut, site, fournisseur="", par) -> Abonnement:
     exiger_droit(par)
@@ -42,18 +57,26 @@ def creer_abonnement(notice, *, periodicite, debut, site, fournisseur="", par) -
     controler_longueur(fournisseur, Abonnement._meta.get_field("fournisseur").max_length, "Le fournisseur")
     ab = Abonnement.objects.create(notice=notice, periodicite=periodicite, debut=debut, site=site, fournisseur=fournisseur, cree_par=par)
     journaliser("abonnement_cree", acteur=par, objet=ab, details=f"{notice.titre[:150]} ({periodicite})")
-    prevoir(ab, ajouter_mois(max(debut, timezone.localdate()), PREVISION_MOIS) - timedelta(days=1), par=par)
+    # Un abonnement repris de longue date : on ne prévoit pas des années de numéros passés (ils inonderaient les
+    # réclamations), seulement à partir d'un mois avant aujourd'hui.
+    aujourdhui = timezone.localdate()
+    prevoir(ab, ajouter_mois(max(debut, aujourdhui), PREVISION_MOIS) - timedelta(days=1), par=par,
+            depuis=aujourdhui - DELAI_PASSE)
     return ab
 
 
 @transaction.atomic
-def prevoir(abonnement: Abonnement, jusqua: date, *, par=None) -> int:
-    """Crée les numéros attendus de `debut` à `jusqua` qui manquent encore ; relancée, ne crée rien de plus."""
+def prevoir(abonnement: Abonnement, jusqua: date, *, par=None, depuis: date | None = None) -> int:
+    """Crée les numéros attendus jusqu'à `jusqua` qui manquent encore, à partir de `depuis` (défaut : `debut`) ou
+    du dernier numéro prévu ; relancée, ne crée rien de plus."""
     ab = Abonnement.objects.select_for_update().get(pk=abonnement.pk)
     existants = set(ab.numeros.filter(hors_serie=False).values_list("date_prevue", flat=True))
     libelles = set(ab.numeros.values_list("libelle", flat=True))
+    depart = _premier_rang_depuis(ab, depuis) if depuis else 0
+    if existants:
+        depart = max(depart, _premier_rang_depuis(ab, max(existants)))
     nouveaux = []
-    for rang in range(NUMEROS_MAX):
+    for rang in range(depart, depart + NUMEROS_MAX):
         jour = _date(ab, rang)
         if jour > jusqua:
             break

@@ -82,12 +82,13 @@ def anonymiser(jour: date | None = None) -> dict:
 
 
 def _anonymiser_suggestions(avant) -> int:
-    """Suggestions closes (refusées ou arrivées) depuis le délai : le lecteur est effacé, le titre reste."""
+    """Suggestions auxquelles la BU a répondu (acceptée, refusée, arrivée) depuis le délai : le lecteur et son motif
+    (texte libre, qui peut le désigner) sont effacés ; titre, auteur et éditeur proposés restent."""
     from apps.acquisitions.models import StatutSuggestion, Suggestion
 
-    return Suggestion.objects.filter(
-        statut__in=(StatutSuggestion.REFUSEE, StatutSuggestion.ARRIVEE), traitee_le__lt=avant, lecteur__isnull=False
-    ).update(lecteur=None)
+    return Suggestion.objects.exclude(statut=StatutSuggestion.NOUVELLE).filter(
+        traitee_le__lt=avant, lecteur__isnull=False
+    ).update(lecteur=None, motif="")
 
 
 def _purger_depots(avant) -> int:

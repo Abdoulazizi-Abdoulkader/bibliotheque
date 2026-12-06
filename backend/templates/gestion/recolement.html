@@ -21,11 +21,11 @@
   <li>Vus en rayon : {{ bilan.vus }}</li>
   <li>Prêtés ou réservés (comptés présents) : {{ bilan.presents_en_circulation }}</li>
   <li>En réparation : {{ bilan.en_reparation }}</li>
-  <li>Manquants : {{ bilan.manquants|length }}</li>
+  <li>Manquants : {{ bilan.nb_manquants }}</li>
 </ul>
 <p><a href="{% url 'gestion:recolement_pdf' r.pk %}">Bilan imprimable (PDF)</a></p>
 {% if manquants %}
-<h3>Manquants{% if bilan.manquants|length > manquants|length %} (200 premiers — liste complète dans le PDF){% endif %}</h3>
+<h3>Manquants{% if bilan.nb_manquants > manquants|length %} (200 premiers — liste complète dans le PDF){% endif %}</h3>
 <table><thead><tr><th scope="col">Code-barres</th><th scope="col">Cote</th><th scope="col">Titre</th></tr></thead><tbody>
   {% for m in manquants %}<tr><td>{{ m.code_barres }}</td><td>{{ m.cote }}</td><td>{{ m.titre }}</td></tr>{% endfor %}
 </tbody></table>
@@ -34,7 +34,7 @@
 <h2>Clôturer</h2>
 <form method="post" class="formulaire">{% csrf_token %}
   <input type="hidden" name="action" value="cloturer">
-  <p><label><input type="checkbox" name="declarer_perdus"> Déclarer perdus les {{ bilan.manquants|length }} exemplaire(s) manquant(s)</label></p>
+  <p><label><input type="checkbox" name="declarer_perdus"> Déclarer perdus les {{ bilan.nb_manquants }} exemplaire(s) manquant(s)</label></p>
   <button type="submit" class="bouton">Clôturer le récolement</button>
 </form>
 {% endif %}
