@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% load circulation %}
+{% load circulation langues %}
 {% block title %}{{ notice.titre }} — Bibliothèque numérique{% endblock %}
 {% block contenu %}
 <p><a href="{% url 'catalogue:recherche' %}">← Catalogue</a></p>
 <article class="notice">
   {% if notice.couverture %}<img class="couverture" src="{{ notice.couverture.url }}" alt="Couverture de {{ notice.titre }}">{% endif %}
-  <h1>{{ notice.titre }}</h1>
+  <h1{% attributs_langue notice.langue %}>{{ notice.titre }}</h1>
   {% if notice.sous_titre %}<p class="sous-titre">{{ notice.sous_titre }}</p>{% endif %}
   <dl>
     {% if auteurs %}<dt>Auteur{{ auteurs|pluralize }}</dt><dd>{% for a in auteurs %}{{ a.nom }}{% if not forloop.last %} ; {% endif %}{% endfor %}</dd>{% endif %}

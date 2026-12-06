@@ -1,4 +1,4 @@
-{% load static %}<!DOCTYPE html>
+{% load static langues %}<!DOCTYPE html>
 <html lang="fr">
 <head>
   <meta charset="utf-8">
@@ -11,7 +11,7 @@
   <a class="evitement" href="#contenu">Aller au document</a>
   <header class="liseuse-barre">
     <a href="{% url 'catalogue:notice' notice.pk %}">← Retour à la notice</a>
-    <h1 class="liseuse-titre" title="{{ notice.titre }}">{{ notice.titre }} — {{ ressource.libelle }}</h1>
+    <h1 class="liseuse-titre" title="{{ notice.titre }}"><span{% attributs_langue notice.langue %}>{{ notice.titre }}</span> — {{ ressource.libelle }}</h1>
     <nav aria-label="Navigation dans le document">
       <button type="button" id="precedente" aria-label="Page précédente">‹</button>
       <span><input type="number" id="numero" min="1" value="1" aria-label="Numéro de page"> / <span id="total">…</span></span>
@@ -23,7 +23,10 @@
   </header>
   <main class="liseuse-page" id="contenu" tabindex="-1">
     <p id="etat" role="status">Chargement du document…</p>
-    <canvas id="page" aria-label="Page du document"></canvas>
+    <div class="page-pdf">
+      <canvas id="page" aria-hidden="true"></canvas>
+      <div id="texte" class="textLayer" role="document" aria-label="Texte de la page"></div>
+    </div>
   </main>
   {{ donnees|json_script:"liseuse-donnees" }}
   <script type="module" src="{% static 'js/liseuse.js' %}"></script>

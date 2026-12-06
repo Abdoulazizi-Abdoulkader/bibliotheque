@@ -143,6 +143,8 @@ def liseuse(request, pk):
         "url": reverse("catalogue:fichier", args=[ressource.pk]),
         "pdfjs": static("vendor/pdfjs/pdf.min.mjs"),
         "worker": static("vendor/pdfjs/pdf.worker.min.mjs"),
+        # La couche de texte (lue par les lecteurs d'écran) n'est pas sélectionnable en lecture seule.
+        "lecture_seule": ressource.mode == ModeAcces.LECTURE_SEULE,
     }
     reponse = render(
         request,

@@ -5,18 +5,27 @@ const canvas = document.getElementById("page");
 const etat = document.getElementById("etat");
 const champNumero = document.getElementById("numero");
 const total = document.getElementById("total");
+const texte = document.getElementById("texte");
 
 let documentPdf = null;
 let numero = 1;
 let zoom = 1;
 let rendu = null;
+let pdfjs = null;
+let coucheTexte = null;
 
 canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+texte.addEventListener("contextmenu", (e) => e.preventDefault());
+// Lecture seule : la couche de texte reste lue par les lecteurs d'écran, mais ne se sélectionne pas.
+if (donnees.lecture_seule) texte.classList.add("non-selectionnable");
 
 async function afficher() {
   if (!documentPdf) return;
   const page = await documentPdf.getPage(numero);
-  const largeur = Math.min(canvas.parentElement.clientWidth, 1200);
+  // Largeur offerte par la page (pas celle du cadre .page-pdf, qui prend la taille du canvas).
+  const zone = canvas.closest("main");
+  const marges = parseFloat(getComputedStyle(zone).paddingLeft) + parseFloat(getComputedStyle(zone).paddingRight);
+  const largeur = Math.min(zone.clientWidth - marges, 1200);
   const base = page.getViewport({ scale: 1 });
   const echelle = (largeur / base.width) * zoom;
   const vue = page.getViewport({ scale: echelle * (window.devicePixelRatio || 1) });
@@ -32,6 +41,21 @@ async function afficher() {
     throw e;
   }
   champNumero.value = numero;
+  // Texte de la page pour les lecteurs d'écran (RGAA 13.3), aligné sur l'image en pixels CSS.
+  if (coucheTexte) coucheTexte.cancel();
+  texte.replaceChildren();
+  texte.style.setProperty("--total-scale-factor", echelle);
+  coucheTexte = new pdfjs.TextLayer({
+    textContentSource: page.streamTextContent(),
+    container: texte,
+    viewport: page.getViewport({ scale: echelle }),
+  });
+  try {
+    await coucheTexte.render();
+  } catch (e) {
+    if (!(e && e.name === "AbortException")) console.error(e);
+  }
+  etat.textContent = `Page ${numero} sur ${documentPdf.numPages}`;
 }
 
 function aller(n) {
@@ -54,12 +78,11 @@ let attente = null;
 window.addEventListener("resize", () => { clearTimeout(attente); attente = setTimeout(afficher, 200); });
 
 try {
-  const pdfjs = await import(donnees.pdfjs);
+  pdfjs = await import(donnees.pdfjs);
   pdfjs.GlobalWorkerOptions.workerSrc = donnees.worker;
   documentPdf = await pdfjs.getDocument({ url: donnees.url, disableRange: false, disableStream: true }).promise;
   total.textContent = documentPdf.numPages;
   champNumero.max = documentPdf.numPages;
-  etat.hidden = true;
   await afficher();
 } catch (e) {
   etat.textContent = "Impossible d'afficher ce document. Réessayez plus tard ou adressez-vous à la bibliothèque.";

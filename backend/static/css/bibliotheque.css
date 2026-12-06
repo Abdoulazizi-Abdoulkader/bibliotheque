@@ -56,6 +56,18 @@ body.liseuse { margin: 0; background: #3a3a3a; }
 .liseuse-page { max-width: none; margin: 0; padding: 1rem; text-align: center; overflow-x: auto; }
 .liseuse-page canvas { max-width: none; background: #fff; box-shadow: 0 0 8px rgba(0,0,0,.4); user-select: none; }
 #etat { color: #fff; }
+/* Couche de texte pdf.js (repris de pdf_viewer.css 6.5) : transparente, posée sur le canvas, lue par les lecteurs d'écran. */
+.page-pdf { position: relative; display: inline-block; --scale-round-x: 1px; --scale-round-y: 1px; }
+.textLayer { position: absolute; text-align: initial; inset: 0; overflow: clip; opacity: 1; line-height: 1;
+  text-size-adjust: none; forced-color-adjust: none; transform-origin: 0 0; caret-color: CanvasText; z-index: 0;
+  --min-font-size: 1; --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size)); }
+.textLayer :is(span, br) { color: transparent; position: absolute; white-space: pre; cursor: text; transform-origin: 0% 0%; }
+.textLayer > :not(.markedContent), .textLayer .markedContent span:not(.markedContent) { z-index: 1; --font-height: 0;
+  font-size: calc(var(--text-scale-factor) * var(--font-height)); --scale-x: 1; --rotate: 0deg;
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv)); }
+.textLayer .markedContent { display: contents; }
+.textLayer.non-selectionnable, .textLayer.non-selectionnable * { user-select: none; cursor: default; }
 
 /* Documents numériques */
 .documents { list-style: none; padding: 0; }

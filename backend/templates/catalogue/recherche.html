@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load langues %}
 {% block title %}Catalogue — Bibliothèque numérique{% endblock %}
 {% block contenu %}
 <h1>Catalogue</h1>
@@ -23,7 +24,7 @@
 <ol class="resultats">
   {% for n in page.object_list %}
   <li>
-    <a href="{% url 'catalogue:notice' n.pk %}">{{ n.titre }}</a>{% if n.sous_titre %} : {{ n.sous_titre }}{% endif %}
+    <a href="{% url 'catalogue:notice' n.pk %}"{% attributs_langue n.langue %}>{{ n.titre }}</a>{% if n.sous_titre %} : {{ n.sous_titre }}{% endif %}
     <div class="meta">
       {% for lien in n.auteurs_lies.all %}{{ lien.auteur.nom }}{% if not forloop.last %} ; {% endif %}{% endfor %}
       {% if n.annee %} — {{ n.annee }}{% endif %} — {{ n.get_type_document_display }}
