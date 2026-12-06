@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Droits du personnel — Bibliothèque numérique{% endblock %}
+{% block contenu %}
+<h1>Droits du personnel de la bibliothèque</h1>
+<p>Les fonctions exercées dans l'université ne donnent aucun droit ici : chaque droit s'attribue sur cet écran.</p>
+
+<h2>Droits attribués</h2>
+<table>
+  <thead><tr><th>Lecteur</th><th>Droit</th><th>Depuis le</th><th></th></tr></thead>
+  <tbody>
+  {% for h in habilitations %}
+    <tr>
+      <td>{{ h.lecteur }}</td>
+      <td>{{ h.get_module_display }}</td>
+      <td>{{ h.accorde_le|date:"d/m/Y" }}</td>
+      <td>
+        <form method="post">{% csrf_token %}
+          <input type="hidden" name="action" value="retirer">
+          <input type="hidden" name="lecteur" value="{{ h.lecteur.pk }}">
+          <input type="hidden" name="module" value="{{ h.module }}">
+          <button type="submit">Retirer</button>
+        </form>
+      </td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="4">Aucun droit attribué.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<h2>Attribuer un droit</h2>
+<form method="get">
+  <label for="q">Rechercher un lecteur (nom ou matricule)</label>
+  <input id="q" name="q" value="{{ q }}">
+  <button type="submit">Rechercher</button>
+</form>
+{% if q %}
+<table>
+  <tbody>
+  {% for l in resultats %}
+    <tr>
+      <td>{{ l }}</td>
+      <td>{{ l.get_categorie_display }} — {{ l.get_fournisseur_display }}</td>
+      <td>
+        <form method="post">{% csrf_token %}
+          <input type="hidden" name="action" value="octroyer">
+          <input type="hidden" name="lecteur" value="{{ l.pk }}">
+          <select name="module">{% for code, libelle in modules %}<option value="{{ code }}">{{ libelle }}</option>{% endfor %}</select>
+          <button type="submit">Attribuer</button>
+        </form>
+      </td>
+    </tr>
+  {% empty %}
+    <tr><td>Aucun lecteur trouvé. Un lecteur apparaît ici après sa première connexion.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endblock %}

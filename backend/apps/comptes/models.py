@@ -56,3 +56,32 @@ class Lecteur(AbstractUser):
         if not self.is_active or self.categorie == Categorie.TECHNIQUE:
             return False
         return self.categorie != Categorie.ETUDIANT or self.inscrit_annee_courante
+
+
+class Module(models.TextChoices):
+    BIBLIOTHECAIRE = "bibliothecaire", "Bibliothécaire"
+    ADMIN_BU = "admin_bu", "Administration de la bibliothèque"
+
+
+class Habilitation(models.Model):
+    """Droit octroyé localement par l'administration de la bibliothèque.
+
+    Aucune fonction transmise par l'ENT (recteur, doyen…) ne confère de droit
+    ici : seul un octroi explicite compte. Voir `habilitations.py`.
+    """
+
+    lecteur = models.ForeignKey(Lecteur, on_delete=models.CASCADE, related_name="habilitations")
+    module = models.CharField(max_length=20, choices=Module.choices)
+    accorde_par = models.ForeignKey(
+        Lecteur, null=True, blank=True, on_delete=models.SET_NULL, related_name="habilitations_accordees"
+    )
+    accorde_le = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "habilitation"
+        constraints = [
+            models.UniqueConstraint(fields=["lecteur", "module"], name="habilitation_lecteur_module_unique"),
+        ]
+
+    def __str__(self):
+        return f"{self.lecteur} — {self.get_module_display()}"
