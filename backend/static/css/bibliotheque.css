@@ -13,3 +13,13 @@ main { max-width: 64rem; margin: 2rem auto; padding: 0 1.5rem; }
 .fournisseurs { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 1rem; }
 .bouton { display: inline-block; padding: .8rem 1.4rem; border-radius: .4rem; background: #0b4f6c; color: #fff; text-decoration: none; font-weight: 600; }
 .discret { margin-top: 2rem; font-size: .9rem; }
+.recherche { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 1rem 0; }
+.recherche input[type=search] { flex: 1 1 18rem; padding: .5rem; }
+.resultats li { margin: .8rem 0; }
+.meta, .compte-resultats, .sous-titre { color: #5a6876; font-size: .92rem; }
+.pagination { display: flex; gap: 1rem; margin: 1.5rem 0; }
+.notice dl { display: grid; grid-template-columns: max-content 1fr; gap: .3rem 1rem; }
+.notice dt { font-weight: 600; }
+.couverture { float: right; max-width: 10rem; margin: 0 0 1rem 1rem; }
+table { border-collapse: collapse; }
+th, td { text-align: left; padding: .4rem .8rem; border-bottom: 1px solid #dde3e8; }

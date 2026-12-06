@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}{{ notice.titre }} — Bibliothèque numérique{% endblock %}
+{% block contenu %}
+<p><a href="{% url 'catalogue:recherche' %}">← Catalogue</a></p>
+<article class="notice">
+  {% if notice.couverture %}<img class="couverture" src="{{ notice.couverture.url }}" alt="Couverture de {{ notice.titre }}">{% endif %}
+  <h1>{{ notice.titre }}</h1>
+  {% if notice.sous_titre %}<p class="sous-titre">{{ notice.sous_titre }}</p>{% endif %}
+  <dl>
+    {% if auteurs %}<dt>Auteur{{ auteurs|pluralize }}</dt><dd>{% for a in auteurs %}{{ a.nom }}{% if not forloop.last %} ; {% endif %}{% endfor %}</dd>{% endif %}
+    <dt>Type</dt><dd>{{ notice.get_type_document_display }}</dd>
+    {% if notice.editeur %}<dt>Éditeur</dt><dd>{{ notice.editeur }}</dd>{% endif %}
+    {% if notice.annee %}<dt>Année</dt><dd>{{ notice.annee }}</dd>{% endif %}
+    {% if notice.isbn %}<dt>ISBN</dt><dd>{{ notice.isbn }}</dd>{% endif %}
+    <dt>Langue</dt><dd>{{ notice.langue }}</dd>
+    {% if notice.cote %}<dt>Cote</dt><dd>{{ notice.cote }}</dd>{% endif %}
+    {% with sujets=notice.sujets.all %}{% if sujets %}<dt>Sujets</dt><dd>{% for s in sujets %}<a href="{% url 'catalogue:recherche' %}?q={{ s.libelle|urlencode }}">{{ s.libelle }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endif %}{% endwith %}
+  </dl>
+  {% if notice.resume %}<h2>Résumé</h2><p>{{ notice.resume|linebreaksbr }}</p>{% endif %}
+
+  <h2>Disponibilité</h2>
+  {% if disponibilite %}
+  <table>
+    <thead><tr><th>Site</th><th>Exemplaires</th></tr></thead>
+    <tbody>
+      {% for d in disponibilite %}<tr><td>{{ d.site.libelle }}</td><td>{{ d.disponibles }} disponible{{ d.disponibles|pluralize }} sur {{ d.total }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p>Aucun exemplaire disponible.</p>
+  {% endif %}
+</article>
+{% endblock %}

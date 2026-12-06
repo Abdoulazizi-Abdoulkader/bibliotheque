@@ -1,0 +1,52 @@
+"""Recherche dans le catalogue et disponibilité des exemplaires.
+
+La recherche porte sur `Notice.texte_recherche` (minuscules, sans accents),
+tenu à jour par les services : chaque terme de la requête doit y figurer.
+"""
+
+from django.db.models import Count, Q
+
+from apps.common.texte import normaliser
+
+from .models import HORS_FONDS, Exemplaire, Notice, Site, StatutExemplaire
+
+
+def rechercher(
+    q: str = "",
+    *,
+    type_document: str = "",
+    annee_min: int | None = None,
+    annee_max: int | None = None,
+    site: str = "",
+    disponible: bool = False,
+):
+    notices = Notice.objects.all()
+    termes = normaliser(q).split()
+    for terme in termes:
+        notices = notices.filter(texte_recherche__contains=terme)
+    if type_document:
+        notices = notices.filter(type_document=type_document)
+    if annee_min is not None:
+        notices = notices.filter(annee__gte=annee_min)
+    if annee_max is not None:
+        notices = notices.filter(annee__lte=annee_max)
+    if site:
+        dans_le_fonds = Exemplaire.objects.filter(site__code=site).exclude(statut__in=HORS_FONDS)
+        notices = notices.filter(pk__in=dans_le_fonds.values("notice"))
+    if disponible:
+        disponibles = Exemplaire.objects.filter(statut=StatutExemplaire.DISPONIBLE)
+        notices = notices.filter(pk__in=disponibles.values("notice"))
+    ordre = ("titre", "pk") if termes else ("-cree_le", "-pk")
+    return notices.order_by(*ordre).prefetch_related("auteurs_lies__auteur")
+
+
+def disponibilite(notice) -> list[dict]:
+    """Par site : exemplaires du fonds (hors perdus et retirés) et exemplaires disponibles."""
+    lignes = (
+        notice.exemplaires.exclude(statut__in=HORS_FONDS)
+        .values("site")
+        .annotate(total=Count("pk"), disponibles=Count("pk", filter=Q(statut=StatutExemplaire.DISPONIBLE)))
+    )
+    sites = Site.objects.in_bulk([l["site"] for l in lignes])
+    resultat = [{"site": sites[l["site"]], "total": l["total"], "disponibles": l["disponibles"]} for l in lignes]
+    return sorted(resultat, key=lambda d: normaliser(d["site"].libelle))

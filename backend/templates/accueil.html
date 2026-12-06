@@ -2,4 +2,8 @@
 {% block contenu %}
 <h1>Bibliothèque numérique</h1>
 <p>Université Dan Dicko Dankoulodo de Maradi — catalogue des ouvrages et des documents numériques.</p>
+<form method="get" action="{% url 'catalogue:recherche' %}" class="recherche">
+  <input type="search" name="q" placeholder="Titre, auteur, sujet, ISBN…" aria-label="Rechercher dans le catalogue">
+  <button type="submit">Rechercher</button>
+</form>
 {% endblock %}
