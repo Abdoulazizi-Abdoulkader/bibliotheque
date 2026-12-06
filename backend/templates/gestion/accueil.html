@@ -4,7 +4,7 @@
 <h1>Gestion du catalogue</h1>
 <p class="actions">
   <a class="bouton" href="{% url 'gestion:notice_nouvelle' %}">Nouvelle notice</a>
-  <a href="{% url 'gestion:import' %}">Importer depuis Excel</a> · <a href="{% url 'gestion:export' %}">Export UNIMARC</a> · <a href="{% url 'gestion:recolements' %}">Récolement</a> · <a href="{% url 'acquisitions_gestion:liste' %}">Suggestions d'achat</a> · <a href="{% url 'statistiques:tableau' %}">Statistiques</a> · <a href="{% url 'depots_gestion:liste' %}">Dépôts à traiter ({{ depots_a_traiter }})</a>
+  <a href="{% url 'gestion:import' %}">Importer depuis Excel</a> · <a href="{% url 'gestion:export' %}">Export UNIMARC</a> · <a href="{% url 'gestion:recolements' %}">Récolement</a> · <a href="{% url 'acquisitions_gestion:liste' %}">Suggestions d'achat</a> · <a href="{% url 'periodiques:liste' %}">Périodiques</a> · <a href="{% url 'statistiques:tableau' %}">Statistiques</a> · <a href="{% url 'depots_gestion:liste' %}">Dépôts à traiter ({{ depots_a_traiter }})</a>
   {% if droits.admin_bu %}<a href="{% url 'gestion:sites' %}">Sites</a> · <a href="{% url 'circulation:fermetures' %}">Jours de fermeture</a> · <a href="{% url 'comptes:habilitations' %}">Droits du personnel</a>{% endif %}
 </p>
 <h2>Dernières notices saisies</h2>

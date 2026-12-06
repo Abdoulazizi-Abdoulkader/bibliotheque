@@ -36,6 +36,7 @@ ACTIONS_NON_NOMINATIVES = (
     "notice_creee", "notice_modifiee", "exemplaires_ajoutes", "statut_exemplaire", "ressource_ajoutee",
     "ressource_modifiee", "ressource_retiree", "ressource_retablie", "site_cree", "site_ouvert", "site_ferme", "regle_circulation",
     "regle_circulation_supprimee", "fermeture", "fermeture_supprimee", "recolement_ouvert", "recolement_clos",
+    "abonnement_cree", "abonnement_modifie", "numeros_prevus", "numero_ajoute", "numero_recu",
     "depot_a_corriger", "depot_valide", "depot_refuse", "habilitation_octroyee", "habilitation_retiree",
 )
 

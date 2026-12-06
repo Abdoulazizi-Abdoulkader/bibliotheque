@@ -51,6 +51,15 @@
   {% else %}
   <p>Aucun exemplaire disponible.</p>
   {% endif %}
+  {% if numeros %}
+  <h2>Numéros reçus</h2>
+  <table>
+    <thead><tr><th scope="col">Numéro</th><th scope="col">Reçu le</th><th scope="col">Exemplaire</th></tr></thead>
+    <tbody>
+      {% for n in numeros %}<tr><td>{{ n.libelle }}</td><td>{{ n.recu_le|date:"d/m/Y" }}</td><td>{% if n.exemplaire %}{{ n.exemplaire.get_statut_display }} — {{ n.exemplaire.site.libelle }}{% else %}Consultation sur place{% endif %}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
   {% bloc_reservation notice %}
 </article>
 {% endblock %}

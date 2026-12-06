@@ -49,6 +49,11 @@ def recherche(request):
 
 def notice(request, pk):
     n = get_object_or_404(Notice.objects.prefetch_related("sujets"), pk=pk)
+    numeros = []
+    if n.type_document == TypeDocument.REVUE:
+        from apps.periodiques.selectors import numeros_recus
+
+        numeros = numeros_recus(n)[:60]
     return render(
         request,
         "catalogue/notice.html",
@@ -57,5 +62,6 @@ def notice(request, pk):
             "auteurs": n.auteurs_ordonnes(),
             "disponibilite": disponibilite(n),
             "documents": ressources_listees(n, request.user),
+            "numeros": numeros,
         },
     )

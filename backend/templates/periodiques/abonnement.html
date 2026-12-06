@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}{{ ab.notice.titre }} — Périodiques{% endblock %}
+{% block contenu %}
+<p><a href="{% url 'periodiques:liste' %}">← Périodiques</a></p>
+<h1>{{ ab.notice.titre }}</h1>
+<p class="meta">{{ ab.get_periodicite_display }} depuis le {{ ab.debut|date:"d/m/Y" }} · reçu à {{ ab.site.libelle }}{% if ab.fournisseur %} · fournisseur : {{ ab.fournisseur }}{% endif %} · {% if ab.actif %}actif{% else %}<strong>suspendu</strong>{% endif %}</p>
+<div class="actions">
+  <form method="post" class="en-ligne">{% csrf_token %}<input type="hidden" name="action" value="prevoir"><button type="submit">Prévoir les douze prochains mois</button></form>
+  <form method="post" class="en-ligne">{% csrf_token %}<input type="hidden" name="action" value="actif"><button type="submit">{% if ab.actif %}Suspendre l'abonnement{% else %}Reprendre l'abonnement{% endif %}</button></form>
+  <a href="{% url 'gestion:notice' ab.notice.pk %}">Notice</a>
+</div>
+
+<h2>À recevoir</h2>
+<table>
+  <thead><tr><th scope="col">Numéro</th><th scope="col">Attendu le</th><th scope="col">Réception</th></tr></thead>
+  <tbody>
+  {% for n in a_recevoir %}
+  <tr{% if n.date_prevue and n.date_prevue < seuil_retard %} class="retard"{% endif %}>
+    <td>{{ n.libelle }}{% if n.hors_serie %} <span class="meta">(hors-série)</span>{% endif %}</td>
+    <td>{{ n.date_prevue|date:"d/m/Y"|default:"—" }}{% if n.date_prevue and n.date_prevue < seuil_retard %} — en retard{% endif %}</td>
+    <td><form method="post" class="en-ligne">{% csrf_token %}
+      <input type="hidden" name="action" value="recevoir"><input type="hidden" name="numero" value="{{ n.pk }}">
+      <label><input type="checkbox" name="creer_exemplaire" checked> créer un exemplaire empruntable</label>
+      <button type="submit">Reçu</button></form></td>
+  </tr>
+  {% empty %}<tr><td colspan="3">Aucun numéro attendu.</td></tr>{% endfor %}
+  </tbody>
+</table>
+
+<h2>Ajouter un hors-série</h2>
+<form method="post" class="formulaire">{% csrf_token %}
+  <input type="hidden" name="action" value="hors_serie">
+  <p><label for="libelle">Libellé</label> <input type="text" name="libelle" id="libelle" maxlength="100" required></p>
+  <button type="submit" class="bouton">Ajouter</button>
+</form>
+
+<h2>Reçus</h2>
+<table>
+  <thead><tr><th scope="col">Numéro</th><th scope="col">Reçu le</th><th scope="col">Exemplaire</th></tr></thead>
+  <tbody>
+  {% for n in recus %}<tr><td>{{ n.libelle }}</td><td>{{ n.recu_le|date:"d/m/Y" }}</td><td>{% if n.exemplaire %}{{ n.exemplaire.code_barres }} ({{ n.exemplaire.get_statut_display|lower }}){% else %}—{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="3">Aucun numéro reçu.</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endblock %}

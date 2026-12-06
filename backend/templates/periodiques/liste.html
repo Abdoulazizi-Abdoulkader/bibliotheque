@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Périodiques — Gestion{% endblock %}
+{% block contenu %}
+<p><a href="{% url 'gestion:accueil' %}">← Retour</a></p>
+<h1>Périodiques</h1>
+<p><a href="{% url 'periodiques:retards' %}">Réclamations : {{ retards }} numéro{{ retards|pluralize }} en retard</a></p>
+<h2>Abonnements</h2>
+<table>
+  <thead><tr><th scope="col">Revue</th><th scope="col">Périodicité</th><th scope="col">Site</th><th scope="col">Fournisseur</th><th scope="col">État</th></tr></thead>
+  <tbody>
+  {% for ab in abonnements %}<tr><td><a href="{% url 'periodiques:abonnement' ab.pk %}">{{ ab.notice.titre }}</a></td><td>{{ ab.get_periodicite_display }}</td><td>{{ ab.site.libelle }}</td><td>{{ ab.fournisseur }}</td><td>{% if ab.actif %}Actif{% else %}Suspendu{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="5">Aucun abonnement.</td></tr>{% endfor %}
+  </tbody>
+</table>
+<h2>Nouvel abonnement</h2>
+<p>Créez d'abord la notice de la revue (type « Revue »), puis indiquez son numéro ici. Les numéros des douze prochains mois sont prévus d'office.</p>
+<form method="post" class="formulaire">{% csrf_token %}
+  {% if form.non_field_errors %}<div class="erreurs" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+  {{ form.as_p }}
+  <button type="submit" class="bouton">Créer l'abonnement</button>
+</form>
+{% endblock %}

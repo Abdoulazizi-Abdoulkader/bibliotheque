@@ -12,6 +12,7 @@ urlpatterns = [
     path("gestion/statistiques/", include("apps.statistiques.urls")),
     path("gestion/depots/", include("apps.depots.urls_gestion")),
     path("gestion/suggestions/", include("apps.acquisitions.urls_gestion")),
+    path("gestion/periodiques/", include("apps.periodiques.urls")),
     path("gestion/", include("apps.catalogue.urls_gestion")),
     path("circulation/", include("apps.circulation.urls")),
     path("depots/", include("apps.depots.urls")),
