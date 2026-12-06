@@ -6,7 +6,7 @@ exemplaire ne sont posés que par ce module.
 
 from django.conf import settings
 from django.db import models
-from django.db.models import Q
+from django.db.models import Case, Value, When
 from django.utils import timezone
 
 from apps.catalogue.models import Exemplaire, Notice, TypeDocument
@@ -50,12 +50,20 @@ class Pret(models.Model):
     derniere_relance = models.DateField(null=True, blank=True)
     prete_par = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     rendu_par = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    # 1 tant que le prêt est en cours, NULL ensuite. MariaDB n'a pas d'index partiel (une
+    # UniqueConstraint(condition=…) y serait ignorée) : l'unicité (exemplaire, en_cours_cle)
+    # tient lieu de « un seul prêt en cours par exemplaire », les NULL ne se heurtant pas.
+    en_cours_cle = models.GeneratedField(
+        expression=Case(When(date_retour__isnull=True, then=Value(1)), default=None),
+        output_field=models.SmallIntegerField(null=True),
+        db_persist=True,
+    )
 
     class Meta:
         verbose_name = "prêt"
         ordering = ["-date_pret", "-pk"]
         constraints = [
-            models.UniqueConstraint(fields=["exemplaire"], condition=Q(date_retour__isnull=True), name="pret_en_cours_unique"),
+            models.UniqueConstraint(fields=["exemplaire", "en_cours_cle"], name="pret_en_cours_unique"),
         ]
 
     def __str__(self):
@@ -90,14 +98,18 @@ class Reservation(models.Model):
     exemplaire = models.ForeignKey(Exemplaire, null=True, blank=True, on_delete=models.SET_NULL, related_name="reservations")
     mise_de_cote_le = models.DateTimeField(null=True, blank=True)
     expire_le = models.DateField(null=True, blank=True)
+    # 1 tant que la réservation est active, NULL ensuite (même raison que `Pret.en_cours_cle`).
+    active_cle = models.GeneratedField(
+        expression=Case(When(statut__in=list(ACTIVES), then=Value(1)), default=None),
+        output_field=models.SmallIntegerField(null=True),
+        db_persist=True,
+    )
 
     class Meta:
         verbose_name = "réservation"
         ordering = ["creee_le", "pk"]
         constraints = [
-            models.UniqueConstraint(
-                fields=["notice", "lecteur"], condition=Q(statut__in=ACTIVES), name="reservation_active_unique"
-            ),
+            models.UniqueConstraint(fields=["notice", "lecteur", "active_cle"], name="reservation_active_unique"),
         ]
 
     def __str__(self):

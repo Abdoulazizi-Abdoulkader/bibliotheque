@@ -123,7 +123,9 @@ PyMySQL — version épinglée, voir le commentaire de `base.py`).
 
 - **Toute écriture par `circulation/services.py`** : `preter`, `rendre`, `renouveler`, `declarer_perdu`, `lever_suspension`,
   `reserver`, `annuler_reservation`, `mettre_de_cote`, `expirer_reservations`, `enregistrer_regle`. Verrou **exemplaire
-  puis lecteur** (`select_for_update`) ; contrainte `pret_en_cours_unique` (un prêt en cours par exemplaire). Seul ce
+  puis lecteur** (`select_for_update`) ; contrainte `pret_en_cours_unique` (un prêt en cours par exemplaire). **Pas de
+  `UniqueConstraint(condition=…)`** : MariaDB l'ignore (W036) ; on rend unique une colonne calculée
+  (`GeneratedField`, 1 si en cours, NULL sinon) avec l'exemplaire, comme `Pret.en_cours_cle`. Seul ce
   module pose `PRETE` et `RESERVE`.
 - **`regles.motif_refus(lecteur, pour=…)` est la seule règle d'accès** (emprunter, renouveler, réserver), dans l'ordre :
   compte désactivé, catégorie sans règle, étudiant non inscrit, étudiant dont la dernière connexion date de plus de

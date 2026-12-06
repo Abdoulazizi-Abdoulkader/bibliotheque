@@ -2,12 +2,13 @@ from datetime import timedelta
 from unittest import mock
 
 from django.core import mail
+from django.db import IntegrityError, transaction
 from django.test import TestCase
 
 from apps.catalogue.models import Exemplaire, StatutExemplaire
 from apps.common.services import ServiceError
 from apps.circulation import notifications, services
-from apps.circulation.models import StatutReservation, Suspension
+from apps.circulation.models import Reservation, StatutReservation, Suspension
 
 from .fabriques import agent, aujourdhui, bibliothecaire, etudiant, ouvrage
 
@@ -73,6 +74,17 @@ class ReserverTests(Base):
         with self.subTest("pour un autre"):
             autre = etudiant()
             self.assertCode("interdit", services.reserver, self.notice, autre, par=etudiant())
+
+
+class ContrainteTests(Base):
+    def test_une_seule_reservation_active_par_lecteur_et_notice_en_base(self):
+        e = etudiant()
+        services.reserver(self.notice, e, par=e)
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Reservation.objects.create(notice=self.notice, lecteur=e)
+        # Les réservations closes ne gênent pas.
+        Reservation.objects.create(notice=self.notice, lecteur=e, statut=StatutReservation.ANNULEE)
+        Reservation.objects.create(notice=self.notice, lecteur=e, statut=StatutReservation.EXPIREE)
 
 
 class MiseDeCoteTests(Base):
