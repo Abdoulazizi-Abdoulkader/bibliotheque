@@ -145,3 +145,9 @@ OIDC_FOURNISSEURS = {
         "client_secret": config("ENT_OIDC_CLIENT_SECRET", default=""),
     },
 }
+
+# ─── Sessions ───────────────────────────────────────────────────────────────
+# Postes partagés de la BU : un lecteur qui ferme la fenêtre sans se déconnecter
+# ne doit pas laisser sa session au suivant (14 jours par défaut chez Django).
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True
+SESSION_COOKIE_AGE = 4 * 3600

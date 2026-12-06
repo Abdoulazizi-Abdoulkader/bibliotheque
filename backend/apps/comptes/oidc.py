@@ -3,11 +3,16 @@
 - `escolarite` : les étudiants (lot 18 de l'eScolarité).
 - `ent` : le personnel (app `sso` de SysUDDM).
 
-Les deux exigent PKCE S256 et servent l'identité par `userinfo` (jeton opaque).
+Les deux exigent PKCE S256 et servent l'identité par `userinfo`. L'ENT peut en
+plus renvoyer un `id_token` RS256 qu'Authlib valide (émetteur, audience, nonce,
+dates, signature par `jwks_uri`) : un jeton refusé est traité comme une panne.
+
 Toute erreur sort d'ici en `ErreurConnexion(message, code)`, avec un code parmi
 `annule` (l'utilisateur ou le fournisseur a refusé), `etat_invalide` (retour
-expiré, rejoué ou forgé) et `indisponible` (réseau, HTTP) : les vues n'ont
-jamais à connaître les exceptions d'Authlib ni de requests.
+expiré, rejoué ou forgé), `compte_refuse` (le fournisseur refuse l'identité :
+401 sur `userinfo`, compte fermé entre-temps) et `indisponible` (réseau, HTTP,
+réponse mal formée, id_token invalide) : les vues n'ont jamais à connaître les
+exceptions d'Authlib, de joserfc ni de requests. Tests : `test_oidc_reseau.py`.
 """
 
 import logging
@@ -17,6 +22,7 @@ import requests
 from authlib.integrations.base_client.errors import MismatchingStateError, OAuthError
 from authlib.integrations.django_client import OAuth
 from django.conf import settings
+from joserfc.errors import JoseError
 
 logger = logging.getLogger("bibliotheque.oidc")
 
@@ -76,6 +82,11 @@ def _client(fournisseur: str):
     return _clients[cle]
 
 
+# Réponses mal formées (métadonnées incomplètes, JSON inattendu) : Authlib lève
+# alors des exceptions génériques, qu'aucune autre cause ne produit ici.
+_REPONSES_MAL_FORMEES = (RuntimeError, ValueError, TypeError, KeyError)
+
+
 def rediriger_vers(request, fournisseur: str, retour: str):
     """Réponse de redirection vers la page d'autorisation du fournisseur."""
     try:
@@ -83,6 +94,9 @@ def rediriger_vers(request, fournisseur: str, retour: str):
     except requests.RequestException as e:
         logger.warning("Fournisseur %s injoignable : %s", fournisseur, e)
         raise ErreurConnexion("Fournisseur injoignable.", "indisponible") from e
+    except _REPONSES_MAL_FORMEES as e:
+        logger.warning("Métadonnées de %s inexploitables : %r", fournisseur, e)
+        raise ErreurConnexion("Fournisseur mal configuré.", "indisponible") from e
 
 
 def terminer(request, fournisseur: str) -> dict:
@@ -90,7 +104,10 @@ def terminer(request, fournisseur: str) -> dict:
     client = _client(fournisseur)
     try:
         jeton = client.authorize_access_token(request)
-        return dict(client.userinfo(token=jeton))
+        infos = client.userinfo(token=jeton)
+        if not isinstance(infos, dict):
+            raise TypeError(f"userinfo n'est pas un objet JSON : {type(infos).__name__}")
+        return dict(infos)
     except MismatchingStateError as e:
         raise ErreurConnexion("État de connexion invalide.", "etat_invalide") from e
     except OAuthError as e:
@@ -98,9 +115,21 @@ def terminer(request, fournisseur: str) -> dict:
             raise ErreurConnexion("Connexion refusée par le fournisseur.", "annule") from e
         logger.warning("Échange refusé par %s : %s", fournisseur, e)
         raise ErreurConnexion("Échange du code refusé.", "etat_invalide") from e
+    except requests.HTTPError as e:
+        if e.response is not None and e.response.status_code in (401, 403):
+            logger.warning("Identité refusée par %s : %s", fournisseur, e)
+            raise ErreurConnexion("Identité refusée par le fournisseur.", "compte_refuse") from e
+        logger.warning("Fournisseur %s en erreur : %s", fournisseur, e)
+        raise ErreurConnexion("Fournisseur en erreur.", "indisponible") from e
     except requests.RequestException as e:
         logger.warning("Fournisseur %s injoignable : %s", fournisseur, e)
         raise ErreurConnexion("Fournisseur injoignable.", "indisponible") from e
+    except JoseError as e:
+        logger.warning("id_token de %s refusé : %r", fournisseur, e)
+        raise ErreurConnexion("Jeton d'identité invalide.", "indisponible") from e
+    except _REPONSES_MAL_FORMEES as e:
+        logger.warning("Réponse de %s inexploitable : %r", fournisseur, e)
+        raise ErreurConnexion("Réponse du fournisseur inexploitable.", "indisponible") from e
 
 
 def url_fin_de_session(fournisseur: str, retour: str) -> str | None:
@@ -112,7 +141,7 @@ def url_fin_de_session(fournisseur: str, retour: str) -> str | None:
     try:
         client = _client(fournisseur)
         point = client.load_server_metadata().get("end_session_endpoint")
-    except (ErreurConnexion, requests.RequestException, ValueError) as e:
+    except (ErreurConnexion, requests.RequestException, *_REPONSES_MAL_FORMEES) as e:
         logger.warning("Fin de session %s impossible : %s", fournisseur, e)
         return None
     if not point:

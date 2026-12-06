@@ -55,11 +55,19 @@ PyMySQL — version épinglée, voir le commentaire de `base.py`).
   que s'il est inscrit à l'année courante. Formes exactes des deux `userinfo` : `apps/comptes/tests/donnees.py`.
 - **`oidc.py` est le seul module qui parle à Authlib** (PKCE S256, portées `openid profile email uddm`,
   délai 10 s). Il traduit tout en `ErreurConnexion(message, code)` — `annule`, `etat_invalide`,
-  `indisponible` — que les vues affichent sans jamais lever de 500. Fournisseurs dans
+  `compte_refuse` (401 sur userinfo), `indisponible` (réseau, réponse mal formée, id_token RS256 de l'ENT
+  refusé) — que les vues affichent sans jamais lever de 500. Tout nouveau code doit avoir son message dans
+  `views.MESSAGES_ERREUR`. `tests/test_oidc_reseau.py` fait passer l'échange complet par le vrai Authlib
+  (réseau simulé sur `requests.Session.request`, id_token signé) : y ajouter tout cas de réponse nouvelle. Fournisseurs dans
   `settings.OIDC_FOURNISSEURS` (variables `ESCOLARITE_OIDC_*`, `ENT_OIDC_*`) ; sans `CLIENT_ID`, pas de bouton.
   En test, patcher `oidc.terminer` / `oidc.rediriger_vers` / `oidc.url_fin_de_session`.
-- **La déconnexion ferme aussi la session du fournisseur** (`url_fin_de_session`) : sur un poste partagé de
-  la BU, le lecteur suivant serait sinon reconnecté sur le compte du précédent.
+- **Postes partagés de la BU** : la déconnexion ferme aussi la session du fournisseur
+  (`url_fin_de_session`), sinon le lecteur suivant serait reconnecté sur le compte du précédent ; la session
+  expire à la fermeture du navigateur et au bout de 4 h (`SESSION_EXPIRE_AT_BROWSER_CLOSE`,
+  `SESSION_COOKIE_AGE`). Ne pas allonger.
+- **Un compte fermé chez le fournisseur n'est pas désactivé d'office** : aucun des deux n'envoie
+  `actif: false` (l'eScolarité refuse dès `autoriser`, l'ENT répond 401 → `compte_refuse`). Le lecteur garde
+  `is_active` et ses données de la dernière connexion ; à traiter au lot 5 (prêt au guichet).
 - **Un rôle ne confère jamais un pouvoir** : ni une fonction transmise par l'ENT (recteur, doyen…), ni
   `is_superuser` ne donnent `bibliothecaire` / `admin_bu`. Seule une `Habilitation` octroyée sur
   `/comptes/habilitations/` compte (`habilitations.a_habilitation`, décorateur `habilitation_requise`).

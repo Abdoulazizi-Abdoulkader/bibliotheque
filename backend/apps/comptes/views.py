@@ -26,6 +26,10 @@ MESSAGES_ERREUR = {
     "annule": "La connexion a été annulée.",
     "etat_invalide": "La demande de connexion a expiré ou a déjà servi. Recommencez.",
     "indisponible": "Service de connexion indisponible, réessayez plus tard.",
+    "compte_refuse": (
+        "Le service de connexion refuse votre identité : votre compte y est peut-être fermé. "
+        "Adressez-vous à votre scolarité ou au service du personnel."
+    ),
 }
 
 
@@ -109,6 +113,11 @@ def deconnexion(request):
         fin = oidc.url_fin_de_session(fournisseur, request.build_absolute_uri(accueil))
         if fin:
             return redirect(fin)
+        messages.warning(
+            request,
+            "Vous êtes déconnecté de la bibliothèque. Sur un ordinateur partagé, fermez le navigateur "
+            "pour terminer aussi votre session eScolarité ou ENT.",
+        )
     return redirect(accueil)
 
 

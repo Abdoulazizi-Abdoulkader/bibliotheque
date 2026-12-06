@@ -109,6 +109,12 @@ class RetourTests(TestCase):
         r = self.retour(side_effect=ErreurConnexion("x", "indisponible"))
         self.assertContains(self.client.get(r["Location"]), "Service de connexion indisponible")
 
+    def test_retour_identite_refusee_par_le_fournisseur(self):
+        r = self.retour(side_effect=ErreurConnexion("x", "compte_refuse"))
+        page = self.client.get(r["Location"])
+        self.assertContains(page, "refuse votre identité")
+        self.assertNotContains(page, "indisponible")
+
     def test_compte_ferme_refuse(self):
         r = self.retour(return_value={**USERINFO_ETUDIANT, "actif": False})
         self.assertContains(self.client.get(r["Location"]), "Ce compte est fermé")
@@ -138,6 +144,12 @@ class DeconnexionTests(TestCase):
         with mock.patch.object(oidc, "url_fin_de_session", return_value=None):
             r = self.client.post(reverse("comptes:deconnexion"))
         self.assertEqual(r["Location"], reverse("accueil"))
+
+    def test_deconnexion_sans_fin_de_session_avertit_de_fermer_le_navigateur(self):
+        self.se_connecter()
+        with mock.patch.object(oidc, "url_fin_de_session", return_value=None):
+            r = self.client.post(reverse("comptes:deconnexion"), follow=True)
+        self.assertContains(r, "fermez le navigateur")
 
     def test_deconnexion_d_un_compte_local_ne_sollicite_aucun_fournisseur(self):
         Lecteur.objects.create(fournisseur="local", sub="admin", categorie="TECHNIQUE").set_password("x")
@@ -231,3 +243,17 @@ class OidcModuleTests(TestCase):
     def test_url_fin_de_session_fournisseur_injoignable(self):
         with self.assertLogs("bibliotheque.oidc", level="WARNING"):
             self.assertIsNone(oidc.url_fin_de_session("escolarite", "https://bibliotheque.test/"))
+
+
+class SessionPostePartageTests(TestCase):
+    """Sur un poste de la BU, un lecteur qui ferme la fenêtre sans se déconnecter."""
+
+    def test_session_fermee_avec_le_navigateur(self):
+        from django.conf import settings
+
+        self.assertTrue(settings.SESSION_EXPIRE_AT_BROWSER_CLOSE)
+
+    def test_session_courte(self):
+        from django.conf import settings
+
+        self.assertLessEqual(settings.SESSION_COOKIE_AGE, 4 * 3600)
