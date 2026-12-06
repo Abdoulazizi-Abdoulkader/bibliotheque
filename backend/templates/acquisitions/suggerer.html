@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Proposer un achat — Bibliothèque{% endblock %}
+{% block contenu %}
+<h1>Proposer un achat</h1>
+<p>Un ouvrage vous manque pour un cours, un mémoire ou une recherche ? Proposez-le : la bibliothèque vous répondra par
+e-mail. Vous pouvez avoir cinq suggestions en attente au plus.</p>
+<form method="post" class="formulaire">{% csrf_token %}
+  {% if form.non_field_errors %}<div class="erreurs" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+  {{ form.as_p }}
+  <button type="submit" class="bouton">Envoyer la suggestion</button>
+</form>
+<h2>Mes suggestions</h2>
+{% include "acquisitions/_mes_suggestions.html" %}
+<p><a href="{% url 'circulation:compte' %}">← Mon compte</a></p>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Suggestions d'achat — Gestion{% endblock %}
+{% block contenu %}
+<p><a href="{% url 'gestion:accueil' %}">← Retour</a></p>
+<h1>Suggestions d'achat</h1>
+<p class="actions">{% for valeur, libelle in statuts %}{% if valeur == statut %}<strong>{{ libelle }}</strong>{% else %}<a href="?statut={{ valeur }}">{{ libelle }}</a>{% endif %}{% if not forloop.last %} · {% endif %}{% endfor %}</p>
+<table>
+  <thead><tr><th scope="col">Titre</th><th scope="col">Auteur</th><th scope="col">Proposé par</th><th scope="col">Le</th></tr></thead>
+  <tbody>
+  {% for s in suggestions %}<tr><td><a href="{% url 'acquisitions_gestion:suggestion' s.pk %}">{{ s.titre }}</a></td><td>{{ s.auteur }}</td><td>{{ s.lecteur.nom_complet|default:"(anonymisé)" }}</td><td>{{ s.creee_le|date:"d/m/Y" }}</td></tr>
+  {% empty %}<tr><td colspan="4">Aucune suggestion.</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endblock %}

@@ -26,6 +26,7 @@ ACTIONS_NOMINATIVES = (
     "pret", "retour", "renouvellement", "perte", "reservation", "reservation_annulee", "reservation_expiree",
     "mise_de_cote", "suspension", "suspension_levee", "connexion", "connexion_mobile", "connexion_sso_creation", "connexion_sso_maj",
     "deconnexion", "jetons_mobiles", "compte_ferme_par_fournisseur",
+    "suggestion_creee", "suggestion_acceptee", "suggestion_refusee", "suggestion_arrivee",
     "depot_soumis", "depot_modifie", "depot_retire",
 )
 
@@ -76,7 +77,16 @@ def anonymiser(jour: date | None = None) -> dict:
         ip = journal.filter(horodatage__lt=avant, ip__isnull=False).update(ip=None)
     depots = _purger_depots(avant)
     return {"prets": prets, "reservations": reservations, "suspensions": suspensions, "journal_supprime": supprimes,
-            "ip_effacees": ip, "depots": depots}
+            "ip_effacees": ip, "depots": depots, "suggestions": _anonymiser_suggestions(avant)}
+
+
+def _anonymiser_suggestions(avant) -> int:
+    """Suggestions closes (refusées ou arrivées) depuis le délai : le lecteur est effacé, le titre reste."""
+    from apps.acquisitions.models import StatutSuggestion, Suggestion
+
+    return Suggestion.objects.filter(
+        statut__in=(StatutSuggestion.REFUSEE, StatutSuggestion.ARRIVEE), traitee_le__lt=avant, lecteur__isnull=False
+    ).update(lecteur=None)
 
 
 def _purger_depots(avant) -> int:

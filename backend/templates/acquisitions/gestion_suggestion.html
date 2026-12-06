@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Suggestion — Gestion{% endblock %}
+{% block contenu %}
+<p><a href="{% url 'acquisitions_gestion:liste' %}?statut={{ s.statut }}">← Suggestions</a></p>
+<h1>{{ s.titre }}</h1>
+{% if erreur %}<p class="message error" role="alert">{{ erreur }}</p>{% endif %}
+<dl>
+  <dt>Statut</dt><dd>{{ s.get_statut_display }}{% if s.traitee_le %} le {{ s.traitee_le|date:"d/m/Y" }}{% endif %}</dd>
+  {% if s.auteur %}<dt>Auteur</dt><dd>{{ s.auteur }}</dd>{% endif %}
+  {% if s.editeur %}<dt>Éditeur</dt><dd>{{ s.editeur }}</dd>{% endif %}
+  {% if s.isbn %}<dt>ISBN</dt><dd>{{ s.isbn }}</dd>{% endif %}
+  {% if s.motif %}<dt>Motif du lecteur</dt><dd>{{ s.motif }}</dd>{% endif %}
+  <dt>Proposé par</dt><dd>{{ s.lecteur.nom_complet|default:"(anonymisé)" }}, le {{ s.creee_le|date:"d/m/Y" }}</dd>
+  {% if s.reponse %}<dt>Réponse</dt><dd>{{ s.reponse }}</dd>{% endif %}
+  {% if s.notice %}<dt>Notice</dt><dd><a href="{% url 'gestion:notice' s.notice.pk %}">{{ s.notice.titre }}</a></dd>{% endif %}
+</dl>
+{% if s.statut == "NOUVELLE" or s.statut == "ACCEPTEE" %}
+<form method="post" class="formulaire">{% csrf_token %}
+  <p><label for="reponse">Réponse au lecteur</label>
+    <textarea name="reponse" id="reponse" rows="3" maxlength="500"></textarea>
+    <span class="meta">Obligatoire pour un refus : le lecteur la reçoit par e-mail.</span></p>
+  {% if s.statut == "NOUVELLE" %}<button type="submit" name="action" value="accepter" class="bouton">Accepter (commander)</button>{% endif %}
+  <button type="submit" name="action" value="refuser" class="bouton">Refuser</button>
+</form>
+{% endif %}
+{% if s.statut == "ACCEPTEE" %}
+<h2>L'ouvrage est arrivé</h2>
+<form method="post" class="formulaire">{% csrf_token %}
+  <input type="hidden" name="action" value="arrivee">
+  <p><label for="notice">Numéro de la notice créée</label>
+    <input type="text" name="notice" id="notice" inputmode="numeric" value="{{ candidate.pk|default:'' }}">
+    {% if candidate %}<span class="meta">Notice de même ISBN : « {{ candidate.titre }} ».</span>{% endif %}</p>
+  <button type="submit" class="bouton">Marquer arrivé et prévenir le lecteur</button>
+</form>
+{% endif %}
+{% endblock %}

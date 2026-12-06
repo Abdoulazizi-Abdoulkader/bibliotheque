@@ -1,0 +1,12 @@
+{% autoescape off %}Bibliothèque UDDM — réponse à votre suggestion d'achat
+Bonjour {{ lecteur.nom_complet|default:lecteur.username }},
+
+La bibliothèque ne commandera pas l'ouvrage que vous avez proposé :
+
+  {{ suggestion.titre }}{% if suggestion.auteur %} ({{ suggestion.auteur }}){% endif %}
+
+Motif : {{ suggestion.reponse }}
+
+Merci de votre proposition.
+
+— La bibliothèque de l'UDDM{% endautoescape %}

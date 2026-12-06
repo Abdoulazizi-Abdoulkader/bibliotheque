@@ -1,0 +1,5 @@
+{% if suggestions %}
+<ul>
+  {% for s in suggestions %}<li>{{ s.titre }} <span class="meta">— proposé le {{ s.creee_le|date:"d/m/Y" }} : <strong>{{ s.get_statut_display }}</strong>{% if s.reponse %} ({{ s.reponse }}){% endif %}</span>{% if s.notice %} — <a href="{% url 'catalogue:notice' s.notice.pk %}">voir au catalogue</a>{% endif %}</li>{% endfor %}
+</ul>
+{% else %}<p>Aucune suggestion pour l'instant.</p>{% endif %}

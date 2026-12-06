@@ -45,4 +45,8 @@
   </tbody>
 </table>
 {% else %}<p>Aucun prêt rendu.</p>{% endif %}
+
+<h2>Mes suggestions d'achat</h2>
+{% include "acquisitions/_mes_suggestions.html" %}
+<p><a href="{% url 'acquisitions:suggerer' %}">Proposer un achat à la bibliothèque</a></p>
 {% endblock %}

@@ -6,6 +6,7 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
+from apps.acquisitions.models import Suggestion
 from apps.catalogue.models import Notice
 from apps.common.services import ServiceError
 
@@ -38,6 +39,7 @@ def compte(request):
     contexte["historique"] = (
         Pret.objects.filter(lecteur=request.user, date_retour__isnull=False).select_related("exemplaire__notice").order_by("-date_retour")[:HISTORIQUE]
     )
+    contexte["suggestions"] = Suggestion.objects.filter(lecteur=request.user)[:20]
     return render(request, "circulation/compte.html", contexte)
 
 

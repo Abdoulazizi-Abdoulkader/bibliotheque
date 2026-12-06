@@ -26,6 +26,7 @@ INSTALLED_APPS = [
     "apps.api",
     "apps.statistiques",
     "apps.depots",
+    "apps.acquisitions",
 ]
 
 MIDDLEWARE = [
