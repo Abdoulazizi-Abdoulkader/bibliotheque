@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Récolement — Gestion{% endblock %}
+{% block contenu %}
+<p><a href="{% url 'gestion:accueil' %}">← Retour</a></p>
+<h1>Récolement</h1>
+<p>Une campagne par site : on scanne tout ce qui est en rayon, puis l'administration de la BU clôture et décide du sort des manquants.</p>
+{% if droits.admin_bu and sites %}
+<form method="post" class="formulaire">{% csrf_token %}
+  <p><label for="site">Ouvrir une campagne pour</label>
+    <select name="site" id="site">{% for s in sites %}<option value="{{ s.pk }}">{{ s.libelle }}</option>{% endfor %}</select></p>
+  <button type="submit" class="bouton">Ouvrir</button>
+</form>
+{% endif %}
+<h2>Campagnes</h2>
+<ul>
+  {% for c in campagnes %}<li><a href="{% url 'gestion:recolement' c.pk %}">{{ c.site.libelle }}</a> — ouverte le {{ c.ouvert_le|date:"d/m/Y" }}{% if c.clos_le %}, close le {{ c.clos_le|date:"d/m/Y" }}{% else %} <strong>(en cours)</strong>{% endif %}</li>
+  {% empty %}<li>Aucune campagne pour l'instant.</li>{% endfor %}
+</ul>
+{% endblock %}

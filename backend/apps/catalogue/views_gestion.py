@@ -6,7 +6,7 @@ from datetime import timedelta
 from django.contrib import messages
 from django.db import transaction
 from django.db.models import Sum
-from django.http import HttpResponseBadRequest, StreamingHttpResponse
+from django.http import HttpResponse, HttpResponseBadRequest, StreamingHttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -14,10 +14,10 @@ from django.views.decorators.http import require_POST
 from apps.common.services import ServiceError
 from apps.comptes.habilitations import habilitation_requise
 
-from . import isbn_distant, services, unimarc
+from . import isbn_distant, recolement, services, unimarc
 from .forms import AccesRessourceForm, AjoutExemplairesForm, NoticeForm, RessourceForm, SaisieRapideForm, SiteForm, StatutForm
 from .isbn import isbn_valide, normaliser_isbn
-from .models import ImportEnAttente, Notice, RessourceNumerique, Site, TypeDocument
+from .models import ImportEnAttente, Notice, Recolement, RessourceNumerique, Site, TypeDocument
 
 PERSONNEL = ("bibliothecaire", "admin_bu")
 
@@ -368,4 +368,49 @@ def export(request):
         notices = notices.filter(type_document=type_document)
     reponse = StreamingHttpResponse(unimarc.exporter(notices), content_type="application/marc")
     reponse["Content-Disposition"] = f'attachment; filename="catalogue-uddm-{timezone.localdate():%Y-%m-%d}.mrc"'
+    return reponse
+
+
+@habilitation_requise(*PERSONNEL)
+def recolements(request):
+    if request.method == "POST":
+        site = get_object_or_404(Site, pk=request.POST.get("site") or 0)
+        try:
+            r = recolement.ouvrir(site, par=request.user)
+        except ServiceError as e:
+            messages.error(request, e.message)
+            return redirect("gestion:recolements")
+        return redirect("gestion:recolement", r.pk)
+    campagnes = Recolement.objects.select_related("site").order_by("-ouvert_le")[:50]
+    ouverts = {c.site_id for c in Recolement.objects.filter(clos_le__isnull=True)}
+    return render(request, "gestion/recolement_liste.html", {
+        "campagnes": campagnes, "sites": [s for s in Site.objects.order_by("libelle") if s.pk not in ouverts],
+    })
+
+
+@habilitation_requise(*PERSONNEL)
+def recolement_detail(request, pk):
+    r = get_object_or_404(Recolement.objects.select_related("site"), pk=pk)
+    resultat, erreur = None, None
+    if request.method == "POST":
+        try:
+            if request.POST.get("action") == "cloturer":
+                b = recolement.cloturer(r, par=request.user, declarer_perdus=bool(request.POST.get("declarer_perdus")))
+                messages.success(request, f"Récolement clos : {b['vus']} vus, {len(b['manquants'])} manquant(s).")
+                return redirect("gestion:recolement", r.pk)
+            resultat = recolement.pointer(r, request.POST.get("code", ""), par=request.user)
+        except ServiceError as e:
+            erreur = e.message
+        r.refresh_from_db()
+    b = recolement.bilan_affiche(r)
+    return render(request, "gestion/recolement.html", {
+        "r": r, "bilan": b, "manquants": b["manquants"][:200], "resultat": resultat, "erreur": erreur,
+    })
+
+
+@habilitation_requise(*PERSONNEL)
+def recolement_pdf(request, pk):
+    r = get_object_or_404(Recolement.objects.select_related("site"), pk=pk)
+    reponse = HttpResponse(recolement.bilan_pdf(r), content_type="application/pdf")
+    reponse["Content-Disposition"] = f'inline; filename="recolement-{r.site.code}-{r.ouvert_le:%Y-%m-%d}.pdf"'
     return reponse

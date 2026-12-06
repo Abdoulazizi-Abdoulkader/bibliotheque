@@ -14,6 +14,9 @@ urlpatterns = [
     path("sites/", views_gestion.sites, name="sites"),
     path("etiquettes.pdf", views_gestion.etiquettes, name="etiquettes"),
     path("export/", views_gestion.export, name="export"),
+    path("recolements/", views_gestion.recolements, name="recolements"),
+    path("recolements/<int:pk>/", views_gestion.recolement_detail, name="recolement"),
+    path("recolements/<int:pk>/bilan.pdf", views_gestion.recolement_pdf, name="recolement_pdf"),
     path("import/", views_gestion.import_catalogue, name="import"),
     path("import/modele.xlsx", views_gestion.import_modele, name="import_modele"),
 ]

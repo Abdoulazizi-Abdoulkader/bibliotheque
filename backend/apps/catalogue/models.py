@@ -7,6 +7,7 @@ import uuid
 
 from django.conf import settings
 from django.db import models
+from django.db.models import Case, Value, When
 
 from apps.common.texte import normaliser
 
@@ -222,3 +223,43 @@ class ConsultationJournaliere(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["ressource", "jour"], name="consultation_ressource_jour_unique")]
+
+
+class Recolement(models.Model):
+    """Campagne d'inventaire d'un site : on pointe à la douchette ce qui est en rayon. Écritures par `recolement.py`."""
+
+    site = models.ForeignKey(Site, on_delete=models.PROTECT, related_name="recolements")
+    ouvert_le = models.DateTimeField(auto_now_add=True)
+    ouvert_par = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+")
+    clos_le = models.DateTimeField(null=True, blank=True)
+    clos_par = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    manquants_declares_perdus = models.BooleanField(default=False)
+    bilan_cloture = models.JSONField(default=dict, blank=True)  # bilan figé : les manquants passés PERDU n'y disparaissent pas
+    # 1 tant que la campagne est ouverte, NULL ensuite (MariaDB ignore les contraintes conditionnelles, cf. Pret.en_cours_cle).
+    ouvert_cle = models.GeneratedField(
+        expression=Case(When(clos_le__isnull=True, then=Value(1)), default=None),
+        output_field=models.SmallIntegerField(null=True),
+        db_persist=True,
+    )
+
+    class Meta:
+        verbose_name = "récolement"
+        ordering = ["-ouvert_le", "-pk"]
+        constraints = [models.UniqueConstraint(fields=["site", "ouvert_cle"], name="recolement_ouvert_unique")]
+
+    def __str__(self):
+        return f"Récolement {self.site} du {self.ouvert_le:%d/%m/%Y}"
+
+    @property
+    def ouvert(self) -> bool:
+        return self.clos_le is None
+
+
+class PointageRecolement(models.Model):
+    recolement = models.ForeignKey(Recolement, on_delete=models.CASCADE, related_name="pointages")
+    exemplaire = models.ForeignKey(Exemplaire, on_delete=models.CASCADE, related_name="+")
+    vu_le = models.DateTimeField(auto_now_add=True)
+    par = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+")
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["recolement", "exemplaire"], name="pointage_recolement_unique")]
