@@ -17,6 +17,7 @@ from datetime import timedelta
 from urllib.parse import urlencode, urlparse
 
 from django.conf import settings
+from django.db import transaction
 from django.http import HttpResponseRedirect
 from django.utils import timezone
 
@@ -91,3 +92,32 @@ def emettre_code(lecteur, *, app: str, fournisseur: str, defi: str) -> str:
     )
     journaliser("connexion_mobile", acteur=lecteur, details=f"{fournisseur} → {app}")
     return code
+
+
+INVALIDE = "Code de connexion invalide ou expiré."
+PURGE_APRES = timedelta(hours=1)
+
+
+def echanger_code(code: str, verificateur: str):
+    """Lecteur du code, s'il est connu, frais, inutilisé, et si le vérificateur PKCE correspond.
+
+    Toute autre issue lève la même erreur `code_invalide`. Un vérificateur faux ne consomme
+    pas le code (sinon une app qui l'aurait intercepté pourrait empêcher la vraie de s'en servir).
+    """
+    CodeEchange.objects.filter(cree_le__lt=timezone.now() - PURGE_APRES).delete()
+    if not isinstance(code, str) or not isinstance(verificateur, str) or not code or not verificateur:
+        raise ServiceError(INVALIDE, code="code_invalide")
+    with transaction.atomic():
+        ligne = CodeEchange.objects.select_for_update().select_related("lecteur").filter(empreinte=empreinte(code)).first()
+        if (
+            ligne is None
+            or ligne.utilise_le is not None
+            or ligne.expire_le <= timezone.now()
+            or not secrets.compare_digest(defi_de(verificateur), ligne.defi)
+            or not ligne.lecteur.is_active
+        ):
+            raise ServiceError(INVALIDE, code="code_invalide")
+        ligne.utilise_le = timezone.now()
+        ligne.save(update_fields=["utilise_le"])
+    journaliser("jetons_mobiles", acteur=ligne.lecteur, details=ligne.app)
+    return ligne.lecteur

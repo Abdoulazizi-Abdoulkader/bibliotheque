@@ -18,10 +18,12 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "rest_framework",
+    "rest_framework_simplejwt.token_blacklist",
     "apps.common",
     "apps.comptes",
     "apps.catalogue",
     "apps.circulation",
+    "apps.api",
 ]
 
 MIDDLEWARE = [
@@ -150,6 +152,25 @@ OIDC_FOURNISSEURS = {
         "client_id": config("ENT_OIDC_CLIENT_ID", default=""),
         "client_secret": config("ENT_OIDC_CLIENT_SECRET", default=""),
     },
+}
+
+# ─── API (apps mobiles) ─────────────────────────────────────────────────────
+from datetime import timedelta  # noqa: E402
+
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework_simplejwt.authentication.JWTAuthentication"],
+    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
+    "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
+    "EXCEPTION_HANDLER": "apps.api.erreurs.gestionnaire",
+    "PAGE_SIZE": 20,
+}
+# 30 jours sans rotation : au-delà, reconnexion par le courtier (sans mot de passe côté
+# étudiant grâce au lien eScolarité). La déconnexion met le jeton en liste noire.
+SIMPLE_JWT = {
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=15),
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=30),
+    "ROTATE_REFRESH_TOKENS": False,
+    "UPDATE_LAST_LOGIN": False,
 }
 
 # ─── Apps mobiles (courtier de connexion) ───────────────────────────────────
