@@ -1,20 +1,23 @@
 import 'package:bibliotheque_uddm/bibliotheque_uddm.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:bibliotheque_uddm/src/auth/coffre.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'client_double.dart';
 
 /// Hôte de test : capture les adresses ouvertes et les chemins demandés.
 class HoteTest {
-  HoteTest(this.client, {this.app = 'etudiant', this.fournisseur = 'escolarite'});
+  HoteTest(this.client, {this.app = 'etudiant', this.fournisseur = 'escolarite', this.maintenant, this.afficheurPdf});
 
   final ClientTest client;
   final String app;
   final String fournisseur;
   final List<Uri> ouvertes = [];
   final List<String> chemins = [];
+  DateTime Function()? maintenant;
+  AfficheurPdf? afficheurPdf;
+  Future<void> Function(Uri courtier, String defi)? ouvrirConnexion;
 
   HoteBibliotheque get hote => HoteBibliotheque(
         api: Uri.parse('https://bu.test/api/v1/'),
@@ -24,12 +27,16 @@ class HoteTest {
         ouvrirNavigateur: (uri) async => ouvertes.add(uri),
         naviguer: (_, chemin) => chemins.add(chemin),
         client: client,
+        maintenant: maintenant ?? DateTime.now,
+        afficheurPdf: afficheurPdf,
+        ouvrirConnexion: ouvrirConnexion,
       );
 
-  ProviderContainer conteneur({DateTime Function()? maintenant}) => ProviderContainer(overrides: [
-        hoteProvider.overrideWithValue(hote),
-        if (maintenant != null) maintenantProvider.overrideWithValue(maintenant),
-      ]);
+  /// Session seule, hors widgets (coffre sur le stockage simulé).
+  SessionBibliotheque session({DateTime Function()? maintenant}) {
+    if (maintenant != null) this.maintenant = maintenant;
+    return SessionBibliotheque(hote: hote, coffre: CoffreJetons(), client: client);
+  }
 
   /// Écran du paquet dans une app minimale, en français.
   Widget app_(Widget ecran) => MaterialApp(

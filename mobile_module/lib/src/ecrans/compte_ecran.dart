@@ -1,22 +1,22 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../erreurs.dart';
+import '../etat.dart';
 import '../format.dart';
-import '../fournisseurs.dart';
 import '../modeles.dart';
 import '../widgets/bouton_action.dart';
 import '../widgets/etat_erreur.dart';
+import '../widgets/selon.dart';
 import 'connexion_ecran.dart';
 
 /// « Mon compte » : prêts, réservations, historique ; la connexion à la place si aucun lecteur.
-class CompteEcran extends ConsumerWidget {
+class CompteEcran extends StatelessWidget {
   const CompteEcran({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final session = ref.watch(sessionProvider);
-    final connecte = session.value != null;
+  Widget build(BuildContext context) {
+    final session = BibliothequeScope.of(context).session;
+    final connecte = session.lecteur != null;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Mon compte'),
@@ -25,48 +25,68 @@ class CompteEcran extends ConsumerWidget {
             IconButton(
               tooltip: 'Se déconnecter',
               icon: const Icon(Icons.logout),
-              onPressed: () => ref.read(sessionProvider.notifier).deconnecter(),
+              onPressed: session.deconnecter,
             ),
         ],
       ),
-      body: session.isLoading && !session.hasValue
+      body: !session.restauree
           ? const Center(child: CircularProgressIndicator(semanticsLabel: 'Chargement'))
           : connecte
-              ? const _Compte()
+              // Un autre lecteur : un autre compte, rechargé de zéro.
+              ? _Compte(key: ValueKey(session.generation))
               : const ConnexionPanneau(),
     );
   }
 }
 
-class _Compte extends ConsumerWidget {
-  const _Compte();
+class _Compte extends StatefulWidget {
+  const _Compte({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    ref.listen(compteProvider, (_, apres) {
-      final e = apres.error;
-      if (e is ErreurBibliotheque && e.code == 'session_expiree') ref.invalidate(sessionProvider);
-    });
-    return ref.watch(compteProvider).when(
-          loading: () => const Center(child: CircularProgressIndicator(semanticsLabel: 'Chargement')),
-          error: (e, _) => EtatErreur(e, reessayer: () => ref.invalidate(compteProvider)),
-          data: (c) => RefreshIndicator(
-            onRefresh: () => ref.refresh(compteProvider.future),
-            child: _Contenu(c),
-          ),
-        );
-  }
+  State<_Compte> createState() => _CompteState();
 }
 
-class _Contenu extends ConsumerWidget {
-  const _Contenu(this.c);
+class _CompteState extends State<_Compte> {
+  late Future<Compte> _compte = _charger();
 
-  final Compte c;
+  Future<Compte> _charger() async {
+    final etat = BibliothequeScope.lire(context);
+    try {
+      return await etat.client.moi();
+    } on ErreurBibliotheque catch (e) {
+      // Jeton refusé et non rafraîchi : le coffre relu ramène à la connexion.
+      if (e.code == 'session_expiree') etat.session.restaurer();
+      rethrow;
+    }
+  }
+
+  Future<void> _recharger() {
+    final f = _charger();
+    setState(() {
+      _compte = f;
+    });
+    return f.then<void>((_) {}, onError: (_) {});
+  }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) => FutureBuilder<Compte>(
+        future: _compte,
+        builder: (context, s) => selon(s,
+            erreur: (e) => EtatErreur(e, reessayer: _recharger),
+            donnees: (c) => RefreshIndicator(onRefresh: _recharger, child: _Contenu(c, _recharger))),
+      );
+}
+
+class _Contenu extends StatelessWidget {
+  const _Contenu(this.c, this.recharger);
+
+  final Compte c;
+  final Future<void> Function() recharger;
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final client = ref.read(clientProvider);
+    final client = BibliothequeScope.lire(context).client;
     void message(String texte) {
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(texte)));
     }
@@ -108,7 +128,7 @@ class _Contenu extends ConsumerWidget {
           trailing: p.renouvelable
               ? BoutonAction('Renouveler', () async {
                   await client.renouveler(p.id);
-                  ref.invalidate(compteProvider);
+                  recharger();
                   message('Prêt renouvelé.');
                 })
               : null,
@@ -135,7 +155,7 @@ class _Contenu extends ConsumerWidget {
                   ) ==
                   true, () async {
             await client.annulerReservation(r.id);
-            ref.invalidate(compteProvider);
+            recharger();
             message('Réservation annulée.');
           }),
         ),

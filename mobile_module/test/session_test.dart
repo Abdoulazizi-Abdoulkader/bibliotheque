@@ -21,9 +21,9 @@ void main() {
   });
 
   test('démarrer ouvre le courtier', () async {
-    final c = h.conteneur(maintenant: maintenant);
-    await c.read(sessionProvider.future);
-    await c.read(sessionProvider.notifier).demarrer();
+    final s = h.session(maintenant: maintenant);
+    await s.restaurer();
+    await s.demarrer();
     final uri = h.ouvertes.single;
     expect(uri.path, '/auth/mobile/escolarite/');
     expect(uri.queryParameters['app'], 'etudiant');
@@ -35,54 +35,55 @@ void main() {
   });
 
   test("terminer relit le vérificateur stocké (app tuée entre-temps)", () async {
-    final avant = h.conteneur(maintenant: maintenant);
-    await avant.read(sessionProvider.notifier).demarrer();
+    final avant = h.session(maintenant: maintenant);
+    await avant.demarrer();
     final (verificateur, _) = (await CoffreJetons().verificateur())!;
     avant.dispose();
 
     horloge = horloge.add(const Duration(minutes: 3));
-    final apres = h.conteneur(maintenant: maintenant);
-    await apres.read(sessionProvider.future);
-    await apres.read(sessionProvider.notifier).terminer({'code': 'abc'});
+    final apres = h.session(maintenant: maintenant);
+    await apres.restaurer();
+    await apres.terminer({'code': 'abc'});
     expect(client.appels, contains('echanger:abc:$verificateur'));
-    expect(apres.read(sessionProvider).value!.nom, 'Aïcha Issa');
+    expect(apres.lecteur!.nom, 'Aïcha Issa');
+    expect(apres.erreur, isNull);
     expect(await CoffreJetons().verificateur(), isNull);
   });
 
   test('retour sans vérificateur', () async {
-    final c = h.conteneur(maintenant: maintenant);
-    await c.read(sessionProvider.future);
-    await c.read(sessionProvider.notifier).terminer({'code': 'abc'});
-    final erreur = c.read(sessionProvider).error as ErreurBibliotheque;
+    final s = h.session(maintenant: maintenant);
+    await s.restaurer();
+    await s.terminer({'code': 'abc'});
+    final erreur = s.erreur!;
     expect(erreur.message, 'La connexion a expiré : recommencez.');
     expect(erreur.code, 'verificateur_absent');
     expect(client.compte('echanger'), 0);
   });
 
   test('vérificateur périmé (plus de 10 min)', () async {
-    final c = h.conteneur(maintenant: maintenant);
-    await c.read(sessionProvider.notifier).demarrer();
+    final s = h.session(maintenant: maintenant);
+    await s.demarrer();
     horloge = horloge.add(const Duration(minutes: 11));
-    await c.read(sessionProvider.notifier).terminer({'code': 'abc'});
-    expect((c.read(sessionProvider).error as ErreurBibliotheque).code, 'verificateur_absent');
+    await s.terminer({'code': 'abc'});
+    expect(s.erreur!.code, 'verificateur_absent');
     expect(client.compte('echanger'), 0);
   });
 
   test('retour en erreur : le message du courtier est affiché', () async {
-    final c = h.conteneur(maintenant: maintenant);
-    await c.read(sessionProvider.future);
-    await c.read(sessionProvider.notifier).terminer({'erreur': 'compte_ferme', 'message': 'Compte fermé.'});
-    final erreur = c.read(sessionProvider).error as ErreurBibliotheque;
+    final s = h.session(maintenant: maintenant);
+    await s.restaurer();
+    await s.terminer({'erreur': 'compte_ferme', 'message': 'Compte fermé.'});
+    final erreur = s.erreur!;
     expect((erreur.message, erreur.code), ('Compte fermé.', 'compte_ferme'));
   });
 
   test('code refusé par le serveur', () async {
     client.surEchanger = (_, __) => throw const ErreurBibliotheque('x', code: 'code_invalide', statut: 400);
-    final c = h.conteneur(maintenant: maintenant);
-    await c.read(sessionProvider.notifier).demarrer();
-    await c.read(sessionProvider.notifier).terminer({'code': 'abc'});
-    expect((c.read(sessionProvider).error as ErreurBibliotheque).message,
-        "Ce lien de connexion n'est plus valable : recommencez.");
+    final s = h.session(maintenant: maintenant);
+    await s.demarrer();
+    await s.terminer({'code': 'abc'});
+    expect(s.enCours, isFalse);
+    expect(s.erreur!.message, "Ce lien de connexion n'est plus valable : recommencez.");
   });
 
   test('session relue au démarrage, puis déconnexion', () async {
@@ -90,18 +91,42 @@ void main() {
         acces: 'a',
         rafraichissement: 'r',
         lecteur: const Lecteur(nom: 'Moussa Garba', categorie: 'ENSEIGNANT', matricule: 'UDDM1'));
-    final c = h.conteneur();
-    expect((await c.read(sessionProvider.future))!.nom, 'Moussa Garba');
-    await c.read(sessionProvider.notifier).deconnecter();
-    expect(c.read(sessionProvider).value, isNull);
+    final s = h.session();
+    expect(s.restauree, isFalse);
+    await s.restaurer();
+    expect(s.restauree, isTrue);
+    expect(s.lecteur!.nom, 'Moussa Garba');
+    await s.deconnecter();
+    expect(s.lecteur, isNull);
     expect(await CoffreJetons().rafraichissement(), isNull);
   });
 
   test("l'app agent passe par l'ENT", () async {
     h = HoteTest(client, app: 'agent', fournisseur: 'ent');
-    final c = h.conteneur();
-    await c.read(sessionProvider.notifier).demarrer();
+    await h.session().demarrer();
     expect(h.ouvertes.single.path, '/auth/mobile/ent/');
     expect(h.ouvertes.single.queryParameters['app'], 'agent');
+  });
+
+  test('la génération change à la connexion et à la déconnexion, les écrans sont prévenus', () async {
+    final s = h.session(maintenant: maintenant);
+    await s.restaurer();
+    var notifications = 0;
+    s.addListener(() => notifications++);
+    final g0 = s.generation;
+    await s.demarrer();
+    await s.terminer({'code': 'abc'});
+    expect(s.generation, g0 + 1);
+    await s.deconnecter();
+    expect(s.generation, g0 + 2);
+    expect(notifications, greaterThanOrEqualTo(2));
+  });
+
+  test('un retour sans code ne change rien', () async {
+    final s = h.session(maintenant: maintenant);
+    await s.restaurer();
+    final g0 = s.generation;
+    await s.terminer({});
+    expect((s.generation, s.erreur, s.enCours), (g0, null, false));
   });
 }

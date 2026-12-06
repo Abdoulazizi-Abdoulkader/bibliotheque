@@ -1,29 +1,21 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pdfx/pdfx.dart';
 
 import '../erreurs.dart';
-import '../fournisseurs.dart';
-import '../hote.dart';
+import '../etat.dart';
 import '../widgets/etat_erreur.dart';
 
-/// Affiche un PDF reçu en octets.
-typedef AfficheurPdf = Widget Function(BuildContext context, Uint8List octets);
-
-/// Afficheur par défaut (pdfx) ; surchargeable, pdfx exigeant la plate-forme (tests de widget, bureau Linux).
-final afficheurPdfProvider = Provider<AfficheurPdf>((_) => (_, octets) => AfficheurPdfx(octets: octets));
-
 /// Lecture d'un document : adresse signée redemandée à chaque ouverture, PDF gardé en mémoire (aucun fichier écrit).
-class LiseuseEcran extends ConsumerStatefulWidget {
+class LiseuseEcran extends StatefulWidget {
   const LiseuseEcran({super.key, required this.ressourceId, this.titre});
 
   final int ressourceId;
   final String? titre;
 
   @override
-  ConsumerState<LiseuseEcran> createState() => _LiseuseEcranState();
+  State<LiseuseEcran> createState() => _LiseuseEcranState();
 }
 
 sealed class _Etat {}
@@ -38,18 +30,13 @@ class _Message extends _Etat {
   final String texte;
 }
 
-class _LiseuseEcranState extends ConsumerState<LiseuseEcran> {
-  late Future<_Etat> _etat;
-
-  @override
-  void initState() {
-    super.initState();
-    _etat = _ouvrir();
-  }
+class _LiseuseEcranState extends State<LiseuseEcran> {
+  late Future<_Etat> _etat = _ouvrir();
 
   Future<_Etat> _ouvrir() async {
-    final client = ref.read(clientProvider);
-    final hote = ref.read(hoteProvider);
+    final etat = BibliothequeScope.lire(context);
+    final client = etat.client;
+    final hote = etat.hote;
     final acces = await client.acces(widget.ressourceId);
     if (acces.nature == 'PDF') return _Pdf(await client.telecharger(acces.url));
     if (acces.nature == 'LIEN' || acces.telechargeable) {
@@ -62,7 +49,8 @@ class _LiseuseEcranState extends ConsumerState<LiseuseEcran> {
 
   @override
   Widget build(BuildContext context) {
-    final afficheur = ref.watch(afficheurPdfProvider);
+    final afficheur =
+        BibliothequeScope.of(context).hote.afficheurPdf ?? (_, Uint8List octets) => AfficheurPdfx(octets: octets);
     return Scaffold(
       appBar: AppBar(title: Text(widget.titre ?? 'Document')),
       body: FutureBuilder<_Etat>(

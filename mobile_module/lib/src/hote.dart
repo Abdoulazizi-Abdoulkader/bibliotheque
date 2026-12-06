@@ -1,8 +1,12 @@
+import 'dart:typed_data';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'api/client.dart';
+
+/// Affiche un PDF reçu en octets.
+typedef AfficheurPdf = Widget Function(BuildContext context, Uint8List octets);
 
 /// Ce que l'app hôte fournit au paquet.
 class HoteBibliotheque {
@@ -16,6 +20,9 @@ class HoteBibliotheque {
     this.prefixe = '/bibliotheque',
     this.client,
     this.stockage,
+    this.ouvrirConnexion,
+    this.maintenant = DateTime.now,
+    this.afficheurPdf,
   });
 
   /// Base de l'API, `…/api/v1/`.
@@ -44,22 +51,15 @@ class HoteBibliotheque {
   /// Le `FlutterSecureStorage` de l'hôte, **avec ses options** (`AndroidOptions`…) : deux modes mêlés sur Android
   /// migrent les clés de l'un vers l'autre, et le paquet perdrait sa session. `null` : options par défaut.
   final FlutterSecureStorage? stockage;
-}
 
-final hoteProvider = Provider<HoteBibliotheque>(
-  (_) => throw StateError('BibliothequeScope absent : envelopper les écrans du paquet.'),
-);
+  /// Ouvre la connexion à la place du paquet : `courtier` est l'adresse complète du courtier (défi compris), `defi`
+  /// le défi PKCE S256. L'app étudiante passe par l'eScolarité (lien à usage unique, sans second mot de passe).
+  /// `null` : `ouvrirNavigateur(courtier)`.
+  final Future<void> Function(Uri courtier, String defi)? ouvrirConnexion;
 
-/// Horloge, surchargeable en test.
-final maintenantProvider = Provider<DateTime Function()>((_) => DateTime.now);
+  /// Horloge (surchargeable en test).
+  final DateTime Function() maintenant;
 
-/// À placer au-dessus des écrans du paquet (une fois, au-dessus du `Navigator` ou de la `ShellRoute`).
-class BibliothequeScope extends StatelessWidget {
-  const BibliothequeScope({super.key, required this.hote, required this.child});
-
-  final HoteBibliotheque hote;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => ProviderScope(overrides: [hoteProvider.overrideWithValue(hote)], child: child);
+  /// Afficheur des PDF ; `null` : pdfx (qui exige Android ou iOS).
+  final AfficheurPdf? afficheurPdf;
 }

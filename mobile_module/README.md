@@ -27,8 +27,10 @@ dependencies:
       path: mobile_module
 ```
 
-Le paquet ne dépend ni de go_router ni d'url_launcher : chaque app garde les siens. Il demande flutter_riverpod ^2.5,
-dio ^5.4, flutter_secure_storage ^9 et pdfx ^2.11 (lecture PDF : Android et iOS ; `minSdkVersion` 21).
+Le paquet ne dépend ni de Riverpod, ni de go_router, ni d'url_launcher : chaque app garde les siens (l'app étudiante
+est en Riverpod 2, l'app agent en Riverpod 3). Il demande dio ^5.4, flutter_secure_storage de 9 à 11 et pdfx ^2.11
+(lecture PDF : Android et iOS ; `minSdkVersion` 21). Son état (lecteur connecté) est un `SessionBibliotheque`
+(`ChangeNotifier`) que `BibliothequeScope` crée une fois et met à disposition des écrans.
 
 ### 2. `HoteBibliotheque` et `BibliothequeScope`
 
@@ -55,6 +57,7 @@ MaterialApp.router(
   navigateur, pas de second mot de passe), puis ouvre l'adresse du courtier.
 - **App agent** : l'agent saisit son mot de passe ENT dans le navigateur (SysUDDM n'a pas de lien de connexion à usage
   unique).
+- `maintenant` (horloge) et `afficheurPdf` (pdfx par défaut, qui exige Android ou iOS) se remplacent en test.
 - Le jeton de la bibliothèque est rangé à part (clés `bibliotheque_uddm.*` de flutter_secure_storage) : il n'écrase ni
   ne lit celui de l'app hôte.
 - **`stockage` est obligatoire dès que l'hôte règle des options** : l'app étudiante ouvre flutter_secure_storage avec

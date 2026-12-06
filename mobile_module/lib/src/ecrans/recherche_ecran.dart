@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
+import '../api/client.dart';
 import '../erreurs.dart';
-import '../fournisseurs.dart';
-import '../hote.dart';
+import '../etat.dart';
+import '../modeles.dart';
 import '../widgets/carte_notice.dart';
 import '../widgets/etat_erreur.dart';
 
@@ -18,34 +17,134 @@ const typesDocument = {
   'RAPPORT': 'Rapport',
 };
 
+/// Critères de la recherche en cours.
+class Criteres {
+  const Criteres({this.q = '', this.type, this.disponible = false, this.numerique = false});
+
+  final String q;
+  final String? type;
+  final bool disponible;
+  final bool numerique;
+
+  Criteres copier({String? q, String? Function()? type, bool? disponible, bool? numerique}) => Criteres(
+        q: q ?? this.q,
+        type: type != null ? type() : this.type,
+        disponible: disponible ?? this.disponible,
+        numerique: numerique ?? this.numerique,
+      );
+}
+
+/// Pages de résultats cumulées.
+class Resultats {
+  const Resultats(
+      {required this.criteres,
+      required this.count,
+      required this.notices,
+      required this.page,
+      required this.aSuivante});
+
+  final Criteres criteres;
+  final int count;
+  final List<NoticeResume> notices;
+  final int page;
+  final bool aSuivante;
+}
+
+/// Recherche en cours ; seule la dernière demande fait foi (une réponse lente d'avant est ignorée).
+class RechercheControleur extends ChangeNotifier {
+  RechercheControleur(this.client);
+
+  final ClientBibliotheque client;
+  Criteres _criteres = const Criteres();
+  int _demande = 0;
+  Resultats? resultats;
+  Object? erreur;
+  bool chargement = false;
+
+  Future<Resultats> _page(Criteres c, int page, List<NoticeResume> avant) async {
+    final p =
+        await client.rechercher(q: c.q, type: c.type, disponible: c.disponible, numerique: c.numerique, page: page);
+    return Resultats(
+        criteres: c, count: p.count, notices: [...avant, ...p.results], page: page, aSuivante: p.aSuivante);
+  }
+
+  Future<void> chercher(Criteres criteres) async {
+    _criteres = criteres;
+    final demande = ++_demande;
+    chargement = true;
+    erreur = null;
+    resultats = null;
+    notifyListeners();
+    try {
+      final r = await _page(criteres, 1, const []);
+      if (demande == _demande) resultats = r;
+    } catch (e) {
+      if (demande == _demande) erreur = e;
+    } finally {
+      if (demande == _demande) {
+        chargement = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  /// Page suivante ; une erreur laisse les résultats déjà affichés et remonte à l'appelant.
+  Future<void> chargerSuite() async {
+    final actuel = resultats;
+    if (actuel == null || !actuel.aSuivante) return;
+    final demande = _demande;
+    final r = await _page(actuel.criteres, actuel.page + 1, actuel.notices);
+    if (demande == _demande) {
+      resultats = r;
+      notifyListeners();
+    }
+  }
+
+  Future<void> relancer() => chercher(_criteres);
+}
+
 /// Recherche dans le catalogue : accueil de la Bibliothèque.
-class RechercheEcran extends ConsumerStatefulWidget {
+class RechercheEcran extends StatefulWidget {
   const RechercheEcran({super.key});
 
   @override
-  ConsumerState<RechercheEcran> createState() => _RechercheEcranState();
+  State<RechercheEcran> createState() => _RechercheEcranState();
 }
 
-class _RechercheEcranState extends ConsumerState<RechercheEcran> {
+class _RechercheEcranState extends State<RechercheEcran> {
   final _saisie = TextEditingController();
   Criteres _criteres = const Criteres();
   bool _suiteEnCours = false;
+  RechercheControleur? _recherche;
+
+  RechercheControleur get _r => _recherche!;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final client = BibliothequeScope.of(context).client;
+    if (_recherche?.client != client) {
+      _recherche?.dispose();
+      _recherche = RechercheControleur(client)..chercher(_criteres);
+    }
+  }
 
   @override
   void dispose() {
     _saisie.dispose();
+    _recherche?.dispose();
     super.dispose();
   }
 
   void _chercher(Criteres c) {
     setState(() => _criteres = c);
-    ref.read(rechercheProvider.notifier).chercher(c);
+    _r.chercher(c);
   }
 
   Future<void> _suite() async {
     setState(() => _suiteEnCours = true);
     try {
-      await ref.read(rechercheProvider.notifier).chargerSuite();
+      await _r.chargerSuite();
     } on ErreurBibliotheque catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
     } finally {
@@ -55,8 +154,7 @@ class _RechercheEcranState extends ConsumerState<RechercheEcran> {
 
   @override
   Widget build(BuildContext context) {
-    final hote = ref.watch(hoteProvider);
-    final resultats = ref.watch(rechercheProvider);
+    final hote = BibliothequeScope.of(context).hote;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Bibliothèque'),
@@ -104,10 +202,15 @@ class _RechercheEcranState extends ConsumerState<RechercheEcran> {
           ]),
         ),
         Expanded(
-          child: resultats.when(
-            loading: () => const Center(child: CircularProgressIndicator(semanticsLabel: 'Recherche en cours')),
-            error: (e, _) => EtatErreur(e, reessayer: () => ref.read(rechercheProvider.notifier).relancer()),
-            data: (r) {
+          child: ListenableBuilder(
+            listenable: _r,
+            builder: (context, _) {
+              if (_r.chargement) {
+                return const Center(child: CircularProgressIndicator(semanticsLabel: 'Recherche en cours'));
+              }
+              if (_r.erreur != null) return EtatErreur(_r.erreur!, reessayer: _r.relancer);
+              final r = _r.resultats;
+              if (r == null) return const SizedBox.shrink();
               if (r.notices.isEmpty) return const Center(child: Text('Aucun résultat.'));
               return ListView.builder(
                 itemCount: r.notices.length + 2,

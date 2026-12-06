@@ -1,41 +1,67 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../etat.dart';
 import '../format.dart';
-import '../fournisseurs.dart';
-import '../hote.dart';
 import '../modeles.dart';
 import '../widgets/bouton_action.dart';
 import '../widgets/etat_erreur.dart';
+import '../widgets/selon.dart';
 
 /// Notice d'un document : description, disponibilité par site, documents en ligne, réservation.
-class NoticeEcran extends ConsumerWidget {
+class NoticeEcran extends StatefulWidget {
   const NoticeEcran({super.key, required this.id});
 
   final int id;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final notice = ref.watch(noticeProvider(id));
-    return Scaffold(
-      appBar: AppBar(title: const Text('Notice')),
-      body: notice.when(
-        loading: () => const Center(child: CircularProgressIndicator(semanticsLabel: 'Chargement')),
-        error: (e, _) => EtatErreur(e, reessayer: () => ref.invalidate(noticeProvider(id))),
-        data: (n) => _Contenu(n),
-      ),
-    );
-  }
+  State<NoticeEcran> createState() => _NoticeEcranState();
 }
 
-class _Contenu extends ConsumerWidget {
-  const _Contenu(this.n);
-
-  final Notice n;
+/// Rechargée à la connexion et à la déconnexion (l'état de réservation dépend du lecteur).
+class _NoticeEcranState extends State<NoticeEcran> {
+  Future<Notice>? _notice;
+  int? _generation;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final hote = ref.watch(hoteProvider);
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final generation = BibliothequeScope.of(context).session.generation;
+    if (generation != _generation) {
+      _generation = generation;
+      _notice = _charger();
+    }
+  }
+
+  Future<Notice> _charger() async {
+    final etat = BibliothequeScope.lire(context);
+    await etat.session.restauration;
+    return etat.client.notice(widget.id);
+  }
+
+  void _recharger() => setState(() {
+        _notice = _charger();
+      });
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('Notice')),
+        body: FutureBuilder<Notice>(
+          future: _notice,
+          builder: (context, s) =>
+              selon(s, erreur: (e) => EtatErreur(e, reessayer: _recharger), donnees: (n) => _Contenu(n, _recharger)),
+        ),
+      );
+}
+
+class _Contenu extends StatelessWidget {
+  const _Contenu(this.n, this.recharger);
+
+  final Notice n;
+  final VoidCallback recharger;
+
+  @override
+  Widget build(BuildContext context) {
+    final hote = BibliothequeScope.of(context).hote;
     final theme = Theme.of(context).textTheme;
     final publication = [if (n.editeur.isNotEmpty) n.editeur, if (n.annee != null) '${n.annee}'].join(', ');
     Widget section(String titre) => Padding(
@@ -78,7 +104,7 @@ class _Contenu extends ConsumerWidget {
           ),
       ],
       section('Réservation'),
-      _Reservation(n),
+      _Reservation(n, recharger),
     ]);
   }
 
@@ -92,14 +118,16 @@ class _Contenu extends ConsumerWidget {
   }
 }
 
-class _Reservation extends ConsumerWidget {
-  const _Reservation(this.n);
+class _Reservation extends StatelessWidget {
+  const _Reservation(this.n, this.recharger);
 
   final Notice n;
+  final VoidCallback recharger;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final hote = ref.watch(hoteProvider);
+  Widget build(BuildContext context) {
+    final bibliotheque = BibliothequeScope.of(context);
+    final hote = bibliotheque.hote;
     final etat = n.reservation;
     if (etat == null) {
       return Align(
@@ -120,8 +148,8 @@ class _Reservation extends ConsumerWidget {
       return Align(
         alignment: Alignment.centerLeft,
         child: BoutonAction('Réserver', () async {
-          await ref.read(clientProvider).reserver(n.id);
-          ref.invalidate(noticeProvider(n.id));
+          await bibliotheque.client.reserver(n.id);
+          recharger();
           if (context.mounted) {
             ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Réservation enregistrée.')));
           }

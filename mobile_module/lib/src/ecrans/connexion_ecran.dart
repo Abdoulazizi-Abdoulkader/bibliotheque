@@ -1,11 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../erreurs.dart';
-import '../fournisseurs.dart';
-import '../hote.dart';
-import '../modeles.dart';
+import '../etat.dart';
 
 /// Écran de connexion ; sur le lien de retour du courtier, `parametres` porte sa requête.
 class ConnexionEcran extends StatelessWidget {
@@ -21,7 +17,7 @@ class ConnexionEcran extends StatelessWidget {
 }
 
 /// Contenu de la connexion, réutilisé par les écrans qui exigent un lecteur.
-class ConnexionPanneau extends ConsumerStatefulWidget {
+class ConnexionPanneau extends StatefulWidget {
   const ConnexionPanneau({super.key, this.parametres = const {}, this.naviguerApres = false});
 
   final Map<String, String> parametres;
@@ -30,14 +26,39 @@ class ConnexionPanneau extends ConsumerStatefulWidget {
   final bool naviguerApres;
 
   @override
-  ConsumerState<ConnexionPanneau> createState() => _ConnexionPanneauState();
+  State<ConnexionPanneau> createState() => _ConnexionPanneauState();
 }
 
-class _ConnexionPanneauState extends ConsumerState<ConnexionPanneau> {
+class _ConnexionPanneauState extends State<ConnexionPanneau> {
+  /// Lecteur au dernier rendu : son passage de nul à connecté déclenche la navigation.
+  String? _avant;
+  bool _premier = true;
+
   @override
   void initState() {
     super.initState();
     _traiterRetour();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final etat = BibliothequeScope.of(context);
+    final lecteur = etat.session.lecteur?.matricule;
+    final connecte = _avant == null && lecteur != null && !_premier;
+    _premier = false;
+    _avant = lecteur;
+    if (!widget.naviguerApres || !connecte) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      // L'écran d'où l'on venait (compte, notice) se met à jour seul : y revenir plutôt qu'empiler.
+      final navigateur = Navigator.of(context);
+      if (navigateur.canPop()) {
+        navigateur.pop();
+      } else {
+        etat.hote.naviguer(context, '${etat.hote.prefixe}/compte');
+      }
+    });
   }
 
   /// go_router garde la même page (clé = motif du chemin) pour un second retour du courtier : le traiter aussi.
@@ -52,28 +73,18 @@ class _ConnexionPanneauState extends ConsumerState<ConnexionPanneau> {
     if (parametres.isEmpty) return;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
-      await ref.read(sessionProvider.future).catchError((_) => null);
-      await ref.read(sessionProvider.notifier).terminer(parametres);
+      final session = BibliothequeScope.lire(context).session;
+      await session.restauration;
+      await session.terminer(parametres);
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    final hote = ref.watch(hoteProvider);
-    ref.listen<AsyncValue<Lecteur?>>(sessionProvider, (avant, apres) {
-      if (widget.naviguerApres && avant?.value == null && apres.value != null) {
-        // L'écran d'où l'on venait (compte, notice) se met à jour seul : y revenir plutôt qu'empiler.
-        final navigateur = Navigator.of(context);
-        if (navigateur.canPop()) {
-          navigateur.pop();
-        } else {
-          hote.naviguer(context, '${hote.prefixe}/compte');
-        }
-      }
-    });
-    final session = ref.watch(sessionProvider);
-    final compte = hote.fournisseur == 'ent' ? 'ENT UDDM' : 'eScolarité';
-    final erreur = session.error;
+    final etat = BibliothequeScope.of(context);
+    final session = etat.session;
+    final compte = etat.hote.fournisseur == 'ent' ? 'ENT UDDM' : 'eScolarité';
+    final erreur = session.erreur;
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
@@ -87,17 +98,17 @@ class _ConnexionPanneauState extends ConsumerState<ConnexionPanneau> {
           Semantics(
             liveRegion: true,
             child: Text(
-              erreur is ErreurBibliotheque ? erreur.message : ErreurBibliotheque.inattendue,
+              erreur.message,
               style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
           ),
           const SizedBox(height: 16),
         ],
-        if (session.isLoading)
+        if (session.enCours)
           const Center(child: CircularProgressIndicator(semanticsLabel: 'Connexion en cours'))
         else
           FilledButton(
-            onPressed: () => ref.read(sessionProvider.notifier).demarrer(),
+            onPressed: session.demarrer,
             child: const Text('Se connecter'),
           ),
       ],

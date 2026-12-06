@@ -1,30 +1,65 @@
-import 'dart:async';
+import 'package:flutter/foundation.dart';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
+import '../api/client.dart';
 import '../erreurs.dart';
-import '../fournisseurs.dart';
 import '../hote.dart';
 import '../modeles.dart';
+import 'coffre.dart';
 import 'pkce.dart';
 
 /// Validité d'un vérificateur stocké : au-delà, le code du courtier (60 s) est de toute façon expiré.
 const dureeVerificateur = Duration(minutes: 10);
 
-/// Lecteur connecté à la bibliothèque, ou `null`.
-class SessionNotifier extends AsyncNotifier<Lecteur?> {
-  @override
-  Future<Lecteur?> build() async {
-    final coffre = ref.watch(coffreProvider);
-    if (await coffre.rafraichissement() == null) return null;
-    return coffre.lecteur();
+/// Lecteur connecté à la bibliothèque. Les écrans s'y abonnent par `BibliothequeScope.of`.
+class SessionBibliotheque extends ChangeNotifier {
+  SessionBibliotheque({required this.hote, required this.coffre, required this.client});
+
+  /// Remplacé par `BibliothequeScope` quand l'hôte reconstruit le sien.
+  HoteBibliotheque hote;
+  final CoffreJetons coffre;
+  final ClientBibliotheque client;
+
+  Lecteur? _lecteur;
+  bool _restauree = false;
+  bool _enCours = false;
+  ErreurBibliotheque? _erreur;
+  int _generation = 0;
+  Future<void>? _restauration;
+
+  Lecteur? get lecteur => _lecteur;
+
+  /// Faux tant que le coffre n'a pas été relu.
+  bool get restauree => _restauree;
+
+  /// Échange du code en cours.
+  bool get enCours => _enCours;
+  ErreurBibliotheque? get erreur => _erreur;
+
+  /// Change à chaque changement de lecteur : les écrans rechargent alors leurs données.
+  int get generation => _generation;
+
+  /// La relecture en cours (ou finie) du coffre.
+  Future<void> get restauration => _restauration ?? Future<void>.value();
+
+  void _changerLecteur(Lecteur? lecteur) {
+    if (_lecteur?.matricule != lecteur?.matricule) _generation++;
+    _lecteur = lecteur;
   }
 
-  /// Ouvre la connexion du courtier dans le navigateur ; le vérificateur est stocké, l'app pouvant être tuée.
+  /// Relit le coffre (démarrage, session expirée).
+  Future<void> restaurer() => _restauration = () async {
+        final lecteur = await coffre.rafraichissement() == null ? null : await coffre.lecteur();
+        _changerLecteur(lecteur);
+        _restauree = true;
+        notifyListeners();
+      }();
+
+  /// Ouvre la connexion du courtier ; le vérificateur est stocké, l'app pouvant être tuée.
   Future<void> demarrer() async {
-    final hote = ref.read(hoteProvider);
+    _erreur = null;
+    notifyListeners();
     final verificateur = nouveauVerificateur();
-    await ref.read(coffreProvider).poserVerificateur(verificateur, ref.read(maintenantProvider)());
+    await coffre.poserVerificateur(verificateur, hote.maintenant());
     final base = hote.site.toString().endsWith('/') ? hote.site : Uri.parse('${hote.site}/');
     final adresse = base.resolve('auth/mobile/${hote.fournisseur}/').replace(queryParameters: {
       'app': hote.app,
@@ -38,37 +73,51 @@ class SessionNotifier extends AsyncNotifier<Lecteur?> {
   Future<void> terminer(Map<String, String> parametres) async {
     final erreur = parametres['erreur'];
     if (erreur != null) {
-      state = AsyncError(
-          ErreurBibliotheque(parametres['message'] ?? 'La connexion a échoué.', code: erreur), StackTrace.current);
+      _erreur = ErreurBibliotheque(parametres['message'] ?? 'La connexion a échoué.', code: erreur);
+      notifyListeners();
       return;
     }
     final code = parametres['code'];
     if (code == null || code.isEmpty) return;
-    state = const AsyncLoading();
-    state = await AsyncValue.guard(() async {
-      final coffre = ref.read(coffreProvider);
-      final stocke = await coffre.verificateur();
-      final maintenant = ref.read(maintenantProvider)();
-      if (stocke == null || maintenant.difference(stocke.$2) > dureeVerificateur) {
-        await coffre.oublierVerificateur();
-        throw const ErreurBibliotheque('La connexion a expiré : recommencez.', code: 'verificateur_absent');
+    _erreur = null;
+    _enCours = true;
+    notifyListeners();
+    try {
+      _changerLecteur(await _echanger(code));
+      _restauree = true;
+    } on ErreurBibliotheque catch (e) {
+      _erreur = e;
+    } catch (_) {
+      _erreur = const ErreurBibliotheque(ErreurBibliotheque.inattendue);
+    } finally {
+      _enCours = false;
+      notifyListeners();
+    }
+  }
+
+  Future<Lecteur> _echanger(String code) async {
+    final stocke = await coffre.verificateur();
+    if (stocke == null || hote.maintenant().difference(stocke.$2) > dureeVerificateur) {
+      await coffre.oublierVerificateur();
+      throw const ErreurBibliotheque('La connexion a expiré : recommencez.', code: 'verificateur_absent');
+    }
+    try {
+      return await client.echanger(code, stocke.$1);
+    } on ErreurBibliotheque catch (e) {
+      if (e.code == 'code_invalide') {
+        throw const ErreurBibliotheque("Ce lien de connexion n'est plus valable : recommencez.", code: 'code_invalide');
       }
-      try {
-        return await ref.read(clientProvider).echanger(code, stocke.$1);
-      } on ErreurBibliotheque catch (e) {
-        if (e.code == 'code_invalide') {
-          throw const ErreurBibliotheque("Ce lien de connexion n'est plus valable : recommencez.",
-              code: 'code_invalide');
-        }
-        rethrow;
-      } finally {
-        await coffre.oublierVerificateur();
-      }
-    });
+      rethrow;
+    } finally {
+      await coffre.oublierVerificateur();
+    }
   }
 
   Future<void> deconnecter() async {
-    await ref.read(clientProvider).deconnecter();
-    state = const AsyncData(null);
+    await client.deconnecter();
+    _erreur = null;
+    _lecteur = null;
+    _generation++;
+    notifyListeners();
   }
 }

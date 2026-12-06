@@ -2,7 +2,6 @@ import 'dart:typed_data';
 
 import 'package:bibliotheque_uddm/bibliotheque_uddm.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -21,10 +20,10 @@ void main() {
   });
 
   /// pdfx exige la plate-forme : un afficheur factice montre le nombre d'octets reçus.
-  Widget liseuse(int id) => h.app_(ProviderScope(
-        overrides: [afficheurPdfProvider.overrideWithValue((_, Uint8List o) => Text('PDF de ${o.length} octets'))],
-        child: LiseuseEcran(ressourceId: id),
-      ));
+  Widget liseuse(int id) {
+    h.afficheurPdf = (_, Uint8List o) => Text('PDF de ${o.length} octets');
+    return h.app_(LiseuseEcran(ressourceId: id));
+  }
 
   testWidgets('un PDF est téléchargé en mémoire puis affiché', (tester) async {
     await tester.pumpWidget(liseuse(5));

@@ -1,8 +1,6 @@
 import 'package:bibliotheque_uddm/bibliotheque_uddm.dart';
 import 'package:bibliotheque_uddm/src/auth/coffre.dart';
-import 'package:bibliotheque_uddm/src/fournisseurs.dart' show coffreProvider;
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -27,9 +25,9 @@ void main() {
     await tester.pumpWidget(h.app_(const NoticeEcran(id: 15)));
     await tester.pumpAndSettle();
     expect(client.compte('notice'), 1);
-    final conteneur = ProviderScope.containerOf(tester.element(find.byType(NoticeEcran)));
+    final session = BibliothequeScope.lire(tester.element(find.byType(NoticeEcran))).session;
     await CoffreJetons().poserVerificateur('v' * 64, DateTime.now());
-    await conteneur.read(sessionProvider.notifier).terminer({'code': 'abc'});
+    await session.terminer({'code': 'abc'});
     await tester.pumpAndSettle();
     expect(client.compte('notice'), 2);
     await tester.scrollUntilVisible(find.text('Réservé — rang 1'), 200);
@@ -51,11 +49,13 @@ void main() {
     expect(h.chemins, ['/bibliotheque/compte']);
   });
 
-  test("le coffre utilise le stockage fourni par l'hôte", () {
-    const stockage = FlutterSecureStorage(aOptions: AndroidOptions(encryptedSharedPreferences: true));
+  testWidgets("le coffre utilise le stockage fourni par l'hôte", (tester) async {
+    const stockage =
+        FlutterSecureStorage(iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock_this_device));
     final hote = h.hote;
-    final c = ProviderContainer(overrides: [
-      hoteProvider.overrideWithValue(HoteBibliotheque(
+    late EtatBibliotheque etat;
+    await tester.pumpWidget(BibliothequeScope(
+      hote: HoteBibliotheque(
         api: hote.api,
         site: hote.site,
         app: hote.app,
@@ -63,9 +63,13 @@ void main() {
         ouvrirNavigateur: hote.ouvrirNavigateur,
         naviguer: hote.naviguer,
         stockage: stockage,
-      )),
-    ]);
-    expect(identical(c.read(coffreProvider).stockage, stockage), isTrue);
+      ),
+      child: Builder(builder: (context) {
+        etat = BibliothequeScope.of(context);
+        return const SizedBox();
+      }),
+    ));
+    expect(identical(etat.session.coffre.stockage, stockage), isTrue);
   });
 
   test("l'hôte ferme la session bibliothèque à sa propre déconnexion", () async {
