@@ -1,0 +1,17 @@
+# MariaDB de développement, pour éprouver le comportement de la production
+# (O2switch). Usage : docker compose up -d, puis DB_ENGINE=mysql DB_PORT=3307.
+services:
+  mariadb:
+    image: mariadb:11
+    environment:
+      MARIADB_DATABASE: bibliotheque
+      MARIADB_USER: bibliotheque
+      MARIADB_PASSWORD: bibliotheque
+      MARIADB_ROOT_PASSWORD: racine-dev
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    ports:
+      - "3307:3306"
+    volumes:
+      - mariadb:/var/lib/mysql
+volumes:
+  mariadb:

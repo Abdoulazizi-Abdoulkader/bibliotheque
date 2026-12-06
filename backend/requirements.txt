@@ -1,0 +1,3 @@
+# Archive de déploiement : installe la cible de production réelle (O2switch).
+# Pour le développement : pip install -r requirements/dev.txt
+-r requirements/o2switch.txt

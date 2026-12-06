@@ -1,0 +1,9 @@
+body { font-family: system-ui, sans-serif; margin: 0; color: #1d2733; }
+.entete { display: flex; justify-content: space-between; align-items: center; padding: .8rem 1.5rem; background: #0b4f6c; }
+.entete a, .entete button { color: #fff; }
+.marque { font-weight: 600; text-decoration: none; }
+main { max-width: 64rem; margin: 2rem auto; padding: 0 1.5rem; }
+.messages { list-style: none; max-width: 64rem; margin: 1rem auto 0; padding: 0 1.5rem; }
+.message { padding: .6rem .9rem; border-radius: .3rem; background: #eef3f7; }
+.message.error { background: #fbe9e7; }
+.message.success { background: #e8f5e9; }

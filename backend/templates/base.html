@@ -1,0 +1,21 @@
+{% load static %}<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Bibliothèque numérique — UDDM{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/bibliotheque.css' %}">
+</head>
+<body>
+  <header class="entete">
+    <a class="marque" href="{% url 'accueil' %}">Bibliothèque numérique — UDDM</a>
+    <nav class="compte">{% block compte %}{% endblock %}</nav>
+  </header>
+  {% if messages %}
+  <ul class="messages">
+    {% for message in messages %}<li class="message {{ message.tags }}">{{ message }}</li>{% endfor %}
+  </ul>
+  {% endif %}
+  <main>{% block contenu %}{% endblock %}</main>
+</body>
+</html>

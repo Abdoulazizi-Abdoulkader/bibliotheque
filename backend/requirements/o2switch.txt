@@ -1,0 +1,4 @@
+# Production réelle : mutualisé O2switch, MariaDB par PyMySQL (pilote pur Python).
+# PyMySQL >= 1.2.0 se déclare comme mysqlclient 2.2.8 : ne pas descendre en dessous.
+-r base.txt
+PyMySQL==1.2.0
