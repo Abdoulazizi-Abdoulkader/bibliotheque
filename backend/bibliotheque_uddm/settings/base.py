@@ -124,6 +124,10 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
+
+# Documents numériques : HORS de MEDIA_ROOT, jamais servis par le serveur web (vue de lecture seulement).
+PROTEGE_ROOT = config("PROTEGE_ROOT", default=str(BASE_DIR / "fichiers_proteges"))
+RESSOURCE_TAILLE_MAX = config("RESSOURCE_TAILLE_MAX", default=50 * 1024 * 1024, cast=int)
 AUTH_USER_MODEL = "comptes.Lecteur"
 LOGIN_URL = "comptes:connexion"
 LOGIN_REDIRECT_URL = "accueil"

@@ -1,4 +1,6 @@
-"""Tests : base en mémoire, hachage rapide."""
+"""Tests : base en mémoire, hachage rapide, fichiers protégés dans un dossier temporaire."""
+
+import tempfile
 
 DEBUG = False
 SECRET_KEY = "tests-non-secret"
@@ -9,3 +11,5 @@ STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
 }
+
+PROTEGE_ROOT = tempfile.mkdtemp(prefix="bu-proteges-")

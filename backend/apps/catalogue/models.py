@@ -10,6 +10,8 @@ from django.db import models
 
 from apps.common.texte import normaliser
 
+from .stockage import obtenir_stockage_protege
+
 
 class TypeDocument(models.TextChoices):
     LIVRE = "LIVRE", "Livre"
@@ -158,3 +160,63 @@ class ImportEnAttente(models.Model):
     auteur = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
     cree_le = models.DateTimeField(auto_now_add=True)
     donnees = models.JSONField()
+
+
+class Visibilite(models.TextChoices):
+    PUBLIC = "PUBLIC", "Public"
+    COMMUNAUTE = "COMMUNAUTE", "Communauté UDDM"
+    RESTREINT = "RESTREINT", "Restreint"
+
+
+class ModeAcces(models.TextChoices):
+    LECTURE_SEULE = "LECTURE_SEULE", "Lecture en ligne seulement"
+    TELECHARGEABLE = "TELECHARGEABLE", "Téléchargeable"
+
+
+class NatureRessource(models.TextChoices):
+    PDF = "PDF", "PDF"
+    EPUB = "EPUB", "EPUB"
+    LIEN = "LIEN", "Lien externe"
+
+
+class RessourceNumerique(models.Model):
+    """Document numérique d'une notice : fichier protégé (PDF, EPUB) ou lien externe.
+
+    Qui le lit : `selectors.peut_lire`, seule règle. Écritures par `services.py`.
+    """
+
+    notice = models.ForeignKey(Notice, on_delete=models.CASCADE, related_name="ressources")
+    libelle = models.CharField(max_length=150, default="Texte intégral")
+    nature = models.CharField(max_length=10, choices=NatureRessource.choices)
+    fichier = models.FileField(storage=obtenir_stockage_protege, upload_to="ressources/", max_length=200, blank=True)
+    url = models.URLField(max_length=500, blank=True)
+    taille = models.PositiveBigIntegerField(default=0)
+    visibilite = models.CharField(max_length=15, choices=Visibilite.choices, default=Visibilite.COMMUNAUTE)
+    categories = models.JSONField(default=list, blank=True)  # codes de comptes.Categorie, pour RESTREINT
+    mode = models.CharField(max_length=15, choices=ModeAcces.choices, default=ModeAcces.LECTURE_SEULE)
+    retiree = models.BooleanField(default=False)
+    ajoutee_le = models.DateTimeField(auto_now_add=True)
+    ajoutee_par = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+")
+
+    class Meta:
+        ordering = ["notice", "pk"]
+        verbose_name = "ressource numérique"
+        verbose_name_plural = "ressources numériques"
+
+    def __str__(self):
+        return f"{self.libelle} — {self.notice}"
+
+    @property
+    def est_pdf(self) -> bool:
+        return self.nature == NatureRessource.PDF
+
+
+class ConsultationJournaliere(models.Model):
+    """Compteur anonyme : ni identité ni adresse, un nombre par document et par jour."""
+
+    ressource = models.ForeignKey(RessourceNumerique, on_delete=models.CASCADE, related_name="consultations")
+    jour = models.DateField()
+    nombre = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["ressource", "jour"], name="consultation_ressource_jour_unique")]

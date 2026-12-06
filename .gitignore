@@ -6,3 +6,4 @@ backend/.env
 backend/media/
 backend/staticfiles/
 .superpowers/
+backend/fichiers_proteges/
