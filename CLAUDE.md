@@ -188,6 +188,26 @@ PyMySQL — version épinglée, voir le commentaire de `base.py`).
 - **`/api/v1/doublons/`** pour SysUDDM : clé de service (`X-Cle-Service`, empreintes `SERVICES_CLES`, commande
   `cle_service`), pas de JWT. Les dépôts en cours y figurent sans auteur.
 
+## Outils des bibliothécaires (lot 6d)
+
+- **ISBN** (`catalogue/isbn_distant.py`) : « Pré-remplir » sur Nouvelle notice (`action=prefill`) interroge la BnF (SRU
+  `unimarcxchange`) puis Open Library ; **seul l'ISBN part** (session `trust_env=False`), 8 s par source
+  (`ISBN_SOURCES_DELAI`), 24 h de cache (« rien » compris). `chercher` ne lève jamais. Tests : `requests.Session.get`
+  simulé sur les fixtures réelles de `tests/donnees_isbn/`, `cache.clear()` en `setUp`.
+- **UNIMARC** (`catalogue/unimarc.py`, `/gestion/export/`) : ISO 2709 UTF-8, convention Koha (995 = exemplaires, hors
+  `HORS_FONDS`). Longueurs du répertoire **en octets** ; zone tronquée à 9 999 octets, séparateurs retirés des données.
+- **Récolement** (`catalogue/recolement.py`) : une campagne ouverte par site (`Recolement.ouvert_cle`, même patron que
+  `Pret.en_cours_cle`) ; ouvrir et clôturer = `admin_bu`, pointer = personnel. Prêtés/réservés comptent présents, seuls
+  les `DISPONIBLE` non vus sont manquants ; retrouvé → `changer_statut(DISPONIBLE)` (signal). Bilan figé à la clôture
+  (`bilan_cloture`) : c'est lui que lit le PDF d'une campagne close.
+- **Suggestions d'achat** (`apps/acquisitions`, `/suggestions/`, `/gestion/suggestions/`) : 5 ouvertes par lecteur (sous
+  verrou du lecteur), `NOUVELLE` → `ACCEPTEE` | `REFUSEE` (motif obligatoire) → `ARRIVEE` ; e-mail à chaque décision ;
+  anonymisées par `anonymiser` 12 mois après la décision (clé `suggestions`).
+- **Périodiques** (`apps/periodiques`, `/gestion/periodiques/`) : un `Abonnement` sur une notice `REVUE` ; `prevoir` calcule
+  chaque date **depuis `debut`** (`ajouter_mois`, pas de dérive 31 → 28 → 28) et est idempotent ; `recevoir` crée au choix
+  un exemplaire par `ajouter_exemplaires` (cote = libellé) ; réclamation = non reçu 30 jours après la date prévue,
+  abonnement actif (`selectors.en_retard`).
+
 ## API et courtier mobile (`apps/api`, `apps/comptes/courtier.py`, lot 6)
 
 - **Contrat** : `docs/api-v1.md` (formes JSON, codes d'erreur, parcours du courtier). Le paquet Flutter s'écrit contre
