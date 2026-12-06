@@ -42,6 +42,7 @@ def fiche(lecteur) -> dict:
         "max_prets": generale.max_prets if generale else 0,
         "reservations": reservations_actives(lecteur),
         "suspendu_jusqua": regles.suspendu_jusqua(lecteur),
+        "suspensions": list(lecteur.suspensions.filter(levee_le__isnull=True, fin__gte=timezone.localdate()).order_by("debut")),
         "motif_refus": regles.motif_refus(lecteur, pour="emprunter"),
     }
 

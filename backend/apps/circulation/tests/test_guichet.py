@@ -142,3 +142,35 @@ class GuichetTests(TestCase):
         self.assertContains(r, self.ex.code_barres)
         self.assertContains(r, "mis de côté")
         self.assertEqual(Reservation.objects.get().statut, StatutReservation.MISE_DE_COTE)
+
+
+class LeverSuspensionTests(TestCase):
+    def setUp(self):
+        from apps.circulation.models import Suspension
+
+        from .fabriques import admin_bu
+
+        self.lecteur = etudiant(sub="UDDM26001", nom_complet="Aïcha Issa")
+        self.suspension = Suspension.objects.create(
+            lecteur=self.lecteur, debut=aujourdhui(), fin=aujourdhui() + timedelta(days=9), motif="Retard"
+        )
+        self.admin = admin_bu()
+
+    def test_admin_bu_leve_la_suspension_depuis_la_fiche(self):
+        self.client.force_login(self.admin)
+        r = self.client.post(URL, {"action": "lecteur", "code": "UDDM26001"}, follow=True)
+        self.assertContains(r, "Lever la suspension")
+        r = self.client.post(URL, {"action": "lever", "suspension": self.suspension.pk, "motif": ""}, follow=True)
+        self.assertContains(r, "motif")
+        r = self.client.post(URL, {"action": "lever", "suspension": self.suspension.pk, "motif": "Erreur de saisie"}, follow=True)
+        self.assertContains(r, "Suspension levée")
+        self.suspension.refresh_from_db()
+        self.assertIsNotNone(self.suspension.levee_le)
+
+    def test_bibliothecaire_ne_leve_pas(self):
+        self.client.force_login(bibliothecaire())
+        r = self.client.post(URL, {"action": "lecteur", "code": "UDDM26001"}, follow=True)
+        self.assertNotContains(r, "Lever la suspension")
+        self.client.post(URL, {"action": "lever", "suspension": self.suspension.pk, "motif": "x"}, follow=True)
+        self.suspension.refresh_from_db()
+        self.assertIsNone(self.suspension.levee_le)

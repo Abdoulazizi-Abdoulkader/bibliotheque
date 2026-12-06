@@ -1,7 +1,7 @@
 """Guichet de prêt et de retour (personnel de la bibliothèque).
 
 Formulaires classiques, rechargement après chaque geste (POST puis redirection) ;
-`guichet.js` ne fait que remettre le curseur dans le bon champ.
+le curseur est placé par `autofocus` ; `guichet.js` empêche seulement un double envoi.
 """
 
 from django.contrib import messages
@@ -13,7 +13,7 @@ from apps.common.services import ServiceError
 from apps.comptes.habilitations import habilitation_requise
 
 from . import guichet, selectors, services
-from .models import Pret
+from .models import Pret, Suspension
 
 PERSONNEL = ("bibliothecaire", "admin_bu")
 CLE_LECTEUR = "guichet_lecteur"
@@ -125,6 +125,13 @@ def _action_perdu(request, contexte):
     return _redirection()
 
 
+def _action_lever(request, contexte):
+    suspension = get_object_or_404(Suspension, pk=request.POST.get("suspension"), levee_le__isnull=True)
+    services.lever_suspension(suspension, par=request.user, motif=request.POST.get("motif", ""))
+    messages.success(request, f"Suspension levée pour {suspension.lecteur}.")
+    return _redirection()
+
+
 ACTIONS = {
     "lecteur": _action_lecteur,
     "choisir": _action_choisir,
@@ -133,4 +140,5 @@ ACTIONS = {
     "retour": _action_retour,
     "renouveler": _action_renouveler,
     "perdu": _action_perdu,
+    "lever": _action_lever,
 }

@@ -4,6 +4,11 @@
   <p class="meta">{{ lecteur.get_categorie_display }}{% if lecteur.sub %} · {{ lecteur.sub }}{% endif %}{% if lecteur.entite_libelle %} · {{ lecteur.entite_libelle }}{% endif %}{% if lecteur.section_libelle %} · {{ lecteur.section_libelle }}{% endif %}</p>
   {% if motif_refus %}<p class="refus">{{ motif_refus }}</p>{% endif %}
   {% if suspendu_jusqua %}<p class="refus">Suspendu jusqu'au {{ suspendu_jusqua|date:"d/m/Y" }} inclus.</p>{% endif %}
+  {% if droits.admin_bu %}{% for s in suspensions %}
+  <form method="post" class="en-ligne">{% csrf_token %}<input type="hidden" name="action" value="lever"><input type="hidden" name="suspension" value="{{ s.pk }}">
+    <span class="meta">{{ s.debut|date:"d/m/Y" }} → {{ s.fin|date:"d/m/Y" }} : {{ s.motif }}</span>
+    <input type="text" name="motif" placeholder="Motif de la levée" aria-label="Motif de la levée"><button type="submit">Lever la suspension</button></form>
+  {% endfor %}{% endif %}
   <p>{{ prets|length }} prêt{% if prets|length > 1 %}s{% endif %} en cours sur {{ max_prets }}</p>
   {% for r in reservations %}{% if r.statut == "MISE_DE_COTE" %}
   <p class="evidence">Exemplaire {{ r.exemplaire.code_barres }} mis de côté pour ce lecteur ({{ r.exemplaire.site }}) jusqu'au {{ r.expire_le|date:"d/m/Y" }} : « {{ r.notice.titre }} ».</p>
