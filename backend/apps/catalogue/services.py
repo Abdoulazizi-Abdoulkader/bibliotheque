@@ -32,6 +32,7 @@ from .models import (
     Sujet,
     Visibilite,
 )
+from .signaux import exemplaires_en_rayon
 from .stockage import nom_de_stockage, valider_fichier
 
 logger_consultations = logging.getLogger("bibliotheque.consultations")
@@ -168,6 +169,7 @@ def ajouter_exemplaires(notice: Notice, nombre: int, *, site, cote: str = "", pa
         Exemplaire.objects.create(notice=notice, code_barres=code, site=site, cote=cote)
         for code in (codes if codes is not None else prochains_codes(nombre))
     ]
+    exemplaires_en_rayon.send(sender=Exemplaire, exemplaires=exemplaires)
     journaliser(
         "exemplaires_ajoutes",
         acteur=par,
@@ -193,6 +195,8 @@ def changer_statut(exemplaire: Exemplaire, statut: str, *, par, motif: str = "")
     ancien = exemplaire.statut
     exemplaire.statut = statut
     exemplaire.save(update_fields=["statut"])
+    if statut == StatutExemplaire.DISPONIBLE and ancien != statut:
+        exemplaires_en_rayon.send(sender=Exemplaire, exemplaires=[exemplaire])
     journaliser(
         "statut_exemplaire",
         acteur=par,
@@ -222,8 +226,11 @@ def creer_site(code: str, libelle: str, *, par) -> Site:
 def basculer_site(site: Site, *, par) -> Site:
     """Ouvre un site fermé, ferme un site ouvert. Fermé, il ne reçoit plus d'exemplaires."""
     _exiger_admin(par)
-    site.actif = not site.actif
-    site.save(update_fields=["actif"])
+    with transaction.atomic():
+        site.actif = not site.actif
+        site.save(update_fields=["actif"])
+        if site.actif:
+            exemplaires_en_rayon.send(sender=Exemplaire, exemplaires=list(site.exemplaires.filter(statut=StatutExemplaire.DISPONIBLE)))
     journaliser("site_ouvert" if site.actif else "site_ferme", acteur=par, objet=site, details=site.code)
     return site
 

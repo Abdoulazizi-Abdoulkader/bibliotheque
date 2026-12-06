@@ -204,3 +204,50 @@ class NotificationsTests(Base):
     def test_modele_inconnu_ne_leve_pas(self):
         with self.assertLogs("bibliotheque.notifications", level="WARNING"):
             self.assertFalse(notifications.envoyer(etudiant(), "inexistant", {}))
+
+
+class RetourEnRayonParLeCatalogueTests(TestCase):
+    """Un exemplaire qui redevient disponible hors du guichet sert d'abord la file d'attente."""
+
+    def setUp(self):
+        from apps.catalogue import services as catalogue
+
+        self.catalogue = catalogue
+        self.b = bibliothecaire()
+        self.notice, (self.ex,) = ouvrage()
+        self.lecteur = etudiant(email="file@etu.uddm.edu.ne")
+
+    def test_exemplaire_repare_sert_la_file(self):
+        Exemplaire.objects.filter(pk=self.ex.pk).update(statut=StatutExemplaire.EN_REPARATION)
+        r = services.reserver(self.notice, self.lecteur, par=self.lecteur)
+        with self.captureOnCommitCallbacks(execute=True):
+            self.catalogue.changer_statut(self.ex, StatutExemplaire.DISPONIBLE, par=self.b)
+        r.refresh_from_db()
+        self.assertEqual((r.statut, r.exemplaire), (StatutReservation.MISE_DE_COTE, self.ex))
+        self.assertEqual(statut(self.ex), StatutExemplaire.RESERVE)
+        self.assertEqual(mail.outbox[0].to, ["file@etu.uddm.edu.ne"])
+
+    def test_exemplaire_ajoute_sert_la_file(self):
+        services.preter(self.ex, agent(), par=self.b)
+        r = services.reserver(self.notice, self.lecteur, par=self.lecteur)
+        (nouveau,) = self.catalogue.ajouter_exemplaires(self.notice, 1, site=self.ex.site, par=self.b)
+        r.refresh_from_db()
+        self.assertEqual((r.statut, r.exemplaire), (StatutReservation.MISE_DE_COTE, nouveau))
+        self.assertEqual(statut(nouveau), StatutExemplaire.RESERVE)
+
+    def test_site_rouvert_sert_la_file(self):
+        from apps.catalogue.tests.fabriques import admin_bu
+
+        site = self.ex.site
+        site.actif = False
+        site.save()
+        r = services.reserver(self.notice, self.lecteur, par=self.lecteur)
+        self.catalogue.basculer_site(site, par=admin_bu())
+        r.refresh_from_db()
+        self.assertEqual(r.statut, StatutReservation.MISE_DE_COTE)
+        self.assertEqual(statut(self.ex), StatutExemplaire.RESERVE)
+
+    def test_sans_file_l_exemplaire_reste_disponible(self):
+        Exemplaire.objects.filter(pk=self.ex.pk).update(statut=StatutExemplaire.EN_REPARATION)
+        self.catalogue.changer_statut(self.ex, StatutExemplaire.DISPONIBLE, par=self.b)
+        self.assertEqual(statut(self.ex), StatutExemplaire.DISPONIBLE)

@@ -234,6 +234,9 @@ def reserver(notice, lecteur, *, par) -> Reservation:
     """Réserve une notice dont aucun exemplaire n'est en rayon (file d'attente FIFO)."""
     _exiger_lecteur_ou_personnel(lecteur.pk, par, "Vous ne pouvez réserver que pour vous-même.")
     with transaction.atomic():
+        # Exemplaires puis lecteur : un retour simultané ne peut pas remettre un exemplaire en rayon
+        # entre le contrôle « rien en rayon » et la création de la réservation.
+        list(Exemplaire.objects.select_for_update().filter(notice=notice).values_list("pk", flat=True))
         lecteur = _verrouiller_lecteur(lecteur)
         exemplaires = notice.exemplaires.exclude(statut__in=HORS_FONDS)
         if not exemplaires.exists():
@@ -287,6 +290,21 @@ def mettre_de_cote(ex) -> Reservation | None:
     transaction.on_commit(lambda: notifications.envoyer(reservation.lecteur, "reservation_prete", {"reservation": reservation}))
     journaliser("mise_de_cote", objet=reservation, details=f"{ex.code_barres} pour {reservation.lecteur.username}")
     return reservation
+
+
+def remettre_en_rayon(exemplaire) -> Reservation | None:
+    """Exemplaire redevenu disponible hors du guichet : au premier de la file, s'il y en a un."""
+    with transaction.atomic():
+        ex = _verrouiller_exemplaire(exemplaire)
+        if ex.statut != StatutExemplaire.DISPONIBLE or not ex.site.actif:
+            return None
+        return mettre_de_cote(ex)
+
+
+def servir_la_file(sender, exemplaires, **kwargs) -> None:
+    """Récepteur du signal `catalogue.signaux.exemplaires_en_rayon`."""
+    for exemplaire in exemplaires:
+        remettre_en_rayon(exemplaire)
 
 
 def annuler_reservation(reservation, *, par) -> Reservation:
