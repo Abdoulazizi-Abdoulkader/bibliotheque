@@ -207,6 +207,13 @@ CONSENTEMENT_VERSION = "2026-12"
 OAI_DOMAINE = config("OAI_DOMAINE", default="bibliotheque.uddm.edu.ne")
 OAI_EMAIL_ADMIN = config("OAI_EMAIL_ADMIN", default="bibliotheque@uddm.edu.ne")
 
+# Applications de l'UDDM autorisées sur l'API de service (`/api/v1/doublons/`) : « nom:empreinte_sha256,… »,
+# lignes produites par `manage.py cle_service --nom …`. Seules les empreintes sont gardées.
+SERVICES_CLES = config(
+    "SERVICES_CLES", default="",
+    cast=lambda v: dict(p.strip().split(":", 1) for p in v.split(",") if ":" in p),
+)
+
 DONNEES_HISTORIQUE_MOIS = config("DONNEES_HISTORIQUE_MOIS", default=12, cast=int)
 JOURNAL_CONSERVATION_MOIS = config("JOURNAL_CONSERVATION_MOIS", default=36, cast=int)
 

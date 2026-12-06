@@ -159,3 +159,26 @@ le lecteur quand un exemplaire est mis de côté (3 jours pour le retirer au gui
 ### `POST /api/v1/reservations/{pk}/annuler/`
 
 Corps vide → **200** : la réservation, `statut: "ANNULEE"`. Réservation d'un autre lecteur ou déjà close : 404.
+
+## Services (application à application)
+
+Routes réservées aux autres applications de l'UDDM, pas aux lecteurs : ni JWT ni session. En-tête
+`X-Cle-Service: <clé>` ; la clé se tire par `manage.py cle_service --nom <service>`, qui affiche la ligne
+`SERVICES_CLES` à ajouter au `.env` de la bibliothèque (seule l'empreinte SHA-256 y est gardée). Clé absente ou fausse :
+**401** `{"detail": "Clé de service invalide.", "code": "cle_invalide"}`.
+
+### `GET /api/v1/doublons/?q=<sujet>` — SysUDDM
+
+Mémoires et thèses dont le sujet ressemble à `q` (titre ou thème proposé, 500 caractères au plus, sinon 400
+`requete_trop_longue`), pour éviter de donner deux fois le même sujet. Ressemblance : mots significatifs communs
+(accents, casse et mots vides ignorés), `score` de 0 à 1, 10 résultats au plus, `score ≥ 0.3`, du plus proche au moins
+proche. **200**
+```json
+{"resultats": [
+  {"titre": "…", "annee": 2024, "type_document": "THESE", "entite": "Faculté des sciences agronomiques",
+   "statut": "CATALOGUE", "auteurs": ["Zeinabou Hama"], "score": 0.83, "url": "https://…/catalogue/notice/12/"},
+  {"titre": "…", "annee": 2026, "type_document": "MEMOIRE", "entite": "…",
+   "statut": "EN_COURS", "auteurs": [], "score": 0.5, "url": null}]}
+```
+- `CATALOGUE` : au catalogue (déposé et validé, ou mémoire papier catalogué) ; `entite` vide s'il n'a pas été déposé.
+- `EN_COURS` : dépôt soumis ou à corriger, pas encore validé ; **sans auteur ni lien**.

@@ -172,6 +172,20 @@ PyMySQL — version épinglée, voir le commentaire de `base.py`).
   `Pret.lecteur` reste PROTECT : un lecteur qui a des prêts ne se supprime pas. Un prêt peut donc n'avoir plus de lecteur : ne jamais supposer
   `pret.lecteur` non nul hors des prêts en cours. Durées affichées sur `/confidentialite/` (à faire relire au juridique).
 
+## Dépôt des mémoires et thèses (`apps/depots`, lot 6c)
+
+- **L'étudiant dépose, la BU valide.** `Depot` (PDF dans `PROTEGE_ROOT/depots/`, attestations et `CONSENTEMENT_VERSION`,
+  diffusion `PUBLIC`/`COMMUNAUTE` (défaut)/`SIGNALEMENT`, licence, embargo 0–60 mois motivé). Statuts `SOUMIS` →
+  `A_CORRIGER` ↔ `SOUMIS` → `VALIDE`/`REFUSE` ; `RETIRE` par l'étudiant. Écritures par `depots/services.py` seulement ;
+  le fichier d'un dépôt n'est lu que par son auteur et le personnel (`selectors.peut_voir_depot`, sinon même 404).
+- **`valider`** crée la notice et le document **par `creer_notice` / `ajouter_ressource`** (recherche et journal justes) ;
+  la BU peut restreindre la diffusion, jamais l'élargir (`ORDRE_DIFFUSION`, `diffusion_elargie`). Licence CC →
+  téléchargeable. L'embargo est `RessourceNumerique.embargo_jusqua`, appliqué par `peut_lire` (`sous_embargo`).
+- **OAI-PMH** `/oai/` (`depots/oai.py`, `dublin_core.py`) : dépôts validés en `oai_dc`, erreurs OAI en HTTP 200, jeton
+  signé 24 h, `deletedRecord no` (à revoir si un service supprime un jour des notices). Ne jamais changer `OAI_DOMAINE`.
+- **`/api/v1/doublons/`** pour SysUDDM : clé de service (`X-Cle-Service`, empreintes `SERVICES_CLES`, commande
+  `cle_service`), pas de JWT. Les dépôts en cours y figurent sans auteur.
+
 ## API et courtier mobile (`apps/api`, `apps/comptes/courtier.py`, lot 6)
 
 - **Contrat** : `docs/api-v1.md` (formes JSON, codes d'erreur, parcours du courtier). Le paquet Flutter s'écrit contre

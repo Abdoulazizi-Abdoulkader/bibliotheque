@@ -1,7 +1,7 @@
 from django.urls import path
 from rest_framework_simplejwt.views import TokenRefreshView
 
-from . import auth, views_catalogue, views_compte
+from . import auth, views_catalogue, views_compte, views_services
 
 app_name = "api"
 
@@ -17,4 +17,5 @@ urlpatterns = [
     path("prets/<int:pk>/renouveler/", views_compte.renouveler, name="renouveler"),
     path("notices/<int:pk>/reserver/", views_compte.reserver, name="reserver"),
     path("reservations/<int:pk>/annuler/", views_compte.annuler, name="annuler"),
+    path("doublons/", views_services.doublons, name="doublons"),
 ]
