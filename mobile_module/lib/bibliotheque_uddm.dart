@@ -5,3 +5,7 @@ export 'src/modeles.dart';
 export 'src/erreurs.dart';
 export 'src/api/client.dart';
 export 'src/api/client_dio.dart' show ClientBibliothequeDio;
+export 'src/hote.dart';
+export 'src/fournisseurs.dart' show sessionProvider, clientProvider;
+export 'src/auth/session.dart' show SessionNotifier;
+export 'src/ecrans/connexion_ecran.dart';
