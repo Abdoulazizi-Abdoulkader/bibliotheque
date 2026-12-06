@@ -42,6 +42,7 @@ final hote = HoteBibliotheque(
   fournisseur: 'escolarite',      // 'ent' dans SysUDDM
   ouvrirNavigateur: (uri) => launchUrl(uri, mode: LaunchMode.externalApplication),
   naviguer: (context, chemin) => context.push(chemin),
+  stockage: stockageDeLHote,      // le même FlutterSecureStorage, avec les mêmes options
 );
 
 MaterialApp.router(
@@ -56,6 +57,12 @@ MaterialApp.router(
   unique).
 - Le jeton de la bibliothèque est rangé à part (clés `bibliotheque_uddm.*` de flutter_secure_storage) : il n'écrase ni
   ne lit celui de l'app hôte.
+- **`stockage` est obligatoire dès que l'hôte règle des options** : l'app étudiante ouvre flutter_secure_storage avec
+  `AndroidOptions(encryptedSharedPreferences: true)`. Sur Android, ce mode migre vers lui toutes les clés écrites dans
+  le mode par défaut, que le paquet ne retrouverait plus : session perdue, et « La connexion a expiré » au retour du
+  courtier. Passer l'instance de l'hôte (SysUDDM, en mode par défaut, peut l'omettre).
+- **Déconnexion de l'app** : appeler `await deconnecterBibliotheque(hote)` dans la déconnexion de l'hôte. Sinon, sur un
+  téléphone partagé, le lecteur suivant hériterait du compte bibliothèque (prêts, réservations) du précédent.
 
 ### 3. Routes
 
@@ -102,6 +109,16 @@ Le courtier renvoie le navigateur vers `uddmescolarite://bibliotheque/connexion?
 
   Vérifier que `/connexion` n'est pas déjà une route de l'app ; sinon choisir un autre chemin dans `APPS_MOBILES`
   (backend) et dans le filtre ci-dessus.
+
+- **Cette règle passe avant toute autre redirection de l'hôte.** Les deux apps ont déjà une redirection globale
+  (authentification, écran de démarrage) : l'insérer **en tête** de celle-ci, et ne jamais renvoyer `/connexion?…` ni
+  `/bibliotheque/connexion?…` vers l'écran de démarrage ou l'accueil.
+- **Démarrage à froid** (l'app avait été tuée pendant la connexion, cas courant sur Android) : le lien arrive alors que
+  l'app charge encore sa propre session. Dans SysUDDM, `authState.isLoading` renvoie vers `/splash` puis `/home`, et le
+  code serait perdu. L'écran de démarrage doit conserver la destination demandée (par exemple
+  `/splash?suite=<lieu encodé>`) et y aller une fois chargé ; ou la règle bibliothèque, évaluée en premier, laisse
+  passer `/bibliotheque/connexion` sans attendre l'authentification de l'hôte (l'écran du paquet n'en dépend pas).
+- Le code du courtier vit 60 s : la redirection ne doit pas attendre une action du lecteur.
 
 L'écran de connexion échange le code (vérificateur PKCE relu dans le stockage : l'app peut avoir été tuée pendant la
 connexion), puis revient à l'écran d'où l'on venait, ou ouvre « Mon compte ».

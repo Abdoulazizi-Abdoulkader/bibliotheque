@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'api/client.dart';
@@ -14,6 +15,7 @@ class HoteBibliotheque {
     required this.naviguer,
     this.prefixe = '/bibliotheque',
     this.client,
+    this.stockage,
   });
 
   /// Base de l'API, `…/api/v1/`.
@@ -38,6 +40,10 @@ class HoteBibliotheque {
 
   /// Remplace le client dio (mode factice, tests).
   final ClientBibliotheque? client;
+
+  /// Le `FlutterSecureStorage` de l'hôte, **avec ses options** (`AndroidOptions`…) : deux modes mêlés sur Android
+  /// migrent les clés de l'un vers l'autre, et le paquet perdrait sa session. `null` : options par défaut.
+  final FlutterSecureStorage? stockage;
 }
 
 final hoteProvider = Provider<HoteBibliotheque>(

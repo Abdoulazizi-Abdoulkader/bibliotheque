@@ -5,6 +5,7 @@ d'une réponse réelle. Une forme JSON qui change d'un côté sans l'autre fait 
 """
 
 import json
+import re
 from datetime import timedelta
 
 from django.conf import settings
@@ -56,6 +57,56 @@ def _listes_vides(obj, prefixe=""):
             yield from _listes_vides(element, f"{prefixe}[]")
 
 
+# Champs date de l'API : `AAAA-MM-JJ` (le paquet lit `split('-')`, une date-heure le casserait).
+CHAMPS_DATE = {"echeance", "expire_le", "date_pret", "date_retour", "suspendu_jusqua"}
+FORME_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def feuilles(obj, prefixe="") -> dict[str, set[str]]:
+    """Chemin → types JSON des valeurs feuilles (`null`, `bool`, `int`, `float`, `str`, `date`)."""
+    resultat: dict[str, set[str]] = {}
+
+    def ajouter(chemin, valeur):
+        if isinstance(valeur, (dict, list)):
+            for c, t in feuilles(valeur, chemin).items():
+                resultat.setdefault(c, set()).update(t)
+            return
+        if valeur is None:
+            t = "null"
+        elif isinstance(valeur, bool):
+            t = "bool"
+        elif isinstance(valeur, int):
+            t = "int"
+        elif isinstance(valeur, float):
+            t = "float"
+        elif chemin.rsplit(".", 1)[-1] in CHAMPS_DATE:
+            t = "date" if FORME_DATE.match(valeur) else "date-mal-formee"
+        else:
+            t = "str"
+        resultat.setdefault(chemin, set()).add(t)
+
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            ajouter(f"{prefixe}.{k}" if prefixe else k, v)
+    elif isinstance(obj, list):
+        for v in obj:
+            ajouter(f"{prefixe}[]", v)
+    return resultat
+
+
+def ecarts_de_type(reelle, fixture) -> list[str]:
+    """Feuilles communes dont les types diffèrent (un `null` d'un côté est accepté) ; dates mal formées."""
+    r, f = feuilles(reelle), feuilles(fixture)
+    ecarts = []
+    for chemin in sorted(set(r) & set(f)):
+        a, b = r[chemin] - {"null"}, f[chemin] - {"null"}
+        if "date-mal-formee" in a | b:
+            ecarts.append(f"{chemin} : date attendue AAAA-MM-JJ")
+        elif a and b and a != b:
+            ecarts.append(f"{chemin} : {sorted(a)} ≠ {sorted(b)}")
+    return ecarts
+
+
 class ContratMobileTests(Base):
     def setUp(self):
         super().setUp()
@@ -99,6 +150,7 @@ class ContratMobileTests(Base):
         r["erreur_400.json"] = self.appeler("post", "reserver", autre.pk, lecteur=self.e)
         code = courtier.emettre_code(self.e, app="etudiant", fournisseur="escolarite", defi=DEFI)
         r["echange.json"] = self.appeler("post", "echange", corps={"code": code, "code_verifier": VERIFICATEUR})
+        r["rafraichir.json"] = self.appeler("post", "rafraichir", corps={"refresh": r["echange.json"]["refresh"]})
         return r
 
     def test_fixtures_conformes_aux_reponses(self):
@@ -111,3 +163,18 @@ class ContratMobileTests(Base):
                 attendu = sans_listes_vides(cles(reelle), fixture)
                 obtenu = sans_listes_vides(cles(fixture), reelle)
                 self.assertEqual(obtenu, attendu, nom)
+                self.assertEqual(ecarts_de_type(reelle, fixture), [], nom)
+
+    def test_comparateur_voit_type_et_format(self):
+        reelle = {"rang": 1, "expire_le": "2026-12-09", "lisible": True, "site": None, "l": [{"x": 1}]}
+        self.assertEqual(ecarts_de_type(reelle, dict(reelle)), [])
+        self.assertEqual(ecarts_de_type(reelle, {**reelle, "site": "BU centrale"}), [], "nul accepté d'un côté")
+        for nom, fixture in {
+            "rang": {**reelle, "rang": "1"},
+            "lisible": {**reelle, "lisible": 1},
+            "expire_le": {**reelle, "expire_le": "2026-12-09T10:00:00Z"},
+            "l[].x": {**reelle, "l": [{"x": "1"}]},
+        }.items():
+            with self.subTest(nom):
+                self.assertTrue(any(nom in e for e in ecarts_de_type(reelle, fixture)), ecarts_de_type(reelle, fixture))
+

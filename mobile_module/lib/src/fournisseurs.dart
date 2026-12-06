@@ -7,7 +7,12 @@ import 'auth/session.dart';
 import 'hote.dart';
 import 'modeles.dart';
 
-final coffreProvider = Provider<CoffreJetons>((_) => CoffreJetons());
+final Provider<CoffreJetons> coffreProvider =
+    Provider<CoffreJetons>((ref) => CoffreJetons(ref.watch(hoteProvider).stockage), dependencies: [hoteProvider]);
+
+/// À appeler à la déconnexion de l'app hôte (téléphone partagé) : jeton mis en liste noire si possible, clés effacées.
+Future<void> deconnecterBibliotheque(HoteBibliotheque hote) =>
+    (hote.client ?? ClientBibliothequeDio(api: hote.api, coffre: CoffreJetons(hote.stockage))).deconnecter();
 
 final Provider<ClientBibliotheque> clientProvider = Provider<ClientBibliotheque>(
   (ref) {
@@ -95,8 +100,12 @@ final AutoDisposeAsyncNotifierProvider<RechercheNotifier, Resultats> recherchePr
     AsyncNotifierProvider.autoDispose<RechercheNotifier, Resultats>(RechercheNotifier.new,
         dependencies: [clientProvider]);
 
-final AutoDisposeFutureProviderFamily<Notice, int> noticeProvider = FutureProvider.autoDispose
-    .family<Notice, int>((ref, id) => ref.watch(clientProvider).notice(id), dependencies: [clientProvider]);
+/// Notice vue par le lecteur courant : rechargée à la connexion et à la déconnexion (état de réservation).
+final AutoDisposeFutureProviderFamily<Notice, int> noticeProvider =
+    FutureProvider.autoDispose.family<Notice, int>((ref, id) async {
+  await ref.watch(sessionProvider.future).catchError((_) => null);
+  return ref.watch(clientProvider).notice(id);
+}, dependencies: [clientProvider, sessionProvider]);
 
 /// Compte du lecteur connecté ; recalculé à chaque changement de session.
 final AutoDisposeFutureProvider<Compte> compteProvider = FutureProvider.autoDispose<Compte>((ref) async {

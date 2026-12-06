@@ -6,9 +6,11 @@ import '../modeles.dart';
 
 /// Jetons de la bibliothèque, rangés à part de ceux de l'app hôte (clés `bibliotheque_uddm.*`).
 class CoffreJetons {
-  CoffreJetons([FlutterSecureStorage? stockage]) : _s = stockage ?? const FlutterSecureStorage();
+  CoffreJetons([FlutterSecureStorage? stockage]) : stockage = stockage ?? const FlutterSecureStorage();
 
-  final FlutterSecureStorage _s;
+  final FlutterSecureStorage stockage;
+
+  FlutterSecureStorage get _s => stockage;
 
   static const _prefixe = 'bibliotheque_uddm.';
   static const _acces = '${_prefixe}access';

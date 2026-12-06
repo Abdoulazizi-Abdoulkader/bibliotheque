@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -36,12 +37,24 @@ class _ConnexionPanneauState extends ConsumerState<ConnexionPanneau> {
   @override
   void initState() {
     super.initState();
-    if (widget.parametres.isNotEmpty) {
-      WidgetsBinding.instance.addPostFrameCallback((_) async {
-        await ref.read(sessionProvider.future).catchError((_) => null);
-        await ref.read(sessionProvider.notifier).terminer(widget.parametres);
-      });
-    }
+    _traiterRetour();
+  }
+
+  /// go_router garde la même page (clé = motif du chemin) pour un second retour du courtier : le traiter aussi.
+  @override
+  void didUpdateWidget(ConnexionPanneau avant) {
+    super.didUpdateWidget(avant);
+    if (!mapEquals(avant.parametres, widget.parametres)) _traiterRetour();
+  }
+
+  void _traiterRetour() {
+    final parametres = widget.parametres;
+    if (parametres.isEmpty) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      await ref.read(sessionProvider.future).catchError((_) => null);
+      await ref.read(sessionProvider.notifier).terminer(parametres);
+    });
   }
 
   @override

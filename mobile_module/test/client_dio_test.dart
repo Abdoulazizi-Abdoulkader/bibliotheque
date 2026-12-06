@@ -77,7 +77,7 @@ void main() {
     adaptateur.repondre = (o) async {
       if (o.uri.path.endsWith('auth/rafraichir/')) {
         expect(o.data, {'refresh': 'r1'});
-        return Reponse(200, {'access': 'nouveau'});
+        return Reponse(200, fixture('rafraichir.json')..['access'] = 'nouveau');
       }
       if (o.headers['Authorization'] == 'Bearer ancien') {
         await relache.future;

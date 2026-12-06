@@ -252,7 +252,7 @@ PyMySQL — version épinglée, voir le commentaire de `base.py`).
 - Pas de go_router, d'url_launcher ni de génération de code dans le paquet : l'hôte fournit `HoteBibliotheque`
   (navigateur, navigation) et place un `BibliothequeScope` au-dessus de son `Navigator`. Tout fournisseur Riverpod qui lit
   `hoteProvider` (même indirectement) déclare ses `dependencies`, sinon il lit le scope racine et lève `StateError`.
-- Jetons sous les clés `bibliotheque_uddm.*` (jamais celles de l'hôte) ; rafraîchissement unique sur 401 (`QueuedInterceptor`) ;
+- Jetons sous les clés `bibliotheque_uddm.*`, dans le `FlutterSecureStorage` **de l'hôte et avec ses options** (`HoteBibliotheque.stockage` : deux modes Android mêlés migrent les clés) ; `deconnecterBibliotheque(hote)` à la déconnexion de l'hôte ; rafraîchissement unique sur 401 (`QueuedInterceptor`) ;
   vérificateur PKCE stocké avec son heure (10 min) car Android peut tuer l'app pendant la connexion.
 - Adresse signée d'un fichier : redemandée à chaque ouverture, jamais journalisée ; PDF gardé en mémoire (pdfx, Android/iOS
   seulement : l'afficheur se surcharge par `afficheurPdfProvider`).

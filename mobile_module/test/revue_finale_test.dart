@@ -1,0 +1,77 @@
+import 'package:bibliotheque_uddm/bibliotheque_uddm.dart';
+import 'package:bibliotheque_uddm/src/auth/coffre.dart';
+import 'package:bibliotheque_uddm/src/fournisseurs.dart' show coffreProvider;
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'support/client_double.dart';
+import 'support/fixtures.dart';
+import 'support/hote_double.dart';
+
+/// Correctifs de la revue finale du lot 7.
+void main() {
+  late ClientTest client;
+  late HoteTest h;
+
+  setUp(() {
+    FlutterSecureStorage.setMockInitialValues({});
+    client = ClientTest(coffre: CoffreJetons());
+    h = HoteTest(client);
+  });
+
+  testWidgets('une connexion recharge la notice affichée', (tester) async {
+    client.surNotice =
+        (_) => Notice.fromJson(fixture(client.compte('echanger') == 0 ? 'notice_anonyme.json' : 'notice.json'));
+    await tester.pumpWidget(h.app_(const NoticeEcran(id: 15)));
+    await tester.pumpAndSettle();
+    expect(client.compte('notice'), 1);
+    final conteneur = ProviderScope.containerOf(tester.element(find.byType(NoticeEcran)));
+    await CoffreJetons().poserVerificateur('v' * 64, DateTime.now());
+    await conteneur.read(sessionProvider.notifier).terminer({'code': 'abc'});
+    await tester.pumpAndSettle();
+    expect(client.compte('notice'), 2);
+    await tester.scrollUntilVisible(find.text('Réservé — rang 1'), 200);
+    expect(find.text('Connectez-vous pour réserver'), findsNothing);
+  });
+
+  testWidgets('un second retour du courtier sur la même page est traité', (tester) async {
+    final requete = ValueNotifier<Map<String, String>>({'erreur': 'annule', 'message': 'Connexion annulée.'});
+    await tester.pumpWidget(h.app_(ValueListenableBuilder<Map<String, String>>(
+      valueListenable: requete,
+      builder: (_, p, __) => ConnexionEcran(key: const ValueKey('/bibliotheque/connexion'), parametres: p),
+    )));
+    await tester.pumpAndSettle();
+    expect(find.text('Connexion annulée.'), findsOneWidget);
+    await CoffreJetons().poserVerificateur('v' * 64, DateTime.now());
+    requete.value = {'code': 'abc'};
+    await tester.pumpAndSettle();
+    expect(client.compte('echanger'), 1);
+    expect(h.chemins, ['/bibliotheque/compte']);
+  });
+
+  test("le coffre utilise le stockage fourni par l'hôte", () {
+    const stockage = FlutterSecureStorage(aOptions: AndroidOptions(encryptedSharedPreferences: true));
+    final hote = h.hote;
+    final c = ProviderContainer(overrides: [
+      hoteProvider.overrideWithValue(HoteBibliotheque(
+        api: hote.api,
+        site: hote.site,
+        app: hote.app,
+        fournisseur: hote.fournisseur,
+        ouvrirNavigateur: hote.ouvrirNavigateur,
+        naviguer: hote.naviguer,
+        stockage: stockage,
+      )),
+    ]);
+    expect(identical(c.read(coffreProvider).stockage, stockage), isTrue);
+  });
+
+  test("l'hôte ferme la session bibliothèque à sa propre déconnexion", () async {
+    await CoffreJetons().enregistrer(acces: 'a', rafraichissement: 'r');
+    await deconnecterBibliotheque(h.hote);
+    expect(client.compte('deconnecter'), 1);
+    expect(await CoffreJetons().rafraichissement(), isNull);
+  });
+}
