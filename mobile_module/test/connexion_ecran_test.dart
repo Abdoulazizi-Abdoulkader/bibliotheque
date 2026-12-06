@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'support/client_test.dart';
-import 'support/hote_test.dart';
+import 'support/client_double.dart';
+import 'support/hote_double.dart';
 
 void main() {
   late HoteTest h;

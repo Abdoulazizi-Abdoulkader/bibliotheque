@@ -4,7 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'client_test.dart';
+import 'client_double.dart';
 
 /// Hôte de test : capture les adresses ouvertes et les chemins demandés.
 class HoteTest {
