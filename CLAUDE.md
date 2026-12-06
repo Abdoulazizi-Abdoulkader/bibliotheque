@@ -143,6 +143,10 @@ PyMySQL — version épinglée, voir le commentaire de `base.py`).
   type ne change que durée et renouvellements. Défauts (migration 0002) : étudiant 3/14 j/1, personnel 5/30 j/2.
   Écran `/circulation/regles/` réservé à `admin_bu`.
 - **Retard de N jours → suspension de N jours** à la suite de celle en cours ; pas d'amende.
+- **Jours ouverts** (`calendrier.py`) : fermé les jours de `CIRCULATION_JOURS_FERMES` (dimanche) et les périodes `Fermeture`
+  (écran `/circulation/fermetures/`, `admin_bu`). Échéance = `prochain_jour_ouvert`, retard = `jours_ouverts_entre`
+  (`Pret.jours_de_retard` y délègue), retrait = 3 jours ouverts. Ajouter une fermeture ne déplace aucune échéance.
+  `settings/test.py` met `CIRCULATION_JOURS_FERMES = []` (suite indépendante du jour) : un test du calendrier fixe le sien.
 - **Réservation** seulement si rien n'est en rayon (DISPONIBLE sur un site ouvert) ; file FIFO ; au retour, l'exemplaire
   est mis de côté 3 jours pour le premier (`RESERVE`), puis passe au suivant (`expirer_reservations`). Prêter un exemplaire
   au lecteur qui avait réservé la notice honore sa réservation.

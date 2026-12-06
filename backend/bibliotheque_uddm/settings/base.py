@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from decouple import config
+from decouple import Csv, config
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
@@ -192,6 +192,8 @@ SESSION_COOKIE_AGE = 4 * 3600
 # Un étudiant n'emprunte, ne renouvelle et ne réserve que si sa dernière
 # connexion (qui relit son inscription) date de moins de N jours.
 CIRCULATION_FRAICHEUR_JOURS = config("CIRCULATION_FRAICHEUR_JOURS", default=120, cast=int)
+# Jours de la semaine où la BU est fermée (0 = lundi … 6 = dimanche), en plus des périodes `Fermeture`.
+CIRCULATION_JOURS_FERMES = config("CIRCULATION_JOURS_FERMES", default="6", cast=Csv(int))
 
 # Données personnelles (`circulation.conservation`, cron `anonymiser`) : prêts anonymisés, réservations closes,
 # suspensions terminées, journal de circulation et adresses IP effacés après DONNEES_HISTORIQUE_MOIS ;

@@ -136,6 +136,8 @@ l'adresse : redemander `acces/` à chaque ouverture.
  "historique": [{"notice_id": 9, "titre": "…", "date_pret": "2026-10-01", "date_retour": "2026-10-12", "perdu": false}]}
 ```
 - `motif_refus` : pourquoi le lecteur ne peut pas emprunter en ce moment (à afficher en tête), sinon `null`.
+- `echeance` tombe toujours un jour d'ouverture ; `jours_de_retard` ne compte que les jours d'ouverture (dimanches,
+  fériés et vacances exclus).
 - `renouvelable` est indicatif : le renouvellement peut encore être refusé (réservation d'un autre lecteur, suspension) ;
   afficher alors le `detail` de la 400.
 - `historique` : les 50 derniers prêts rendus.

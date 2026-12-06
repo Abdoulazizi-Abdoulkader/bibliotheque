@@ -15,8 +15,8 @@ from apps.comptes.habilitations import a_habilitation
 
 from apps.catalogue.models import HORS_FONDS
 
-from . import notifications, regles
-from .models import ACTIVES, CATEGORIES_EMPRUNTEUSES, Pret, RegleCirculation, Reservation, StatutReservation, Suspension
+from . import calendrier, notifications, regles
+from .models import ACTIVES, CATEGORIES_EMPRUNTEUSES, Fermeture, Pret, RegleCirculation, Reservation, StatutReservation, Suspension
 
 MAX_RESERVATIONS = 3
 DELAI_RETRAIT_JOURS = 3
@@ -56,6 +56,29 @@ def supprimer_regle(regle: RegleCirculation, *, par) -> None:
         raise ServiceError("Une règle générale ne se supprime pas : modifiez-la.", code="regle_generale")
     journaliser("regle_circulation_supprimee", acteur=par, objet=regle, details=str(regle))
     regle.delete()
+
+
+# ─── Jours de fermeture ─────────────────────────────────────────────────────
+# Les échéances déjà fixées ne bougent pas ; le retard, lui, ne compte plus les jours fermés.
+
+def enregistrer_fermeture(debut, fin, motif: str, *, par) -> Fermeture:
+    exiger_admin_bu(par)
+    motif = (motif or "").strip()
+    if fin < debut:
+        raise ServiceError("La fin précède le début.", code="dates_invalides")
+    if not motif:
+        raise ServiceError("Indiquez le motif de la fermeture.", code="motif_requis")
+    if len(motif) > Fermeture._meta.get_field("motif").max_length:
+        raise ServiceError("Motif trop long (150 caractères au plus).", code="champ_trop_long")
+    fermeture = Fermeture.objects.create(debut=debut, fin=fin, motif=motif)
+    journaliser("fermeture", acteur=par, objet=fermeture, details=str(fermeture))
+    return fermeture
+
+
+def supprimer_fermeture(fermeture: Fermeture, *, par) -> None:
+    exiger_admin_bu(par)
+    journaliser("fermeture_supprimee", acteur=par, objet=fermeture, details=str(fermeture))
+    fermeture.delete()
 
 
 # ─── Verrous ────────────────────────────────────────────────────────────────
@@ -116,7 +139,7 @@ def preter(exemplaire, lecteur, *, par) -> Pret:
         try:
             with transaction.atomic():
                 pret = Pret.objects.create(
-                    exemplaire=ex, lecteur=lecteur, echeance=timezone.localdate() + timedelta(days=regle.duree_jours), prete_par=par,
+                    exemplaire=ex, lecteur=lecteur, echeance=calendrier.prochain_jour_ouvert(timezone.localdate() + timedelta(days=regle.duree_jours)), prete_par=par,
                     **copie_du_lecteur(lecteur),
                 )
         except IntegrityError:
@@ -189,7 +212,7 @@ def renouveler(pret, *, par) -> Pret:
         if Reservation.objects.filter(notice=ex.notice_id, statut=StatutReservation.EN_ATTENTE).exists():
             raise ServiceError("Un autre lecteur attend ce document : il ne peut pas être renouvelé.", code="reservation_en_attente")
         _refus(lecteur, "renouveler")
-        pret.echeance = aujourdhui + timedelta(days=regle.duree_jours)
+        pret.echeance = calendrier.prochain_jour_ouvert(aujourdhui + timedelta(days=regle.duree_jours))
         pret.renouvellements += 1
         pret.save(update_fields=["echeance", "renouvellements"])
     journaliser("renouvellement", acteur=par, objet=pret, details=f"{ex.code_barres}, échéance {pret.echeance:%d/%m/%Y}")
@@ -294,7 +317,7 @@ def mettre_de_cote(ex) -> Reservation | None:
     reservation.statut = StatutReservation.MISE_DE_COTE
     reservation.exemplaire = ex
     reservation.mise_de_cote_le = timezone.now()
-    reservation.expire_le = timezone.localdate() + timedelta(days=DELAI_RETRAIT_JOURS)
+    reservation.expire_le = calendrier.ajouter_jours_ouverts(timezone.localdate(), DELAI_RETRAIT_JOURS)
     reservation.save(update_fields=["statut", "exemplaire", "mise_de_cote_le", "expire_le"])
     ex.statut = StatutExemplaire.RESERVE
     ex.save(update_fields=["statut"])
@@ -382,7 +405,10 @@ def relancer(jour=None) -> dict:
         | models.Q(derniere_relance__lte=jour - timedelta(days=INTERVALLE_RELANCE_JOURS))
     )
     for pret in retards:
-        if notifications.envoyer(pret.lecteur, "retard", {"pret": pret, "jours": pret.jours_de_retard(jour)}):
+        jours = pret.jours_de_retard(jour)
+        if not jours:  # échéance suivie de jours de fermeture : pas encore de retard
+            continue
+        if notifications.envoyer(pret.lecteur, "retard", {"pret": pret, "jours": jours}):
             Pret.objects.filter(pk=pret.pk).update(derniere_relance=jour)
             bilan["retards"] += 1
     return bilan

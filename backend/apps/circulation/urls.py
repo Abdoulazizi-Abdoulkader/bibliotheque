@@ -9,4 +9,5 @@ urlpatterns = [
     path("compte/", views_compte.compte, name="compte"),
     path("reserver/<int:pk>/", views_compte.reserver, name="reserver"),
     path("regles/", views_regles.regles, name="regles"),
+    path("fermetures/", views_regles.fermetures, name="fermetures"),
 ]

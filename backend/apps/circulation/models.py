@@ -81,9 +81,10 @@ class Pret(models.Model):
         return self.date_retour is None
 
     def jours_de_retard(self, jour=None) -> int:
-        """Jours calendaires écoulés après l'échéance (0 si à l'heure)."""
-        jour = jour or timezone.localdate()
-        return max(0, (jour - self.echeance).days)
+        """Jours d'ouverture écoulés après l'échéance (0 si à l'heure) : une BU fermée ne crée pas de retard."""
+        from .calendrier import jours_ouverts_entre
+
+        return jours_ouverts_entre(self.echeance, jour or timezone.localdate())
 
 
 class StatutReservation(models.TextChoices):
@@ -142,3 +143,17 @@ class Suspension(models.Model):
 
     def __str__(self):
         return f"{self.lecteur} du {self.debut:%d/%m/%Y} au {self.fin:%d/%m/%Y}"
+
+
+class Fermeture(models.Model):
+    """Période où la bibliothèque est fermée (férié, vacances), bornes comprises."""
+
+    debut = models.DateField("début")
+    fin = models.DateField()
+    motif = models.CharField(max_length=150)
+
+    class Meta:
+        ordering = ["-debut", "-pk"]
+
+    def __str__(self):
+        return f"{self.motif} ({self.debut:%d/%m/%Y} – {self.fin:%d/%m/%Y})"

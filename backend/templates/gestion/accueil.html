@@ -5,7 +5,7 @@
 <p class="actions">
   <a class="bouton" href="{% url 'gestion:notice_nouvelle' %}">Nouvelle notice</a>
   <a href="{% url 'gestion:import' %}">Importer depuis Excel</a> · <a href="{% url 'statistiques:tableau' %}">Statistiques</a>
-  {% if droits.admin_bu %}<a href="{% url 'gestion:sites' %}">Sites</a> · <a href="{% url 'comptes:habilitations' %}">Droits du personnel</a>{% endif %}
+  {% if droits.admin_bu %}<a href="{% url 'gestion:sites' %}">Sites</a> · <a href="{% url 'circulation:fermetures' %}">Jours de fermeture</a> · <a href="{% url 'comptes:habilitations' %}">Droits du personnel</a>{% endif %}
 </p>
 <h2>Dernières notices saisies</h2>
 <ul>

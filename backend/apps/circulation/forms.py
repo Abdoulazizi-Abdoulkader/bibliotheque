@@ -12,3 +12,9 @@ class RegleForm(forms.Form):
     max_prets = forms.IntegerField(label="Prêts simultanés")
     duree_jours = forms.IntegerField(label="Durée (jours)")
     renouvellements = forms.IntegerField(label="Renouvellements")
+
+
+class FermetureForm(forms.Form):
+    debut = forms.DateField(label="Du", widget=forms.DateInput(attrs={"type": "date"}))
+    fin = forms.DateField(label="Au (inclus)", widget=forms.DateInput(attrs={"type": "date"}))
+    motif = forms.CharField(label="Motif", max_length=150)
