@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Données personnelles — Bibliothèque numérique{% endblock %}
+{% block contenu %}
+{% comment %}Texte à faire relire par le service juridique de l'UDDM (loi nigérienne sur la protection des données personnelles).{% endcomment %}
+<h1>Vos données personnelles</h1>
+<p>La bibliothèque de l'Université Dan Dicko Dankoulodo de Maradi ne conserve que ce qu'il faut pour prêter les
+ouvrages, réserver et donner accès aux documents numériques.</p>
+
+<h2>Ce que nous recevons</h2>
+<p>À chaque connexion, l'eScolarité (étudiants) ou l'ENT (personnel) nous transmet votre matricule, votre nom, votre
+adresse électronique, votre entité et, pour les étudiants, votre section, votre cycle et votre inscription à l'année
+en cours. Votre mot de passe ne nous est jamais transmis.</p>
+
+<h2>Combien de temps</h2>
+<ul>
+  <li><strong>Prêts</strong> : liés à votre nom pendant le prêt, puis {{ historique_mois }} mois après le retour. Ils
+    sont ensuite anonymisés : seuls restent, pour les statistiques, l'ouvrage, les dates, votre catégorie et votre entité.</li>
+  <li><strong>Réservations et suspensions</strong> : supprimées {{ historique_mois }} mois après leur fin.</li>
+  <li><strong>Journal des opérations</strong> : les lignes qui vous concernent (prêts, retours, connexions) sont
+    supprimées après {{ historique_mois }} mois, l'adresse IP de toute ligne aussi ; le reste (gestion du catalogue)
+    est supprimé après {{ journal_mois }} mois.</li>
+  <li><strong>Consultations de documents numériques</strong> : un simple compteur par document et par jour, sans
+    votre nom ni votre adresse.</li>
+  <li><strong>Session</strong> : fermée à la fermeture du navigateur ou au bout de {{ session_heures }} heures.</li>
+</ul>
+
+<h2>Pourquoi</h2>
+<p>Pour gérer les prêts et les réservations, vous prévenir par e-mail d'une échéance ou d'un ouvrage mis de côté,
+appliquer les règles de prêt, et produire des statistiques sans nom.</p>
+
+<h2>Vos droits</h2>
+<p>Vous pouvez consulter vos prêts et réservations dans « Mon compte ». Pour toute demande d'accès, de
+rectification ou de suppression, adressez-vous au guichet de la bibliothèque universitaire.</p>
+{% endblock %}

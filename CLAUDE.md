@@ -152,6 +152,19 @@ PyMySQL — version épinglée, voir le commentaire de `base.py`).
   eScolarité/ENT, sinon nom) et `identifier_exemplaire` reconnaissent un code scanné dans le mauvais champ. Un lecteur
   qui ne s'est jamais connecté n'existe pas : aucune création de compte au guichet. « Mon compte » : `/circulation/compte/`.
 
+## Statistiques et données personnelles (lot 6b)
+
+- **`/gestion/statistiques/`** (`apps/statistiques`, personnel de la BU) : `calculs.calculer(debut, fin)`, export
+  `?format=xlsx` (cellules forcées en texte : un titre « =… » ne devient pas une formule). Les prêts se comptent par les
+  champs **copiés sur `Pret` au moment du prêt** (`categorie_lecteur`, `entite_code`, `entite_libelle`, `cycle`, posés par
+  `services.preter`) : ils survivent à un changement de faculté et à l'anonymisation. Pas de `TruncMonth` (CONVERT_TZ
+  sans tables de fuseaux sous MySQL) : mois regroupés en Python.
+- **`circulation.conservation.anonymiser(jour)`** (cron quotidien `anonymiser`) : 12 mois après le retour, `Pret.lecteur`
+  passe à NULL (sauf suspension en cours liée) ; réservations closes, suspensions finies, journal nominatif
+  (`ACTIONS_NOMINATIVES`) et IP effacés à 12 mois, reste du journal à 36. **Toute nouvelle action journalisée qui nomme
+  un lecteur va dans `ACTIONS_NOMINATIVES`.** Un prêt peut donc n'avoir plus de lecteur : ne jamais supposer
+  `pret.lecteur` non nul hors des prêts en cours. Durées affichées sur `/confidentialite/` (à faire relire au juridique).
+
 ## API et courtier mobile (`apps/api`, `apps/comptes/courtier.py`, lot 6)
 
 - **Contrat** : `docs/api-v1.md` (formes JSON, codes d'erreur, parcours du courtier). Le paquet Flutter s'écrit contre

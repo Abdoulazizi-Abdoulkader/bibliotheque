@@ -4,10 +4,10 @@ Les prêts sont comptés par les champs copiés au moment du prêt (catégorie, 
 lecteur qui change de faculté ou un prêt anonymisé ne modifie pas une statistique passée.
 """
 
+from collections import Counter
 from datetime import date, datetime, time, timedelta
 
 from django.db.models import Count, Sum
-from django.db.models.functions import TruncMonth
 from django.utils import timezone
 
 from apps.catalogue.models import HORS_FONDS, ConsultationJournaliere, Exemplaire, Notice, RessourceNumerique, StatutExemplaire
@@ -38,8 +38,9 @@ def _mois(debut: date, fin: date) -> list[str]:
 
 
 def _par_mois(qs, champ: str) -> dict[str, int]:
-    lignes = qs.annotate(m=TruncMonth(champ)).values("m").annotate(n=Count("pk"))
-    return {f"{l['m']:%Y-%m}": l["n"] for l in lignes}
+    # Regroupé ici plutôt que par TruncMonth : sous MySQL, celui-ci passe par CONVERT_TZ, qui rend
+    # NULL si les tables de fuseaux du serveur ne sont pas chargées (cas courant en mutualisé).
+    return dict(Counter(f"{timezone.localtime(v):%Y-%m}" for v in qs.values_list(champ, flat=True)))
 
 
 def calculer(debut: date, fin: date) -> dict:

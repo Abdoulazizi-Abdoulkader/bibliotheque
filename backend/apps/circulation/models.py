@@ -41,7 +41,8 @@ class RegleCirculation(models.Model):
 
 class Pret(models.Model):
     exemplaire = models.ForeignKey(Exemplaire, on_delete=models.PROTECT, related_name="prets")
-    lecteur = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="prets")
+    # NULL une fois le prêt anonymisé (`conservation.anonymiser`, 12 mois après le retour).
+    lecteur = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="prets")
     date_pret = models.DateTimeField(default=timezone.now)
     echeance = models.DateField("échéance")
     date_retour = models.DateTimeField(null=True, blank=True)
@@ -73,7 +74,7 @@ class Pret(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.exemplaire} → {self.lecteur}"
+        return f"{self.exemplaire} → {self.lecteur or 'lecteur anonymisé'}"
 
     @property
     def en_cours(self) -> bool:

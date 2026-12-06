@@ -193,6 +193,12 @@ SESSION_COOKIE_AGE = 4 * 3600
 # connexion (qui relit son inscription) date de moins de N jours.
 CIRCULATION_FRAICHEUR_JOURS = config("CIRCULATION_FRAICHEUR_JOURS", default=120, cast=int)
 
+# Données personnelles (`circulation.conservation`, cron `anonymiser`) : prêts anonymisés, réservations closes,
+# suspensions terminées, journal de circulation et adresses IP effacés après DONNEES_HISTORIQUE_MOIS ;
+# le reste du journal (catalogue, droits, règles) après JOURNAL_CONSERVATION_MOIS.
+DONNEES_HISTORIQUE_MOIS = config("DONNEES_HISTORIQUE_MOIS", default=12, cast=int)
+JOURNAL_CONSERVATION_MOIS = config("JOURNAL_CONSERVATION_MOIS", default=36, cast=int)
+
 # ─── E-mails (relances, réservations) ───────────────────────────────────────
 # SMTP d'O2switch en production ; console en développement (dev.py).
 EMAIL_BACKEND = config("EMAIL_BACKEND", default="django.core.mail.backends.smtp.EmailBackend")
