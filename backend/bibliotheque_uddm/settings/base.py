@@ -202,6 +202,11 @@ CIRCULATION_JOURS_FERMES = config("CIRCULATION_JOURS_FERMES", default="6", cast=
 # Version du texte des attestations de dépôt (`depots.forms`) : à changer si le texte change.
 CONSENTEMENT_VERSION = "2026-12"
 
+# OAI-PMH (`/oai/`) : domaine des identifiants `oai:<domaine>:depot/<pk>` (ne plus le changer une fois moissonné)
+# et adresse de contact annoncée aux moissonneurs (à renseigner en production).
+OAI_DOMAINE = config("OAI_DOMAINE", default="bibliotheque.uddm.edu.ne")
+OAI_EMAIL_ADMIN = config("OAI_EMAIL_ADMIN", default="bibliotheque@uddm.edu.ne")
+
 DONNEES_HISTORIQUE_MOIS = config("DONNEES_HISTORIQUE_MOIS", default=12, cast=int)
 JOURNAL_CONSERVATION_MOIS = config("JOURNAL_CONSERVATION_MOIS", default=36, cast=int)
 

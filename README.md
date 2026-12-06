@@ -41,3 +41,10 @@ exposées sur la page publique `/confidentialite/`. La dernière ligne purge cha
 
 Les e-mails partent par le SMTP déclaré dans `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`,
 `EMAIL_USE_SSL`, `DEFAULT_FROM_EMAIL`. Un envoi raté est consigné et retenté le lendemain.
+
+## Moissonnage OAI-PMH
+
+Les mémoires et thèses validés sont exposés en OAI-PMH 2.0 (Dublin Core, `oai_dc`) sur `https://<site>/oai/`, par
+exemple `https://<site>/oai/?verb=Identify`. Renseigner `OAI_EMAIL_ADMIN` (contact des moissonneurs) et ne plus changer
+`OAI_DOMAINE` une fois le dépôt moissonné : il fait partie des identifiants. Cette adresse se déclare auprès des
+moissonneurs (BASE, CORE, archives nationales) : c'est une démarche administrative de la BU.
