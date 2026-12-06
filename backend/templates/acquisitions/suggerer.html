@@ -5,7 +5,6 @@
 <p>Un ouvrage vous manque pour un cours, un mémoire ou une recherche ? Proposez-le : la bibliothèque vous répondra par
 e-mail. Vous pouvez avoir cinq suggestions en attente au plus.</p>
 <form method="post" class="formulaire">{% csrf_token %}
-  {% if form.non_field_errors %}<div class="erreurs" role="alert">{{ form.non_field_errors }}</div>{% endif %}
   {% include "_obligatoires.html" with formulaire=form %}
   {{ form.as_div }}
   <button type="submit" class="bouton">Envoyer la suggestion</button>

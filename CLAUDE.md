@@ -213,7 +213,8 @@ PyMySQL — version épinglée, voir le commentaire de `base.py`).
 - **`apps/common/tests_accessibilite.py`** rend chaque page de `PAGES` (profil, nom d'URL, objet) et passe le HTML au
   `Verificateur` (lang, title, un seul h1 sans saut de niveau, un seul main, ids uniques, étiquettes, noms accessibles,
   `alt`, `th scope`, lien d'évitement vers `#contenu`, `fieldset`/`legend` des cases multiples). **Toute nouvelle page va
-  dans `PAGES`** (ou `HORS_PARCOURS`, motivé) : `test_pages_couvertes` le vérifie.
+  dans `PAGES`** (ou `HORS_PARCOURS`, motivé) : `test_pages_couvertes` le vérifie. Une page dont une partie n'apparaît qu'avec
+  des données (recherche, résultats) y entre aussi avec une chaîne de requête (4e élément), sinon cette branche échappe au contrôle.
 - **Formulaires** : hériter de `apps.common.forms.FormulaireUDDM` (astérisque des obligatoires), rendre en `as_div`
   (jamais `as_p`), inclure `_obligatoires.html` ; erreurs générales en `role="alert"` (gabarit `django/forms/errors/list/ul.html`).
 - **CSS** (`tests_styles.py`) : contraste ≥ 4,5:1 (texte) et 3:1 (boutons, focus), `:focus-visible` jamais retiré, tout

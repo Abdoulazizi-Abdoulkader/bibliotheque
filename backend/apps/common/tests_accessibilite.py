@@ -31,6 +31,8 @@ class Verificateur(HTMLParser):
         self.lang, self.title, self._dans_title, self._dans_label, self.mains = None, "", False, 0, 0
         self._fieldsets = []  # pile de [legend vue ?]
         self._formulaire = 0  # les cases de même nom ne forment un groupe que dans un même formulaire
+        self._roles = []  # rôle de chaque élément de `pile`, dans le même ordre
+        self._tableaux = []  # pile du nombre de th vus dans chaque tableau ouvert
         self.feed(html)
         self.close()
 
@@ -54,8 +56,13 @@ class Verificateur(HTMLParser):
             self._fieldsets[-1][0] = True
         elif tag == "img" and "alt" not in a:
             self._ecarts.append(f"img sans alt ({a.get('src')})")
-        elif tag == "th" and not a.get("scope"):
-            self._ecarts.append("th sans scope")
+        elif tag == "table":
+            self._tableaux.append(0)
+        elif tag == "th":
+            if self._tableaux:
+                self._tableaux[-1] += 1
+            if not a.get("scope"):
+                self._ecarts.append("th sans scope")
         elif tag == "a" and "href" in a:
             self.liens.append(a["href"])
         if "id" in a:
@@ -69,8 +76,11 @@ class Verificateur(HTMLParser):
             self._ecarts.append(f"<{tag}> dans un <p>")
         if tag in ("h1", "h2", "h3", "h4", "h5", "h6", "a", "button"):
             self.nommes.append([tag, a, ""])
+        if a.get("role") == "alert" and "alert" in self._roles:
+            self._ecarts.append(f"alerte imbriquée dans une autre (<{tag}>) : message annoncé deux fois")
         if tag not in VIDES:
             self.pile.append(tag)
+            self._roles.append(a.get("role", ""))
 
     def handle_endtag(self, tag):
         if tag == "title":
@@ -79,6 +89,8 @@ class Verificateur(HTMLParser):
             self._dans_label -= 1
         elif tag == "fieldset" and self._fieldsets:
             self._fieldsets.pop()
+        elif tag == "table" and self._tableaux and self._tableaux.pop() == 0:
+            self._ecarts.append("tableau sans en-tête (aucun th)")
         for i in range(len(self.nommes) - 1, -1, -1):
             if self.nommes[i][0] == tag:
                 t, a, texte = self.nommes.pop(i)
@@ -89,8 +101,10 @@ class Verificateur(HTMLParser):
                     self._ecarts.append(f"<{t}> sans nom ({a.get('href') or a.get('name') or ''})")
                 break
         if tag in self.pile:
-            while self.pile and self.pile.pop() != tag:
-                pass
+            while self.pile:
+                self._roles.pop()
+                if self.pile.pop() == tag:
+                    break
 
     def handle_data(self, data):
         if self._dans_title:
@@ -134,7 +148,7 @@ def _gabarits_html():
             yield from sorted(pathlib.Path(racine).rglob("*.html"))
 
 
-# (profil, nom d'URL, clé de l'objet dans `self.objets` ou None)
+# (profil, nom d'URL, clé de l'objet dans `self.objets` ou None[, chaîne de requête pour rendre une branche remplie])
 PAGES = [
     ("anonyme", "accueil", None), ("anonyme", "confidentialite", None), ("anonyme", "accessibilite", None), ("anonyme", "catalogue:recherche", None),
     ("anonyme", "catalogue:notice", "notice"), ("anonyme", "comptes:connexion", None), ("anonyme", "comptes:connexion_locale", None),
@@ -149,7 +163,7 @@ PAGES = [
     ("personnel", "acquisitions_gestion:suggestion", "suggestion"), ("personnel", "periodiques:liste", None),
     ("personnel", "periodiques:abonnement", "abonnement"), ("personnel", "periodiques:retards", None),
     ("admin", "gestion:sites", None), ("admin", "circulation:regles", None), ("admin", "circulation:fermetures", None),
-    ("admin", "comptes:habilitations", None),
+    ("admin", "comptes:habilitations", None), ("admin", "comptes:habilitations", None, "?q=a"),
 ]
 
 # Routes sans page HTML à vérifier, avec la raison.
@@ -242,6 +256,8 @@ class VerificateurTests(TestCase):
             "<p><div>bloc</div></p>": "dans un <p>",
             '<span id="contenu"></span>': "dupliqué",
             '<label><input type="checkbox" name="c"> A</label><label><input type="checkbox" name="c"> B</label>': "fieldset",
+            '<div role="alert"><ul role="alert"><li>x</li></ul></div>': "alerte imbriquée",
+            "<table><tr><td>x</td></tr></table>": "tableau sans en-tête",
         }
         for fragment, attendu in cas.items():
             with self.subTest(fragment):
@@ -254,9 +270,9 @@ class VerificateurTests(TestCase):
 
 class PagesTests(Donnees):
     def test_toutes_les_pages(self):
-        for profil, nom, cle in PAGES:
+        for profil, nom, cle, *requete in PAGES:
             self.connecter(profil)
-            url = reverse(nom, args=[self.objets[cle].pk] if cle else [])
+            url = reverse(nom, args=[self.objets[cle].pk] if cle else []) + "".join(requete)
             with self.subTest(profil=profil, url=url):
                 self.verifier(self.client.get(url), url)
 
@@ -297,7 +313,7 @@ class PagesTests(Donnees):
         self.assertIn("Les champs marqués d'un astérisque (*) sont obligatoires.", html)
 
     def test_pages_couvertes(self):
-        couvertes = {nom for _, nom, _ in PAGES}
+        couvertes = {page[1] for page in PAGES}
         manquantes = sorted(n for n in set(_noms_de_routes()) if n not in couvertes and n not in HORS_PARCOURS)
         self.assertEqual(manquantes, [], "Page HTML hors du parcours d'accessibilité : l'ajouter à PAGES (ou à HORS_PARCOURS, avec la raison).")
 

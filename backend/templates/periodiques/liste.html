@@ -15,7 +15,6 @@
 <h2>Nouvel abonnement</h2>
 <p>Créez d'abord la notice de la revue (type « Revue »), puis indiquez son numéro ici. Les numéros des douze prochains mois sont prévus d'office.</p>
 <form method="post" class="formulaire">{% csrf_token %}
-  {% if form.non_field_errors %}<div class="erreurs" role="alert">{{ form.non_field_errors }}</div>{% endif %}
   {% include "_obligatoires.html" with formulaire=form %}
   {{ form.as_div }}
   <button type="submit" class="bouton">Créer l'abonnement</button>

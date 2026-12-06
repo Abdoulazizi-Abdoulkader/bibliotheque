@@ -36,6 +36,7 @@
 </form>
 {% if q %}
 <div class="tableau-defilant"><table>
+  <thead><tr><th scope="col">Lecteur</th><th scope="col">Catégorie et compte</th><th scope="col">Droit à attribuer</th></tr></thead>
   <tbody>
   {% for l in resultats %}
     <tr>
@@ -45,13 +46,13 @@
         <form method="post">{% csrf_token %}
           <input type="hidden" name="action" value="octroyer">
           <input type="hidden" name="lecteur" value="{{ l.pk }}">
-          <select name="module">{% for code, libelle in modules %}<option value="{{ code }}">{{ libelle }}</option>{% endfor %}</select>
+          <select name="module" aria-label="Droit à attribuer à {{ l }}">{% for code, libelle in modules %}<option value="{{ code }}">{{ libelle }}</option>{% endfor %}</select>
           <button type="submit">Attribuer</button>
         </form>
       </td>
     </tr>
   {% empty %}
-    <tr><td>Aucun lecteur trouvé. Un lecteur apparaît ici après sa première connexion.</td></tr>
+    <tr><td colspan="3">Aucun lecteur trouvé. Un lecteur apparaît ici après sa première connexion.</td></tr>
   {% endfor %}
   </tbody>
 </table></div>
