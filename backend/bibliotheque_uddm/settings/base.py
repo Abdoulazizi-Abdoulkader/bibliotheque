@@ -152,6 +152,13 @@ OIDC_FOURNISSEURS = {
     },
 }
 
+# ─── Apps mobiles (courtier de connexion) ───────────────────────────────────
+# Schéma de retour de chaque app hôte, comparé à l'identique, et le seul fournisseur admis.
+APPS_MOBILES = {
+    "etudiant": {"retour": "uddmescolarite://bibliotheque/connexion", "fournisseur": "escolarite"},
+    "agent": {"retour": "sysuddm://bibliotheque/connexion", "fournisseur": "ent"},
+}
+
 # ─── Sessions ───────────────────────────────────────────────────────────────
 # Postes partagés de la BU : un lecteur qui ferme la fenêtre sans se déconnecter
 # ne doit pas laisser sa session au suivant (14 jours par défaut chez Django).

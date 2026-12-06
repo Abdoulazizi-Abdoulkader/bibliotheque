@@ -85,3 +85,23 @@ class Habilitation(models.Model):
 
     def __str__(self):
         return f"{self.lecteur} — {self.get_module_display()}"
+
+
+class CodeEchange(models.Model):
+    """Code à usage unique remis à une app mobile par le courtier, échangé contre des jetons.
+
+    Seule l'empreinte SHA-256 du code est gardée ; `defi` est le défi PKCE (S256) envoyé
+    par l'app au départ : sans le vérificateur correspondant, le code ne sert à rien.
+    """
+
+    empreinte = models.CharField(max_length=64, unique=True)
+    lecteur = models.ForeignKey(Lecteur, on_delete=models.CASCADE, related_name="codes_echange")
+    app = models.CharField(max_length=20)
+    fournisseur = models.CharField(max_length=20, choices=Fournisseur.choices)
+    defi = models.CharField(max_length=43)
+    cree_le = models.DateTimeField(auto_now_add=True)
+    expire_le = models.DateTimeField()
+    utilise_le = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "code d'échange mobile"

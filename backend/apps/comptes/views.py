@@ -13,7 +13,7 @@ from django.views.decorators.http import require_POST
 from apps.common.journal import journaliser
 from apps.common.services import ServiceError
 
-from . import oidc
+from . import courtier, oidc
 from .forms import HabilitationForm
 from .habilitations import habilitation_requise, octroyer, retirer
 from .models import Fournisseur, Habilitation, Lecteur, Module
@@ -52,13 +52,17 @@ def connexion(request):
     return render(request, "comptes/connexion.html", {"fournisseurs": oidc.fournisseurs_actifs()})
 
 
+def retour_oidc_url(request, fournisseur) -> str:
+    return request.build_absolute_uri(reverse("comptes:oidc_retour", args=[fournisseur]))
+
+
 def oidc_debut(request, fournisseur):
     if not oidc.est_actif(fournisseur):
         raise Http404
+    courtier.oublier(request)
     _retenir_suivant(request)
-    retour = request.build_absolute_uri(reverse("comptes:oidc_retour", args=[fournisseur]))
     try:
-        return oidc.rediriger_vers(request, fournisseur, retour)
+        return oidc.rediriger_vers(request, fournisseur, retour_oidc_url(request, fournisseur))
     except oidc.ErreurConnexion as e:
         messages.error(request, MESSAGES_ERREUR[e.code])
         return redirect("comptes:connexion")
@@ -67,6 +71,9 @@ def oidc_debut(request, fournisseur):
 def oidc_retour(request, fournisseur):
     if not oidc.est_actif(fournisseur):
         raise Http404
+    mobile = courtier.reprendre(request, fournisseur)
+    if mobile is not None:
+        return _retour_mobile(request, fournisseur, mobile)
     try:
         lecteur = synchroniser_lecteur(fournisseur, oidc.terminer(request, fournisseur))
     except oidc.ErreurConnexion as e:
@@ -80,6 +87,19 @@ def oidc_retour(request, fournisseur):
     request.session[CLE_FOURNISSEUR] = fournisseur
     journaliser("connexion", acteur=lecteur, details=fournisseur, request=request)
     return redirect(_suivant_sur(request, suivant))
+
+
+def _retour_mobile(request, fournisseur, mobile):
+    """Fin du flux pour une app : un code vers son schéma, sans ouvrir de session web."""
+    app = mobile["app"]
+    try:
+        lecteur = synchroniser_lecteur(fournisseur, oidc.terminer(request, fournisseur))
+    except oidc.ErreurConnexion as e:
+        return courtier.rediriger_vers_app(app, erreur=e.code, message=MESSAGES_ERREUR[e.code])
+    except ServiceError as e:
+        return courtier.rediriger_vers_app(app, erreur=e.code, message=e.message)
+    code = courtier.emettre_code(lecteur, app=app, fournisseur=fournisseur, defi=mobile["defi"])
+    return courtier.rediriger_vers_app(app, code=code)
 
 
 class FormulaireConnexionLocale(AuthenticationForm):
