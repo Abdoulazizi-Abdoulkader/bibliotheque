@@ -1,0 +1,67 @@
+{
+  "id": 15,
+  "titre": "Rapport sur les crues de 2020",
+  "sous_titre": "",
+  "auteurs": [
+    "Hama, Zeinabou"
+  ],
+  "annee": 2021,
+  "type_document": "LIVRE",
+  "type_libelle": "Livre",
+  "couverture": null,
+  "exemplaires_disponibles": 0,
+  "exemplaires": 2,
+  "numerique": false,
+  "editeur": "Presses de l'UDDM",
+  "isbn": "9782070368228",
+  "langue": "Français",
+  "cote": "551.48 HAM",
+  "resume": "Bilan des crues de 2020 dans la région de Maradi.",
+  "sujets": [
+    "Hydrologie",
+    "Crues"
+  ],
+  "disponibilite": [
+    {
+      "site_code": "BUC",
+      "site": "BU centrale",
+      "disponibles": 0,
+      "total": 1
+    },
+    {
+      "site_code": "FSA",
+      "site": "Bibliothèque de la FSA",
+      "disponibles": 0,
+      "total": 1
+    }
+  ],
+  "ressources": [
+    {
+      "id": 5,
+      "libelle": "Texte intégral",
+      "nature": "PDF",
+      "taille": 123456,
+      "mode": "LECTURE_SEULE",
+      "lisible": true,
+      "raison": null
+    },
+    {
+      "id": 6,
+      "libelle": "Annexes",
+      "nature": "PDF",
+      "taille": 2048000,
+      "mode": "TELECHARGEABLE",
+      "lisible": false,
+      "raison": "Sous embargo jusqu'au 06/03/2027."
+    }
+  ],
+  "reservation": {
+    "reservee": true,
+    "statut": "EN_ATTENTE",
+    "rang": 1,
+    "expire_le": null,
+    "site": null,
+    "peut_reserver": false,
+    "motif": null
+  }
+}

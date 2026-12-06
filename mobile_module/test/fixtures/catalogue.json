@@ -1,0 +1,36 @@
+{
+  "count": 42,
+  "next": "https://bibliotheque.uddm.edu.ne/api/v1/catalogue/?page=2&q=hydrologie",
+  "previous": null,
+  "results": [
+    {
+      "id": 12,
+      "titre": "Hydrologie du Niger",
+      "sous_titre": "crues et étiages",
+      "auteurs": [
+        "Issa, Aïcha",
+        "Garba, Moussa"
+      ],
+      "annee": 2019,
+      "type_document": "LIVRE",
+      "type_libelle": "Livre",
+      "couverture": "https://bibliotheque.uddm.edu.ne/media/couvertures/hydrologie.jpg",
+      "exemplaires_disponibles": 1,
+      "exemplaires": 2,
+      "numerique": true
+    },
+    {
+      "id": 15,
+      "titre": "Rapport sur les crues de 2020",
+      "sous_titre": "",
+      "auteurs": [],
+      "annee": null,
+      "type_document": "RAPPORT",
+      "type_libelle": "Rapport",
+      "couverture": null,
+      "exemplaires_disponibles": 0,
+      "exemplaires": 1,
+      "numerique": false
+    }
+  ]
+}

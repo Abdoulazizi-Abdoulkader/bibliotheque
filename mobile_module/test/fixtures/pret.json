@@ -1,0 +1,11 @@
+{
+  "id": 3,
+  "notice_id": 4,
+  "titre": "Botanique",
+  "code_barres": "EX9000005",
+  "site": "BU centrale",
+  "echeance": "2026-12-20",
+  "jours_de_retard": 0,
+  "renouvellements": 1,
+  "renouvelable": false
+}

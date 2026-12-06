@@ -1,0 +1,16 @@
+{
+  "nom": "Aïcha Issa",
+  "matricule": "UDDM26002",
+  "fournisseur": "escolarite",
+  "categorie": "ETUDIANT",
+  "categorie_libelle": "Étudiant",
+  "entite": "",
+  "section": "",
+  "email": "etudiant@etu.uddm.edu.ne",
+  "motif_refus": "Inscription à l'année courante requise.",
+  "suspendu_jusqua": null,
+  "max_prets": 3,
+  "prets": [],
+  "reservations": [],
+  "historique": []
+}

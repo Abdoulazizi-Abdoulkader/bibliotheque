@@ -1,0 +1,9 @@
+{
+  "access": "jeton-acces-demo",
+  "refresh": "jeton-rafraichissement-demo",
+  "lecteur": {
+    "nom": "Aïcha Issa",
+    "categorie": "ETUDIANT",
+    "matricule": "UDDM26001"
+  }
+}
