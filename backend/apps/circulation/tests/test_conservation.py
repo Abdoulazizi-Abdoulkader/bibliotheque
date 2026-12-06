@@ -125,7 +125,7 @@ class AnonymisationTests(TestCase):
     def test_idempotent(self):
         self.pret_rendu(date(2025, 1, 1))
         self.assertEqual(conservation.anonymiser(JOUR)["prets"], 1)
-        self.assertEqual(conservation.anonymiser(JOUR), {"prets": 0, "reservations": 0, "suspensions": 0, "journal_supprime": 0, "ip_effacees": 0})
+        self.assertEqual(conservation.anonymiser(JOUR), {"prets": 0, "reservations": 0, "suspensions": 0, "journal_supprime": 0, "ip_effacees": 0, "depots": 0})
 
     @override_settings(DONNEES_HISTORIQUE_MOIS=6)
     def test_duree_reglable(self):

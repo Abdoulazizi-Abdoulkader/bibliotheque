@@ -6,13 +6,14 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
-from apps.catalogue.services import controler_longueur, longueur_max
+from apps.catalogue.models import ModeAcces, Notice
+from apps.catalogue.services import ajouter_ressource, controler_longueur, creer_notice, exiger_droit, longueur_max
 from apps.catalogue.stockage import valider_fichier
 from apps.common.journal import journaliser
 from apps.common.services import ServiceError
 from apps.comptes.models import Categorie
 
-from .models import EMBARGOS_MOIS, Depot, Diffusion, Licence, StatutDepot, TypeDepot
+from .models import EMBARGOS_MOIS, MODIFIABLES, ORDRE_DIFFUSION, Depot, Diffusion, Licence, StatutDepot, TypeDepot
 
 RESUME_MIN = 50
 MOTS_CLES_MAX = 10
@@ -148,3 +149,94 @@ def retirer_depot(depot: Depot, *, par) -> Depot:
         depot.save(update_fields=["statut", "modifie_le"])
     journaliser("depot_retire", acteur=par, objet=depot, details=depot.titre[:200])
     return depot
+
+
+# ─── Décisions de la BU ─────────────────────────────────────────────────────
+
+EDITEUR = "Université Dan Dicko Dankoulodo de Maradi"
+CHAMPS_CORRIGEABLES = ("titre", "sous_titre", "resume", "mots_cles", "diffusion")
+
+
+def _mois_apres(jour: date, mois: int) -> date:
+    from apps.circulation.conservation import mois_avant
+
+    return mois_avant(jour, -mois)
+
+
+def _verrouiller_a_traiter(depot: Depot, statuts) -> Depot:
+    depot = Depot.objects.select_for_update().select_related("deposant").get(pk=depot.pk)
+    if depot.statut not in statuts:
+        raise ServiceError("Ce dépôt a déjà été traité.", code="depot_deja_traite")
+    return depot
+
+
+def _prevenir(depot: Depot, modele: str) -> None:
+    from apps.circulation import notifications
+
+    transaction.on_commit(lambda: notifications.envoyer(depot.deposant, modele, {"depot": depot}, dossier="depots"))
+
+
+def _decider(depot: Depot, statut: str, motif: str, *, par, action: str, modele: str) -> Depot:
+    exiger_droit(par)
+    motif = (motif or "").strip()
+    if not motif:
+        raise ServiceError("Indiquez le motif : l'étudiant le lira.", code="motif_requis")
+    with transaction.atomic():
+        depot = _verrouiller_a_traiter(depot, MODIFIABLES)
+        depot.statut, depot.motif_decision, depot.traite_par = statut, motif, par
+        depot.save(update_fields=["statut", "motif_decision", "traite_par", "modifie_le"])
+        _prevenir(depot, modele)
+    journaliser(action, acteur=par, objet=depot, details=depot.titre[:200])
+    return depot
+
+
+def demander_correction(depot: Depot, motif: str, *, par) -> Depot:
+    return _decider(depot, StatutDepot.A_CORRIGER, motif, par=par, action="depot_a_corriger", modele="a_corriger")
+
+
+def refuser(depot: Depot, motif: str, *, par) -> Depot:
+    return _decider(depot, StatutDepot.REFUSE, motif, par=par, action="depot_refuse", modele="refuse")
+
+
+def valider(depot: Depot, *, par, corrections: dict | None = None) -> Notice:
+    """Fait entrer le dépôt au catalogue (notice, et document en ligne sauf « notice seule »).
+
+    La BU peut corriger les métadonnées et restreindre la diffusion, jamais l'élargir.
+    """
+    exiger_droit(par)
+    corrections = {k: v for k, v in (corrections or {}).items() if k in CHAMPS_CORRIGEABLES + ("cote",)}
+    with transaction.atomic():
+        depot = _verrouiller_a_traiter(depot, (StatutDepot.SOUMIS,))
+        diffusion = corrections.get("diffusion", depot.diffusion)
+        if diffusion not in Diffusion.values:
+            raise ServiceError("Mode de diffusion inconnu.", code="diffusion_inconnue")
+        if ORDRE_DIFFUSION.index(diffusion) > ORDRE_DIFFUSION.index(depot.diffusion):
+            raise ServiceError("La diffusion choisie par l'étudiant ne peut pas être élargie.", code="diffusion_elargie")
+        actuel = {f: getattr(depot, f) for f in (
+            "type_document", "titre", "sous_titre", "resume", "mots_cles", "co_auteurs", "date_soutenance", "directeur",
+            "langue", "diffusion", "licence", "embargo_mois", "motif_embargo",
+        )}
+        valeurs = _valider({**actuel, **{k: v for k, v in corrections.items() if k != "cote"}})
+        for champ, valeur in valeurs.items():
+            setattr(depot, champ, valeur)
+        notice = creer_notice(
+            {"type_document": depot.type_document, "titre": depot.titre, "sous_titre": depot.sous_titre,
+             "resume": depot.resume, "langue": depot.langue, "annee": depot.date_soutenance.year, "editeur": EDITEUR,
+             "cote": corrections.get("cote", "")},
+            auteurs=[depot.deposant.nom_complet or depot.deposant.username, *depot.co_auteurs],
+            sujets=depot.mots_cles, par=par,
+        )
+        if depot.diffusion != Diffusion.SIGNALEMENT:
+            aujourdhui = timezone.localdate()
+            with depot.fichier.open("rb") as f:
+                ajouter_ressource(
+                    notice, libelle="Texte intégral", visibilite=depot.diffusion,
+                    mode=ModeAcces.LECTURE_SEULE if depot.licence == Licence.TOUS_DROITS else ModeAcces.TELECHARGEABLE,
+                    fichier=f, par=par,
+                    embargo_jusqua=_mois_apres(aujourdhui, depot.embargo_mois) if depot.embargo_mois else None,
+                )
+        depot.statut, depot.notice, depot.traite_par, depot.motif_decision = StatutDepot.VALIDE, notice, par, ""
+        depot.save()
+        _prevenir(depot, "valide")
+    journaliser("depot_valide", acteur=par, objet=depot, details=depot.titre[:200])
+    return notice

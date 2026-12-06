@@ -22,7 +22,12 @@ PERSONNEL = ("bibliothecaire", "admin_bu")
 
 @habilitation_requise(*PERSONNEL)
 def accueil(request):
-    return render(request, "gestion/accueil.html", {"notices": Notice.objects.order_by("-cree_le")[:15]})
+    from apps.depots.models import Depot, StatutDepot
+
+    return render(request, "gestion/accueil.html", {
+        "notices": Notice.objects.order_by("-cree_le")[:15],
+        "depots_a_traiter": Depot.objects.filter(statut=StatutDepot.SOUMIS).count(),
+    })
 
 
 @habilitation_requise(*PERSONNEL)

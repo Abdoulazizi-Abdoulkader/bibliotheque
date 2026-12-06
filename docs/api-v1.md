@@ -99,6 +99,7 @@ Valeurs inconnues ignorées.
                  "peut_reserver": true, "motif": null}}
 ```
 - `nature` ∈ `PDF`, `EPUB`, `LIEN` ; `mode` ∈ `LECTURE_SEULE`, `TELECHARGEABLE` ; `raison` explique un `lisible: false`.
+  Un document sous embargo (mémoire ou thèse déposé) est `lisible: false` avec `raison` « Sous embargo jusqu'au JJ/MM/AAAA. ».
 - `reservation` vaut `null` pour un anonyme. Sinon : `reservee` et `statut` (`EN_ATTENTE`, `MISE_DE_COTE`) pour
   une réservation en cours, `rang` dans la file, `expire_le` et `site` quand l'exemplaire est mis de côté ;
   `peut_reserver` vrai seulement si rien n'est en rayon et que le lecteur en a le droit ; sinon `motif` dit pourquoi

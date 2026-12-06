@@ -4,6 +4,8 @@
 Aucune vue ne la réécrit.
 """
 
+from django.utils import timezone
+
 from apps.comptes.habilitations import a_habilitation
 from apps.comptes.models import Categorie
 
@@ -30,10 +32,14 @@ def est_membre_en_regle(lecteur) -> bool:
     return lecteur.categorie == Categorie.ETUDIANT and lecteur.inscrit_annee_courante
 
 
+def sous_embargo(ressource: RessourceNumerique) -> bool:
+    return bool(ressource.embargo_jusqua) and timezone.localdate() < ressource.embargo_jusqua
+
+
 def peut_lire(lecteur, ressource: RessourceNumerique) -> bool:
     if est_personnel_bu(lecteur):
         return True  # le personnel contrôle ce qu'il publie, retiré compris
-    if ressource.retiree:
+    if ressource.retiree or sous_embargo(ressource):
         return False
     if ressource.visibilite == Visibilite.PUBLIC:
         return True
@@ -50,6 +56,8 @@ def raison_refus(lecteur, ressource: RessourceNumerique) -> str | None:
         return None
     if ressource.retiree:
         return "Document retiré."
+    if sous_embargo(ressource):
+        return f"Sous embargo jusqu'au {ressource.embargo_jusqua:%d/%m/%Y}."
     if not _connecte(lecteur):
         return "Connectez-vous pour consulter ce document."
     if not est_membre_en_regle(lecteur):

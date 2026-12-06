@@ -9,6 +9,7 @@ urlpatterns = [
     path("auth/mobile/<str:fournisseur>/", views_mobile.mobile_debut, name="mobile_debut"),
     path("catalogue/", include("apps.catalogue.urls")),
     path("gestion/statistiques/", include("apps.statistiques.urls")),
+    path("gestion/depots/", include("apps.depots.urls_gestion")),
     path("gestion/", include("apps.catalogue.urls_gestion")),
     path("circulation/", include("apps.circulation.urls")),
     path("depots/", include("apps.depots.urls")),

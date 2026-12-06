@@ -195,6 +195,8 @@ class RessourceNumerique(models.Model):
     categories = models.JSONField(default=list, blank=True)  # codes de comptes.Categorie, pour RESTREINT
     mode = models.CharField(max_length=15, choices=ModeAcces.choices, default=ModeAcces.LECTURE_SEULE)
     retiree = models.BooleanField(default=False)
+    # Texte illisible (sauf personnel de la BU) jusqu'à cette date exclue ; la notice reste visible.
+    embargo_jusqua = models.DateField("embargo jusqu'au", null=True, blank=True)
     ajoutee_le = models.DateTimeField(auto_now_add=True)
     ajoutee_par = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+")
 

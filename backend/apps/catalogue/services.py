@@ -256,7 +256,8 @@ def _valider_acces(*, libelle: str, visibilite: str, mode: str, categories) -> t
 
 
 def ajouter_ressource(
-    notice: Notice, *, libelle: str, visibilite: str, mode: str, categories=(), fichier=None, url: str = "", par
+    notice: Notice, *, libelle: str, visibilite: str, mode: str, categories=(), fichier=None, url: str = "", par,
+    embargo_jusqua=None,
 ) -> RessourceNumerique:
     """Rattache un fichier (PDF, EPUB) ou un lien `https://` à la notice. Tout est contrôlé avant d'écrire."""
     exiger_droit(par)
@@ -277,7 +278,7 @@ def ajouter_ressource(
             )
     ressource = RessourceNumerique(
         notice=notice, libelle=libelle, nature=nature, url=url, taille=taille,
-        visibilite=visibilite, categories=categories, mode=mode, ajoutee_par=par,
+        visibilite=visibilite, categories=categories, mode=mode, ajoutee_par=par, embargo_jusqua=embargo_jusqua,
     )
     if fichier:
         # Le fichier n'est écrit qu'une fois tout contrôlé ; s'il faut annuler, il est effacé.

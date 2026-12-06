@@ -34,7 +34,7 @@ ACTIONS_NON_NOMINATIVES = (
     "notice_creee", "notice_modifiee", "exemplaires_ajoutes", "statut_exemplaire", "ressource_ajoutee",
     "ressource_modifiee", "ressource_retiree", "ressource_retablie", "site_cree", "site_ouvert", "site_ferme", "regle_circulation",
     "regle_circulation_supprimee", "fermeture", "fermeture_supprimee",
-    "depot_soumis", "depot_modifie", "depot_retire", "habilitation_octroyee", "habilitation_retiree",
+    "depot_soumis", "depot_modifie", "depot_retire", "depot_a_corriger", "depot_valide", "depot_refuse", "habilitation_octroyee", "habilitation_retiree",
 )
 
 
@@ -73,4 +73,18 @@ def anonymiser(jour: date | None = None) -> dict:
             Q(action__in=ACTIONS_NOMINATIVES, horodatage__lt=avant) | Q(horodatage__lt=avant_journal)
         ).delete()
         ip = journal.filter(horodatage__lt=avant, ip__isnull=False).update(ip=None)
-    return {"prets": prets, "reservations": reservations, "suspensions": suspensions, "journal_supprime": supprimes, "ip_effacees": ip}
+    depots = _purger_depots(avant)
+    return {"prets": prets, "reservations": reservations, "suspensions": suspensions, "journal_supprime": supprimes,
+            "ip_effacees": ip, "depots": depots}
+
+
+def _purger_depots(avant) -> int:
+    """Dépôts refusés ou retirés depuis le délai : ligne et PDF supprimés (un dépôt validé est gardé)."""
+    from apps.depots.models import Depot, StatutDepot
+
+    nombre = 0
+    for depot in Depot.objects.filter(statut__in=(StatutDepot.REFUSE, StatutDepot.RETIRE), modifie_le__lt=avant):
+        depot.fichier.delete(save=False)
+        depot.delete()
+        nombre += 1
+    return nombre

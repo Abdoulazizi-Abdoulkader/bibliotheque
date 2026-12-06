@@ -58,3 +58,19 @@ class DepotForm(forms.Form):
         initial["mots_cles"] = " ; ".join(depot.mots_cles)
         initial["co_auteurs"] = " ; ".join(depot.co_auteurs)
         return initial
+
+
+class ValidationForm(forms.Form):
+    """Ce que la BU peut corriger avant de valider (la diffusion seulement vers plus fermé : contrôlé par le service)."""
+
+    titre = forms.CharField(max_length=300)
+    sous_titre = forms.CharField(label="Sous-titre", max_length=300, required=False)
+    resume = forms.CharField(label="Résumé", widget=forms.Textarea(attrs={"rows": 8}))
+    mots_cles = forms.CharField(label="Mots-clés", help_text="Séparés par « ; ».")
+    cote = forms.CharField(max_length=50, required=False)
+    diffusion = forms.ChoiceField(choices=Diffusion.choices)
+
+    @classmethod
+    def depuis(cls, depot):
+        return {"titre": depot.titre, "sous_titre": depot.sous_titre, "resume": depot.resume,
+                "mots_cles": " ; ".join(depot.mots_cles), "diffusion": depot.diffusion}
