@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}{{ notice.titre }} — Gestion{% endblock %}
+{% block contenu %}
+<p><a href="{% url 'gestion:accueil' %}">← Gestion</a> · <a href="{% url 'catalogue:notice' notice.pk %}">Voir la page publique</a></p>
+<h1>{{ notice.titre }}</h1>
+<p class="meta">
+  {% for a in auteurs %}{{ a.nom }}{% if not forloop.last %} ; {% endif %}{% endfor %}
+  {% if notice.annee %} — {{ notice.annee }}{% endif %} — {{ notice.get_type_document_display }}{% if notice.cote %} — cote {{ notice.cote }}{% endif %}
+</p>
+<p><a href="{% url 'gestion:notice_modifier' notice.pk %}">Modifier la notice</a></p>
+
+<h2>Exemplaires</h2>
+<table>
+  <thead><tr><th>Code-barres</th><th>Site</th><th>Cote</th><th>Statut</th><th>Changer le statut</th></tr></thead>
+  <tbody>
+  {% for e in exemplaires %}
+    <tr>
+      <td>{{ e.code_barres }}</td><td>{{ e.site }}</td><td>{{ e.cote_effective }}</td><td>{{ e.get_statut_display }}</td>
+      <td>
+        {% if e.statut == "PRETE" or e.statut == "RESERVE" %}<span class="meta">Géré au guichet</span>{% else %}
+        <form method="post" class="en-ligne">{% csrf_token %}
+          <input type="hidden" name="action" value="statut">
+          <input type="hidden" name="exemplaire" value="{{ e.pk }}">
+          <select name="statut" aria-label="Nouveau statut">{% for code, libelle in statuts %}<option value="{{ code }}"{% if code == e.statut %} selected{% endif %}>{{ libelle }}</option>{% endfor %}</select>
+          <input name="motif" placeholder="Motif" aria-label="Motif">
+          <button type="submit">Appliquer</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="5">Aucun exemplaire.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<h2>Ajouter des exemplaires</h2>
+<form method="post" class="formulaire en-ligne-formulaire">{% csrf_token %}
+  <input type="hidden" name="action" value="ajouter">
+  {{ ajout_form.as_p }}
+  <button type="submit">Ajouter</button>
+</form>
+{% endblock %}

@@ -11,6 +11,7 @@
     <a class="marque" href="{% url 'accueil' %}">Bibliothèque numérique — UDDM</a>
     <nav class="compte">
       {% if user.is_authenticated %}
+      {% if droits.gestion %}<a href="{% url 'gestion:accueil' %}">Gestion</a>{% endif %}
       <span>{{ user }}</span>
       <form method="post" action="{% url 'comptes:deconnexion' %}" class="en-ligne">{% csrf_token %}<button type="submit">Se déconnecter</button></form>
       {% else %}

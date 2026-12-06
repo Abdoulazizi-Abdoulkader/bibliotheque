@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Sites — Gestion{% endblock %}
+{% block contenu %}
+<p><a href="{% url 'gestion:accueil' %}">← Gestion</a></p>
+<h1>Sites de la bibliothèque</h1>
+<p>Un site fermé reste visible sur les notices mais ne reçoit plus d'exemplaires.</p>
+<table>
+  <thead><tr><th>Code</th><th>Libellé</th><th>État</th><th></th></tr></thead>
+  <tbody>
+  {% for s in sites %}
+    <tr>
+      <td>{{ s.code }}</td><td>{{ s.libelle }}</td><td>{% if s.actif %}Ouvert{% else %}Fermé{% endif %}</td>
+      <td><form method="post" class="en-ligne">{% csrf_token %}<input type="hidden" name="action" value="basculer"><input type="hidden" name="site" value="{{ s.pk }}"><button type="submit">{% if s.actif %}Fermer{% else %}Rouvrir{% endif %}</button></form></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<h2>Nouveau site</h2>
+<form method="post" class="formulaire">{% csrf_token %}
+  <input type="hidden" name="action" value="creer">
+  {{ form.as_p }}
+  <button type="submit">Créer</button>
+</form>
+{% endblock %}

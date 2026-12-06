@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Gestion — Bibliothèque numérique{% endblock %}
+{% block contenu %}
+<h1>Gestion du catalogue</h1>
+<p class="actions">
+  <a class="bouton" href="{% url 'gestion:notice_nouvelle' %}">Nouvelle notice</a>
+  {% if droits.admin_bu %}<a href="{% url 'gestion:sites' %}">Sites</a> · <a href="{% url 'comptes:habilitations' %}">Droits du personnel</a>{% endif %}
+</p>
+<h2>Dernières notices saisies</h2>
+<ul>
+  {% for n in notices %}<li><a href="{% url 'gestion:notice' n.pk %}">{{ n.titre }}</a> <span class="meta">— {{ n.cree_le|date:"d/m/Y H:i" }}</span></li>
+  {% empty %}<li>Aucune notice pour l'instant.</li>{% endfor %}
+</ul>
+{% endblock %}

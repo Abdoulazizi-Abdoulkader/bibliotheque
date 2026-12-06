@@ -23,3 +23,9 @@ main { max-width: 64rem; margin: 2rem auto; padding: 0 1.5rem; }
 .couverture { float: right; max-width: 10rem; margin: 0 0 1rem 1rem; }
 table { border-collapse: collapse; }
 th, td { text-align: left; padding: .4rem .8rem; border-bottom: 1px solid #dde3e8; }
+.actions { display: flex; gap: 1rem; align-items: center; }
+.formulaire p { margin: .7rem 0; }
+.formulaire label { display: block; font-weight: 600; }
+.formulaire input[type=text], .formulaire input[type=number], .formulaire textarea, .formulaire select { width: 100%; max-width: 36rem; padding: .4rem; }
+.helptext { display: block; color: #5a6876; font-size: .85rem; }
+.errorlist { color: #b3261e; }

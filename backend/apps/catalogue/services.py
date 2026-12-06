@@ -13,7 +13,7 @@ from apps.common.texte import normaliser
 from apps.comptes.habilitations import a_habilitation
 
 from .isbn import isbn_valide, normaliser_isbn
-from .models import Auteur, Compteur, Exemplaire, Notice, NoticeAuteur, StatutExemplaire, Sujet
+from .models import Auteur, Compteur, Exemplaire, Notice, NoticeAuteur, Site, StatutExemplaire, Sujet
 
 ANNEE_MIN = 1450
 NOMBRE_MAX_EXEMPLAIRES = 200
@@ -150,3 +150,29 @@ def changer_statut(exemplaire: Exemplaire, statut: str, *, par, motif: str = "")
         details=f"{exemplaire.code_barres} : {ancien} → {statut}" + (f" — {motif.strip()}" if motif.strip() else ""),
     )
     return exemplaire
+
+
+def _exiger_admin(par) -> None:
+    if not a_habilitation(par, "admin_bu"):
+        raise ServiceError("Réservé à l'administration de la bibliothèque.", code="interdit")
+
+
+def creer_site(code: str, libelle: str, *, par) -> Site:
+    _exiger_admin(par)
+    code, libelle = (code or "").strip().upper(), (libelle or "").strip()
+    if not code or not libelle:
+        raise ServiceError("Le code et le libellé sont obligatoires.", code="site_incomplet")
+    if Site.objects.filter(code=code).exists():
+        raise ServiceError(f"Un site de code « {code} » existe déjà.", code="code_existant")
+    site = Site.objects.create(code=code, libelle=libelle)
+    journaliser("site_cree", acteur=par, objet=site, details=f"{code} — {libelle}")
+    return site
+
+
+def basculer_site(site: Site, *, par) -> Site:
+    """Ouvre un site fermé, ferme un site ouvert. Fermé, il ne reçoit plus d'exemplaires."""
+    _exiger_admin(par)
+    site.actif = not site.actif
+    site.save(update_fields=["actif"])
+    journaliser("site_ouvert" if site.actif else "site_ferme", acteur=par, objet=site, details=site.code)
+    return site
