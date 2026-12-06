@@ -4,16 +4,37 @@ Chaque service exige l'habilitation `bibliothecaire` ou `admin_bu`, journalise,
 et tient `Notice.texte_recherche` à jour.
 """
 
+import logging
+
 from django.db import transaction
+from django.db.models import F
 from django.utils import timezone
 
 from apps.common.journal import journaliser
 from apps.common.services import ServiceError
 from apps.common.texte import normaliser
 from apps.comptes.habilitations import a_habilitation
+from apps.comptes.models import Categorie
 
 from .isbn import isbn_valide, normaliser_isbn
-from .models import Auteur, Compteur, Exemplaire, Notice, NoticeAuteur, Site, StatutExemplaire, Sujet
+from .models import (
+    Auteur,
+    Compteur,
+    ConsultationJournaliere,
+    Exemplaire,
+    ModeAcces,
+    NatureRessource,
+    Notice,
+    NoticeAuteur,
+    RessourceNumerique,
+    Site,
+    StatutExemplaire,
+    Sujet,
+    Visibilite,
+)
+from .stockage import nom_de_stockage, valider_fichier
+
+logger_consultations = logging.getLogger("bibliotheque.consultations")
 
 ANNEE_MIN = 1450
 NOMBRE_MAX_EXEMPLAIRES = 200
@@ -205,3 +226,104 @@ def basculer_site(site: Site, *, par) -> Site:
     site.save(update_fields=["actif"])
     journaliser("site_ouvert" if site.actif else "site_ferme", acteur=par, objet=site, details=site.code)
     return site
+
+
+# --- Documents numériques -------------------------------------------------------------------
+
+
+def _valider_acces(*, libelle: str, visibilite: str, mode: str, categories) -> tuple[str, list[str]]:
+    libelle = (libelle or "").strip() or "Texte intégral"
+    controler_longueur(libelle, longueur_max(RessourceNumerique, "libelle"), "Le libellé")
+    if visibilite not in Visibilite.values:
+        raise ServiceError("Visibilité inconnue.", code="visibilite_inconnue")
+    if mode not in ModeAcces.values:
+        raise ServiceError("Mode d'accès inconnu.", code="mode_inconnu")
+    if visibilite != Visibilite.RESTREINT:
+        return libelle, []
+    categories = list(dict.fromkeys(categories or ()))
+    if not categories:
+        raise ServiceError("Cochez au moins une catégorie de lecteurs.", code="categories_requises")
+    if any(c not in Categorie.values for c in categories):
+        raise ServiceError("Catégorie de lecteurs inconnue.", code="categorie_inconnue")
+    return libelle, categories
+
+
+def ajouter_ressource(
+    notice: Notice, *, libelle: str, visibilite: str, mode: str, categories=(), fichier=None, url: str = "", par
+) -> RessourceNumerique:
+    """Rattache un fichier (PDF, EPUB) ou un lien `https://` à la notice. Tout est contrôlé avant d'écrire."""
+    exiger_droit(par)
+    url = (url or "").strip()
+    if bool(fichier) == bool(url):
+        raise ServiceError("Donnez soit un fichier, soit un lien (un seul des deux).", code="source_requise")
+    libelle, categories = _valider_acces(libelle=libelle, visibilite=visibilite, mode=mode, categories=categories)
+    if url:
+        if not url.lower().startswith("https://"):
+            raise ServiceError("Le lien doit commencer par https://.", code="url_non_securisee")
+        controler_longueur(url, longueur_max(RessourceNumerique, "url"), "Le lien")
+        nature, taille, mode = NatureRessource.LIEN, 0, ModeAcces.LECTURE_SEULE
+    else:
+        nature, taille = valider_fichier(fichier)
+        if nature == NatureRessource.EPUB and mode == ModeAcces.LECTURE_SEULE:
+            raise ServiceError(
+                "Un EPUB ne se lit pas en ligne : choisissez « Téléchargeable ».", code="epub_telechargeable_seulement"
+            )
+    ressource = RessourceNumerique(
+        notice=notice, libelle=libelle, nature=nature, url=url, taille=taille,
+        visibilite=visibilite, categories=categories, mode=mode, ajoutee_par=par,
+    )
+    if fichier:
+        # Le fichier n'est écrit qu'une fois tout contrôlé ; s'il faut annuler, il est effacé.
+        ressource.fichier.name = ressource.fichier.storage.save(nom_de_stockage(nature), fichier)
+    try:
+        with transaction.atomic():
+            ressource.save()
+    except Exception:
+        if ressource.fichier:
+            ressource.fichier.delete(save=False)
+        raise
+    journaliser("ressource_ajoutee", acteur=par, objet=ressource, details=f"{nature} {visibilite} {mode}")
+    return ressource
+
+
+def modifier_ressource(ressource: RessourceNumerique, *, libelle: str, visibilite: str, mode: str, categories, par) -> RessourceNumerique:
+    """Change le libellé et l'accès ; le fichier ne change pas."""
+    exiger_droit(par)
+    libelle, categories = _valider_acces(libelle=libelle, visibilite=visibilite, mode=mode, categories=categories)
+    if ressource.nature == NatureRessource.LIEN:
+        mode = ModeAcces.LECTURE_SEULE
+    elif ressource.nature == NatureRessource.EPUB and mode == ModeAcces.LECTURE_SEULE:
+        raise ServiceError(
+            "Un EPUB ne se lit pas en ligne : choisissez « Téléchargeable ».", code="epub_telechargeable_seulement"
+        )
+    ressource.libelle, ressource.visibilite, ressource.mode, ressource.categories = libelle, visibilite, mode, categories
+    ressource.save(update_fields=["libelle", "visibilite", "mode", "categories"])
+    journaliser("ressource_modifiee", acteur=par, objet=ressource, details=f"{visibilite} {mode} {','.join(categories)}")
+    return ressource
+
+
+def _basculer_retrait(ressource: RessourceNumerique, retiree: bool, par) -> RessourceNumerique:
+    exiger_droit(par)
+    ressource.retiree = retiree
+    ressource.save(update_fields=["retiree"])
+    journaliser("ressource_retiree" if retiree else "ressource_retablie", acteur=par, objet=ressource)
+    return ressource
+
+
+def retirer_ressource(ressource: RessourceNumerique, *, par) -> RessourceNumerique:
+    """Plus personne ne la lit, sauf le personnel. Le fichier reste sur le disque."""
+    return _basculer_retrait(ressource, True, par)
+
+
+def retablir_ressource(ressource: RessourceNumerique, *, par) -> RessourceNumerique:
+    return _basculer_retrait(ressource, False, par)
+
+
+def compter_consultation(ressource: RessourceNumerique) -> None:
+    """Compteur anonyme du jour. Ne lève jamais : compter ne doit pas empêcher de lire."""
+    try:
+        with transaction.atomic():
+            ligne, _ = ConsultationJournaliere.objects.get_or_create(ressource=ressource, jour=timezone.localdate())
+            ConsultationJournaliere.objects.filter(pk=ligne.pk).update(nombre=F("nombre") + 1)
+    except Exception:  # noqa: BLE001
+        logger_consultations.exception("Consultation non comptée (ressource %s)", ressource.pk)
