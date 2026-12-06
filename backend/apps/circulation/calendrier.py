@@ -46,6 +46,12 @@ def prochain_jour_ouvert(jour: date) -> date:
     raise _calendrier_ferme()
 
 
+def echeance_effective(echeance: date) -> date:
+    """Le jour où rendre sans retard : l'échéance, ou le premier jour ouvert qui la suit si la BU
+    est fermée ce jour-là (fermeture saisie après le prêt, prêt antérieur au calendrier)."""
+    return prochain_jour_ouvert(echeance)
+
+
 def jours_ouverts_entre(debut: date, fin: date) -> int:
     """Nombre de jours ouverts dans ]debut, fin]."""
     if fin <= debut:

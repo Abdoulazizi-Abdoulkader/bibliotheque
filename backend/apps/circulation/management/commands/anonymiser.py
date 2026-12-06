@@ -16,6 +16,6 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         b = conservation.anonymiser(lire_jour(options["jour"]))
         self.stdout.write(
-            f"{b['prets']} prêt(s) anonymisé(s), {b['reservations']} réservation(s) et {b['suspensions']} suspension(s) "
+            f"{b['prets']} prêt(s) et {b['reservations']} réservation(s) anonymisé(s), {b['suspensions']} suspension(s) "
             f"supprimée(s), {b['journal_supprime']} ligne(s) du journal supprimée(s), {b['ip_effacees']} adresse(s) IP effacée(s)."
         )

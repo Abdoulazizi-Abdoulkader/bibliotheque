@@ -204,7 +204,7 @@ def renouveler(pret, *, par) -> Pret:
         if not pret.en_cours:
             raise ServiceError("Ce prêt est déjà clos.", code="pas_de_pret_en_cours")
         lecteur = _verrouiller_lecteur(pret.lecteur)
-        if pret.echeance < aujourdhui:
+        if calendrier.echeance_effective(pret.echeance) < aujourdhui:
             raise ServiceError("Un prêt en retard ne se renouvelle pas : rapportez le document.", code="pret_en_retard")
         regle = regles.regle_pour(lecteur, ex.notice.type_document)
         if regle is None or pret.renouvellements >= regle.renouvellements:

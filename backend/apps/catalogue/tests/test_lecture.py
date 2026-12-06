@@ -305,7 +305,7 @@ class PlageTests(Base):
                 r = self.plage(valeur)
                 self.assertEqual(r.status_code, 416)
                 self.assertEqual(r["Content-Range"], f"bytes */{len(CONTENU_LONG)}")
-        for valeur in ("bytes=abc", "bytes=5-2", "bytes=0-1,4-5", "octets=0-1", "bytes=-", ""):
+        for valeur in ("bytes=abc", "bytes=5-2", "bytes=0-1,4-5", "octets=0-1", "bytes=-", "", "bytes=0-" + "9" * 5000):
             with self.subTest(valeur):
                 r = self.plage(valeur)
                 self.assertEqual(r.status_code, 200)

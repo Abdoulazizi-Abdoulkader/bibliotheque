@@ -8,6 +8,7 @@ from django.utils import timezone
 
 from apps.comptes.models import Categorie
 
+from . import calendrier
 from .models import Pret, RegleCirculation
 
 OPERATIONS = ("emprunter", "renouveler", "reserver")
@@ -31,7 +32,8 @@ def suspendu_jusqua(lecteur, jour=None):
 
 def a_un_retard(lecteur, jour=None) -> bool:
     jour = jour or timezone.localdate()
-    return Pret.objects.filter(lecteur=lecteur, date_retour__isnull=True, echeance__lt=jour).exists()
+    echeances = Pret.objects.filter(lecteur=lecteur, date_retour__isnull=True, echeance__lt=jour).values_list("echeance", flat=True)
+    return any(calendrier.echeance_effective(e) < jour for e in echeances)
 
 
 def donnees_perimees(lecteur) -> bool:

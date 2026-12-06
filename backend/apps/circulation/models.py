@@ -42,7 +42,8 @@ class RegleCirculation(models.Model):
 class Pret(models.Model):
     exemplaire = models.ForeignKey(Exemplaire, on_delete=models.PROTECT, related_name="prets")
     # NULL une fois le prêt anonymisé (`conservation.anonymiser`, 12 mois après le retour).
-    lecteur = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="prets")
+    # PROTECT : un lecteur qui a des prêts ne se supprime pas (un prêt en cours perdrait son emprunteur).
+    lecteur = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="prets")
     date_pret = models.DateTimeField(default=timezone.now)
     echeance = models.DateField("échéance")
     date_retour = models.DateTimeField(null=True, blank=True)
@@ -82,9 +83,9 @@ class Pret(models.Model):
 
     def jours_de_retard(self, jour=None) -> int:
         """Jours d'ouverture écoulés après l'échéance (0 si à l'heure) : une BU fermée ne crée pas de retard."""
-        from .calendrier import jours_ouverts_entre
+        from .calendrier import echeance_effective, jours_ouverts_entre
 
-        return jours_ouverts_entre(self.echeance, jour or timezone.localdate())
+        return jours_ouverts_entre(echeance_effective(self.echeance), jour or timezone.localdate())
 
 
 class StatutReservation(models.TextChoices):
@@ -100,7 +101,8 @@ ACTIVES = (StatutReservation.EN_ATTENTE, StatutReservation.MISE_DE_COTE)
 
 class Reservation(models.Model):
     notice = models.ForeignKey(Notice, on_delete=models.CASCADE, related_name="reservations")
-    lecteur = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="reservations")
+    # NULL une fois la réservation close anonymisée (gardée pour les statistiques).
+    lecteur = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.CASCADE, related_name="reservations")
     creee_le = models.DateTimeField(default=timezone.now)
     statut = models.CharField(max_length=15, choices=StatutReservation.choices, default=StatutReservation.EN_ATTENTE)
     exemplaire = models.ForeignKey(Exemplaire, null=True, blank=True, on_delete=models.SET_NULL, related_name="reservations")
@@ -121,7 +123,7 @@ class Reservation(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.notice} — {self.lecteur} ({self.get_statut_display()})"
+        return f"{self.notice} — {self.lecteur or 'lecteur anonymisé'} ({self.get_statut_display()})"
 
     @property
     def active(self) -> bool:

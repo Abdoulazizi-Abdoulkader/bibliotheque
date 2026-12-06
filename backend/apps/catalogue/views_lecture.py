@@ -46,7 +46,7 @@ def fichier(request, pk):
     return servir_fichier(_ressource_lisible(request, pk, NatureRessource.PDF), plage=request.headers.get("Range"))
 
 
-PLAGE = re.compile(r"bytes=(\d*)-(\d*)")
+PLAGE = re.compile(r"bytes=(\d{0,18})-(\d{0,18})")  # bornées : int() refuse au-delà de 4 300 chiffres
 HORS_FICHIER = "hors"
 BLOC = 64 * 1024
 

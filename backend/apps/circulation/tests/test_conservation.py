@@ -67,9 +67,10 @@ class AnonymisationTests(TestCase):
         en_cours = Suspension.objects.create(lecteur=self.e, debut=date(2025, 10, 1), fin=date(2026, 12, 20), motif="Retard")
         bilan = conservation.anonymiser(JOUR)
         self.assertEqual((bilan["reservations"], bilan["suspensions"]), (1, 2))
-        self.assertEqual(set(Reservation.objects.values_list("pk", flat=True)), {active.pk, recente.pk})
+        self.assertEqual(set(Reservation.objects.filter(lecteur__isnull=False).values_list("pk", flat=True)), {active.pk, recente.pk})
+        vieille.refresh_from_db()
+        self.assertEqual((vieille.lecteur, vieille.statut), (None, StatutReservation.HONOREE))
         self.assertEqual(list(Suspension.objects.values_list("pk", flat=True)), [en_cours.pk])
-        self.assertFalse(Reservation.objects.filter(pk=vieille.pk).exists())
         self.assertFalse(Suspension.objects.filter(pk__in=[ancienne.pk, levee.pk]).exists())
 
     def test_journal_circulation_supprime_ip_effacee_reste_conserve(self):
@@ -90,6 +91,36 @@ class AnonymisationTests(TestCase):
         self.assertEqual(restant, {pret_recent.pk: "10.0.0.1", notice_vieille.pk: None})
         for j in (pret_vieux, connexion_vieille, notice_tres_vieille):
             self.assertNotIn(j.pk, restant)
+
+    def test_lecteur_avec_pret_en_cours_non_supprimable(self):
+        from django.db.models import ProtectedError
+
+        _, (ex,) = ouvrage()
+        services.preter(ex, self.e, par=self.b)
+        with self.assertRaises(ProtectedError):
+            self.e.delete()
+
+    def test_toutes_les_actions_journalisees_sont_classees(self):
+        import ast
+        from pathlib import Path
+
+        racine = Path(__file__).resolve().parents[2]
+        actions = set()
+        for fichier in racine.rglob("*.py"):
+            if "tests" in fichier.parts or "migrations" in fichier.parts or fichier.name.startswith("tests"):
+                continue
+            for noeud in ast.walk(ast.parse(fichier.read_text(encoding="utf-8"))):
+                if isinstance(noeud, ast.Call) and getattr(noeud.func, "id", getattr(noeud.func, "attr", None)) == "journaliser" and noeud.args:
+                    actions |= {c.value for c in ast.walk(noeud.args[0]) if isinstance(c, ast.Constant) and isinstance(c.value, str)}
+        self.assertIn("connexion_sso_maj", actions)
+        inconnues = actions - set(conservation.ACTIONS_NOMINATIVES) - set(conservation.ACTIONS_NON_NOMINATIVES)
+        self.assertEqual(inconnues, set(), "classer ces actions dans conservation.py")
+
+    def test_connexion_ancienne_supprimee(self):
+        j = JournalActivite.objects.create(action="connexion_sso_maj", details="")
+        JournalActivite.objects.filter(pk=j.pk).update(horodatage=instant(date(2025, 6, 1)))
+        conservation.anonymiser(JOUR)
+        self.assertFalse(JournalActivite.objects.filter(pk=j.pk).exists())
 
     def test_idempotent(self):
         self.pret_rendu(date(2025, 1, 1))
@@ -121,10 +152,12 @@ class AnonymisationTests(TestCase):
 
     def test_statistiques_survivent_a_l_anonymisation(self):
         self.pret_rendu(date(2025, 1, 20))
+        r = Reservation.objects.create(notice=ouvrage()[0], lecteur=self.e, statut=StatutReservation.EXPIREE, creee_le=instant(date(2025, 1, 5)))
         avant = calculs.calculer(date(2025, 1, 1), date(2025, 1, 31))
         conservation.anonymiser(JOUR)
         apres = calculs.calculer(date(2025, 1, 1), date(2025, 1, 31))
-        for cle in ("prets_par_mois", "prets_par_categorie", "prets_par_entite", "plus_empruntes", "retards"):
+        self.assertEqual(avant["reservations"]["expirees"], 1)
+        for cle in ("prets_par_mois", "prets_par_categorie", "prets_par_entite", "plus_empruntes", "retards", "reservations"):
             self.assertEqual(avant[cle], apres[cle], cle)
         self.assertEqual((avant["lecteurs_actifs"], apres["lecteurs_actifs"]), (1, 0))
 
@@ -132,7 +165,7 @@ class AnonymisationTests(TestCase):
         self.pret_rendu(date(2025, 1, 1))
         sortie = StringIO()
         call_command("anonymiser", "--jour", "2026-12-06", stdout=sortie)
-        self.assertIn("1 prêt(s) anonymisé(s)", sortie.getvalue())
+        self.assertIn("1 prêt(s) et 0 réservation(s) anonymisé(s)", sortie.getvalue())
 
 
 class ConfidentialiteTests(TestCase):

@@ -145,8 +145,9 @@ PyMySQL — version épinglée, voir le commentaire de `base.py`).
   Écran `/circulation/regles/` réservé à `admin_bu`.
 - **Retard de N jours → suspension de N jours** à la suite de celle en cours ; pas d'amende.
 - **Jours ouverts** (`calendrier.py`) : fermé les jours de `CIRCULATION_JOURS_FERMES` (dimanche) et les périodes `Fermeture`
-  (écran `/circulation/fermetures/`, `admin_bu`). Échéance = `prochain_jour_ouvert`, retard = `jours_ouverts_entre`
-  (`Pret.jours_de_retard` y délègue), retrait = 3 jours ouverts. Ajouter une fermeture ne déplace aucune échéance.
+  (écran `/circulation/fermetures/`, `admin_bu`). Échéance = `prochain_jour_ouvert` ; tout ce qui juge un retard (`jours_de_retard`,
+  `regles.a_un_retard`, `renouveler`, `relancer`) part de `calendrier.echeance_effective(echeance)` (une échéance tombée
+  un jour fermé vaut le jour ouvert suivant), retrait = 3 jours ouverts. Ajouter une fermeture ne déplace aucune échéance.
   `settings/test.py` met `CIRCULATION_JOURS_FERMES = []` (suite indépendante du jour) : un test du calendrier fixe le sien.
 - **Réservation** seulement si rien n'est en rayon (DISPONIBLE sur un site ouvert) ; file FIFO ; au retour, l'exemplaire
   est mis de côté 3 jours pour le premier (`RESERVE`), puis passe au suivant (`expirer_reservations`). Prêter un exemplaire
@@ -165,9 +166,10 @@ PyMySQL — version épinglée, voir le commentaire de `base.py`).
   `services.preter`) : ils survivent à un changement de faculté et à l'anonymisation. Pas de `TruncMonth` (CONVERT_TZ
   sans tables de fuseaux sous MySQL) : mois regroupés en Python.
 - **`circulation.conservation.anonymiser(jour)`** (cron quotidien `anonymiser`) : 12 mois après le retour, `Pret.lecteur`
-  passe à NULL (sauf suspension en cours liée) ; réservations closes, suspensions finies, journal nominatif
-  (`ACTIONS_NOMINATIVES`) et IP effacés à 12 mois, reste du journal à 36. **Toute nouvelle action journalisée qui nomme
-  un lecteur va dans `ACTIONS_NOMINATIVES`.** Un prêt peut donc n'avoir plus de lecteur : ne jamais supposer
+  passe à NULL (sauf suspension en cours liée), `Reservation.lecteur` aussi pour une réservation close ; suspensions finies,
+  journal nominatif (`ACTIONS_NOMINATIVES`) et IP effacés à 12 mois, reste du journal (`ACTIONS_NON_NOMINATIVES`) à 36.
+  **Toute nouvelle action journalisée va dans l'une des deux listes** (un test balaie les appels à `journaliser`).
+  `Pret.lecteur` reste PROTECT : un lecteur qui a des prêts ne se supprime pas. Un prêt peut donc n'avoir plus de lecteur : ne jamais supposer
   `pret.lecteur` non nul hors des prêts en cours. Durées affichées sur `/confidentialite/` (à faire relire au juridique).
 
 ## API et courtier mobile (`apps/api`, `apps/comptes/courtier.py`, lot 6)

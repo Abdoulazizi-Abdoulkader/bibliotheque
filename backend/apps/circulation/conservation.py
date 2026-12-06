@@ -2,7 +2,7 @@
 
 Après `DONNEES_HISTORIQUE_MOIS` (12) : un prêt rendu est détaché de son lecteur (il garde
 catégorie, entité et cycle copiés pour les statistiques, et les agents qui l'ont traité) ;
-réservations closes et suspensions terminées sont supprimées ; les lignes du journal qui
+une réservation close, de même (12 mois après sa création) ; les suspensions terminées sont supprimées ; les lignes du journal qui
 nomment un lecteur (circulation, connexions) sont supprimées et l'adresse IP des autres
 effacée. Le reste du journal est supprimé après `JOURNAL_CONSERVATION_MOIS` (36).
 
@@ -24,8 +24,16 @@ from .models import ACTIVES, Pret, Reservation, Suspension
 # Actions du journal dont les détails désignent un lecteur.
 ACTIONS_NOMINATIVES = (
     "pret", "retour", "renouvellement", "perte", "reservation", "reservation_annulee", "reservation_expiree",
-    "mise_de_cote", "suspension", "suspension_levee", "connexion", "connexion_mobile", "connexion_sso_creation",
+    "mise_de_cote", "suspension", "suspension_levee", "connexion", "connexion_mobile", "connexion_sso_creation", "connexion_sso_maj",
     "deconnexion", "jetons_mobiles", "compte_ferme_par_fournisseur",
+)
+
+# Actes du personnel sur le fonds et l'organisation : gardés JOURNAL_CONSERVATION_MOIS.
+# Toute action journalisée figure dans l'une des deux listes (test_toutes_les_actions_journalisees_sont_classees).
+ACTIONS_NON_NOMINATIVES = (
+    "notice_creee", "notice_modifiee", "exemplaires_ajoutes", "statut_exemplaire", "ressource_ajoutee",
+    "ressource_modifiee", "ressource_retiree", "ressource_retablie", "site_cree", "site_ouvert", "site_ferme", "regle_circulation",
+    "regle_circulation_supprimee", "fermeture", "fermeture_supprimee", "habilitation_octroyee", "habilitation_retiree",
 )
 
 
@@ -53,7 +61,9 @@ def anonymiser(jour: date | None = None) -> dict:
             .exclude(pk__in=Pret.objects.filter(suspension_en_cours).values("pk"))
             .update(lecteur=None)
         )
-        reservations, _ = Reservation.objects.exclude(statut__in=ACTIVES).filter(creee_le__lt=avant).delete()
+        reservations = (
+            Reservation.objects.exclude(statut__in=ACTIVES).filter(lecteur__isnull=False, creee_le__lt=avant).update(lecteur=None)
+        )
         suspensions, _ = Suspension.objects.filter(
             Q(levee_le__lt=avant) | Q(levee_le__isnull=True, fin__lt=seuil)
         ).delete()

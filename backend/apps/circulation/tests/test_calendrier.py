@@ -6,7 +6,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from apps.circulation import calendrier, services
+from apps.circulation import calendrier, regles, services
 from apps.circulation.models import Fermeture, Pret, StatutReservation
 from apps.common.services import ServiceError
 
@@ -79,8 +79,23 @@ class CalendrierTests(TestCase):
         self.fermer(echeance, echeance + timedelta(days=5), "Grève")
         p.refresh_from_db()
         self.assertEqual(p.echeance, echeance)
-        self.assertEqual(p.jours_de_retard(echeance + timedelta(days=6)), 1)
+        # Rendu le jour de la réouverture : à l'heure (l'échéance tombait pendant la fermeture).
+        self.assertEqual(p.jours_de_retard(echeance + timedelta(days=6)), 0)
+        self.assertEqual(p.jours_de_retard(echeance + timedelta(days=7)), 1)
         self.assertEqual(services.relancer(echeance + timedelta(days=1))["retards"], 0)
+        self.assertEqual(services.relancer(echeance + timedelta(days=6))["retards"], 0)
+        self.assertFalse(regles.a_un_retard(p.lecteur, echeance + timedelta(days=3)))
+        self.assertFalse(regles.a_un_retard(p.lecteur, echeance + timedelta(days=6)))
+        self.assertTrue(regles.a_un_retard(p.lecteur, echeance + timedelta(days=7)))
+
+    def test_echeance_un_dimanche_rendue_le_lundi(self):
+        with self.settings(CIRCULATION_JOURS_FERMES=[6]):
+            _, (ex,) = ouvrage()
+            p = services.preter(ex, etudiant(), par=self.b)
+            Pret.objects.filter(pk=p.pk).update(echeance=date(2026, 12, 6))  # dimanche, prêt antérieur au calendrier
+            p.refresh_from_db()
+            self.assertEqual(p.jours_de_retard(date(2026, 12, 7)), 0)
+            self.assertEqual(p.jours_de_retard(date(2026, 12, 8)), 1)
 
     def test_dates_invalides(self):
         with self.assertRaises(ServiceError) as e:
