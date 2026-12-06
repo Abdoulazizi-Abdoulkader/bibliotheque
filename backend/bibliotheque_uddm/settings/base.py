@@ -187,8 +187,8 @@ SIMPLE_JWT = {
 # ─── Apps mobiles (courtier de connexion) ───────────────────────────────────
 # Schéma de retour de chaque app hôte, comparé à l'identique, et le seul fournisseur admis.
 APPS_MOBILES = {
-    "etudiant": {"retour": "uddmescolarite://bibliotheque/connexion", "fournisseur": "escolarite"},
-    "agent": {"retour": "sysuddm://bibliotheque/connexion", "fournisseur": "ent"},
+    "etudiant": {"retour": "uddmescolarite://uddm/bibliotheque/connexion", "fournisseur": "escolarite"},
+    "agent": {"retour": "sysuddm://uddm/bibliotheque/connexion", "fournisseur": "ent"},
 }
 
 # ─── Sessions ───────────────────────────────────────────────────────────────

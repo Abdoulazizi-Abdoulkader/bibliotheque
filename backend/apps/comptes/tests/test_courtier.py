@@ -17,7 +17,7 @@ from .test_oidc import DEUX_FOURNISSEURS
 
 VERIFICATEUR = "v" * 64
 DEFI = base64.urlsafe_b64encode(hashlib.sha256(VERIFICATEUR.encode()).digest()).rstrip(b"=").decode()
-RETOUR_ETUDIANT = "uddmescolarite://bibliotheque/connexion"
+RETOUR_ETUDIANT = "uddmescolarite://uddm/bibliotheque/connexion"
 
 
 def depart(client, fournisseur="escolarite", **params):
@@ -41,7 +41,7 @@ class CourtierTests(TestCase):
     def params(self, reponse):
         self.assertEqual(reponse.status_code, 302)
         url = reponse["Location"]
-        self.assertTrue(url.startswith(RETOUR_ETUDIANT + "?") or url.startswith("sysuddm://bibliotheque/connexion?"), url)
+        self.assertTrue(url.startswith(RETOUR_ETUDIANT + "?") or url.startswith("sysuddm://uddm/bibliotheque/connexion?"), url)
         return {k: v[0] for k, v in parse_qs(urlparse(url).query).items()}
 
     def test_depart_redirige_vers_le_fournisseur_et_retient_l_app(self):
@@ -113,3 +113,15 @@ class CourtierTests(TestCase):
         self.assertFalse(r["Location"].startswith("uddm"))
         self.assertEqual(int(self.client.session["_auth_user_id"]), Lecteur.objects.get().pk)
         self.assertFalse(CodeEchange.objects.exists())
+
+
+class RetourVersAppTests(TestCase):
+    def test_chemin_du_retour_est_la_route_du_paquet(self):
+        """go_router retire l'hôte du schéma : le chemin du lien doit être la route du paquet, sans redirection."""
+        from django.conf import settings
+
+        for app, declaree in settings.APPS_MOBILES.items():
+            with self.subTest(app):
+                lien = urlparse(declaree["retour"])
+                self.assertEqual(lien.path, "/bibliotheque/connexion")
+                self.assertEqual(lien.netloc, "uddm")

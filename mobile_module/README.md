@@ -1,7 +1,7 @@
 # bibliotheque_uddm
 
 Écrans Bibliothèque de l'UDDM, écrits une fois et intégrés à l'app étudiante (`Apps/mobile`) et à l'app agent
-(`SysUDDM/mobile`) : connexion par le courtier, recherche, notice, réservation, mon compte, lecture PDF.
+(`SysUDDM/mobile_agent`) : connexion par le courtier, recherche, notice, réservation, mon compte, lecture PDF.
 Contrat avec le backend : `../docs/api-v1.md`.
 
 ## Développer
@@ -87,8 +87,8 @@ for (final r in routesBibliotheque())
 
 ### 4. Retour du courtier (lien profond)
 
-Le courtier renvoie le navigateur vers `uddmescolarite://bibliotheque/connexion?code=…` (étudiant) ou
-`sysuddm://bibliotheque/connexion?code=…` (agent), ou `…?erreur=…&message=…`.
+Le courtier renvoie le navigateur vers `uddmescolarite://uddm/bibliotheque/connexion?code=…` (étudiant) ou
+`sysuddm://uddm/bibliotheque/connexion?code=…` (agent), ou `…?erreur=…&message=…`.
 
 - **Android** (`AndroidManifest.xml`, activité principale) :
 
@@ -98,32 +98,19 @@ Le courtier renvoie le navigateur vers `uddmescolarite://bibliotheque/connexion?
     <action android:name="android.intent.action.VIEW" />
     <category android:name="android.intent.category.DEFAULT" />
     <category android:name="android.intent.category.BROWSABLE" />
-    <data android:scheme="uddmescolarite" android:host="bibliotheque" android:pathPrefix="/connexion" />
+    <data android:scheme="uddmescolarite" android:host="uddm" android:pathPrefix="/bibliotheque/connexion" />
   </intent-filter>
   ```
 
 - **iOS** (`Info.plist`) : `CFBundleURLTypes` → `CFBundleURLSchemes` = `uddmescolarite` (ou `sysuddm`), et
   `FlutterDeepLinkingEnabled` = `YES`.
-- go_router reçoit alors `/connexion?…` : **l'hôte du schéma (`bibliotheque`) est retiré**. Rediriger vers la route du
-  paquet en gardant la requête :
-
-  ```dart
-  redirect: (context, etat) => etat.uri.path == '/connexion'
-      ? Uri(path: '/bibliotheque/connexion', queryParameters: etat.uri.queryParameters).toString()
-      : null,
-  ```
-
-  Vérifier que `/connexion` n'est pas déjà une route de l'app ; sinon choisir un autre chemin dans `APPS_MOBILES`
-  (backend) et dans le filtre ci-dessus.
-
-- **Cette règle passe avant toute autre redirection de l'hôte.** Les deux apps ont déjà une redirection globale
-  (authentification, écran de démarrage) : l'insérer **en tête** de celle-ci, et ne jamais renvoyer `/connexion?…` ni
-  `/bibliotheque/connexion?…` vers l'écran de démarrage ou l'accueil.
-- **Démarrage à froid** (l'app avait été tuée pendant la connexion, cas courant sur Android) : le lien arrive alors que
-  l'app charge encore sa propre session. Dans SysUDDM, `authState.isLoading` renvoie vers `/splash` puis `/home`, et le
-  code serait perdu. L'écran de démarrage doit conserver la destination demandée (par exemple
-  `/splash?suite=<lieu encodé>`) et y aller une fois chargé ; ou la règle bibliothèque, évaluée en premier, laisse
-  passer `/bibliotheque/connexion` sans attendre l'authentification de l'hôte (l'écran du paquet n'en dépend pas).
+- go_router retire l'hôte du schéma (`uddm`) et reçoit `/bibliotheque/connexion?…` : **c'est directement la route du
+  paquet**, aucune redirection n'est à écrire. Le chemin ne heurte pas `/connexion`, l'écran de connexion de l'app agent.
+- **Cette route passe avant toute garde de l'hôte.** Les deux apps ont une redirection globale (authentification,
+  présentation, candidature) : y laisser passer `/bibliotheque/connexion` **en tête**, même pendant la restauration de
+  la session de l'hôte ou sans utilisateur connecté. Au démarrage à froid (l'app avait été tuée pendant la connexion,
+  cas courant sur Android), le lien arrive pendant que l'app charge encore sa session ; un renvoi vers la connexion de
+  l'hôte ou l'accueil perdrait le code. L'écran du paquet ne dépend pas de l'authentification de l'hôte.
 - Le code du courtier vit 60 s : la redirection ne doit pas attendre une action du lecteur.
 
 L'écran de connexion échange le code (vérificateur PKCE relu dans le stockage : l'app peut avoir été tuée pendant la

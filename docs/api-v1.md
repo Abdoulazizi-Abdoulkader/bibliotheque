@@ -35,8 +35,8 @@ L'app ne parle jamais à l'eScolarité ni à l'ENT : elle passe par le navigateu
 
    | `app` | `fournisseur` | schéma de retour (réglage `APPS_MOBILES`) |
    |---|---|---|
-   | `etudiant` | `escolarite` | `uddmescolarite://bibliotheque/connexion` |
-   | `agent` | `ent` | `sysuddm://bibliotheque/connexion` |
+   | `etudiant` | `escolarite` | `uddmescolarite://uddm/bibliotheque/connexion` |
+   | `agent` | `ent` | `sysuddm://uddm/bibliotheque/connexion` |
 
    Demande invalide (app inconnue, fournisseur non apparié ou non configuré, défi absent ou mal formé, méthode autre
    que `S256`) : **400** en texte, aucune redirection.

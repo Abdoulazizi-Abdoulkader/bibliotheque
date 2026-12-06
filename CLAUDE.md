@@ -10,7 +10,7 @@ pour les étudiants et le personnel. Les lecteurs extérieurs viendront plus tar
 
 - **Backend** : Django + DRF sous `backend/` (projet `bibliotheque_uddm`).
 - **Mobile** : pas d'app dédiée. Un paquet Flutter partagé (`mobile_module/`, lot 7) est intégré à
-  l'app étudiante (`../Apps/mobile`) et à l'app agent (`../SysUDDM/mobile`).
+  l'app étudiante (`../Apps/mobile`) et à l'app agent (`../SysUDDM/mobile_agent`).
 - **Conception** : `docs/superpowers/specs/2026-12-06-bibliotheque-design.md`. Plans : `docs/superpowers/plans/`.
 
 ## Commandes
@@ -241,21 +241,27 @@ PyMySQL — version épinglée, voir le commentaire de `base.py`).
 - Les sélecteurs (`circulation.selectors.fiche`, `etat_reservation`, `catalogue.selectors.ressources_listees`) servent le
   web et l'API : une règle ne s'écrit qu'une fois.
 
-## Paquet mobile (`mobile_module/`, lot 7)
+## Paquet mobile (`mobile_module/`, lots 7 et 7b)
 
-- Paquet `bibliotheque_uddm` (Flutter, Riverpod 2, dio) + app démo `example/` (mode factice par défaut). Commandes :
-  `cd mobile_module && flutter analyze && flutter test`, puis `cd example && flutter test`. `README.md` = guide
-  d'intégration du lot 7b (scope, routes go_router 12/14, lien profond, `get_web_login_link`).
+- Paquet `bibliotheque_uddm` (Flutter pur, dio ; **ni Riverpod, ni go_router, ni url_launcher**, flutter_secure_storage
+  de 9 à 11 : l'app étudiante est en Riverpod 2 / stockage 9, l'app agent en Riverpod 3 / stockage 11 ; `test/dependances_test.dart`
+  le vérifie) + app démo `example/` (mode factice par défaut). Commandes : `cd mobile_module && flutter analyze && flutter test`,
+  puis `cd example && flutter test`. `README.md` = guide d'intégration (scope, routes, lien profond, connexion étudiante).
 - **Contrat** : `test/fixtures/*.json` sont comparées aux réponses réelles par `apps/api/tests/test_contrat_mobile.py`.
   Une route ou un champ nouveau de l'API → fixture + modèle (`lib/src/modeles.dart`) + `ClientBibliotheque` (dio **et**
   `ClientBibliothequeFactice`, mêmes codes d'erreur) + `docs/api-v1.md`.
-- Pas de go_router, d'url_launcher ni de génération de code dans le paquet : l'hôte fournit `HoteBibliotheque`
-  (navigateur, navigation) et place un `BibliothequeScope` au-dessus de son `Navigator`. Tout fournisseur Riverpod qui lit
-  `hoteProvider` (même indirectement) déclare ses `dependencies`, sinon il lit le scope racine et lève `StateError`.
+- **État** : `BibliothequeScope` (dans `MaterialApp.builder` de l'hôte) crée une fois coffre, client et
+  `SessionBibliotheque` (`ChangeNotifier`) ; les écrans lisent `BibliothequeScope.of(context)` (abonné) ou `.lire` (sans
+  abonnement, `initState` et rappels). Notice et compte rechargent quand `session.generation` change (autre lecteur).
+  Jamais `setState(() => _x = unFuture)` : Flutter refuse un rappel qui renvoie un Future (corps en bloc).
+- **Connexion** : retour du courtier sur `<schéma>://uddm/bibliotheque/connexion` (`APPS_MOBILES`) ; go_router retire l'hôte
+  et reçoit la route du paquet. L'hôte la laisse passer avant toute garde. `HoteBibliotheque.ouvrirConnexion(courtier, defi)` :
+  l'app étudiante passe par `get_web_login_link` (`suite=bibliotheque_mobile`, `code_challenge`, lot 21 de l'eScolarité),
+  sans second mot de passe.
 - Jetons sous les clés `bibliotheque_uddm.*`, dans le `FlutterSecureStorage` **de l'hôte et avec ses options** (`HoteBibliotheque.stockage` : deux modes Android mêlés migrent les clés) ; `deconnecterBibliotheque(hote)` à la déconnexion de l'hôte ; rafraîchissement unique sur 401 (`QueuedInterceptor`) ;
   vérificateur PKCE stocké avec son heure (10 min) car Android peut tuer l'app pendant la connexion.
 - Adresse signée d'un fichier : redemandée à chaque ouverture, jamais journalisée ; PDF gardé en mémoire (pdfx, Android/iOS
-  seulement : l'afficheur se surcharge par `afficheurPdfProvider`).
+  seulement : l'afficheur se surcharge par `HoteBibliotheque.afficheurPdf`).
 - Tests d'écran : `test/support/hote_double.dart` (`HoteTest.app_`, `verifierAccessibilite` = cibles tactiles, libellés,
   contraste, **avant** tout défilement) ; doubles hors du motif `*_test.dart`.
 

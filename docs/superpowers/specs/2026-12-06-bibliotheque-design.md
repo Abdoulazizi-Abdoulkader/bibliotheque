@@ -27,7 +27,7 @@ Ce qui existe déjà et fixe le cadre :
 | Nature | Catalogue unique papier + numérique (**choix de l'utilisateur**) | papier seul / numérique seul |
 | Backend | Projet Django autonome dans `bibliotheque/` | app dans SysUDDM : les étudiants n'y ont pas de compte, contredit le lot 18 |
 | Connexion étudiants | OIDC eScolarité (**choix de l'utilisateur**) | matricule vérifié en base, inscription au guichet |
-| Mobile | **Écrans natifs dans les deux apps existantes** — app étudiante (`Apps/mobile`) et app agent (`SysUDDM/mobile`) — via un **paquet Flutter partagé** (**choix de l'utilisateur**, revenu sur l'app dédiée : adoption, apps déjà installées et connectées) | app dédiée (une installation de plus) ; simple entrée vers le web |
+| Mobile | **Écrans natifs dans les deux apps existantes** — app étudiante (`Apps/mobile`) et app agent (`SysUDDM/mobile_agent`) — via un **paquet Flutter partagé** (**choix de l'utilisateur**, revenu sur l'app dédiée : adoption, apps déjà installées et connectées) | app dédiée (une installation de plus) ; simple entrée vers le web |
 
 ## Objectifs / non-objectifs
 
@@ -50,13 +50,15 @@ Ce qui existe déjà et fixe le cadre :
   réglages (`OIDC_FOURNISSEURS`). Le backend est le seul client confidentiel déclaré chez chaque fournisseur.
 - **Mobile — le backend sert de courtier** *(mon choix)* : l'app hôte ouvre `/auth/mobile/<fournisseur>/?app=<hote>`
   dans le navigateur système ; à la fin du flux OIDC le backend redirige vers le schéma **déclaré** de l'app hôte
-  (liste blanche `APPS_MOBILES`, ex. `uddmescolarite://bibliotheque/connexion?code=…`, comparé à l'identique) avec un
+  (liste blanche `APPS_MOBILES`, ex. `uddmescolarite://uddm/bibliotheque/connexion?code=…`, comparé à l'identique) avec un
   code 60 s à usage unique ; l'app l'échange contre un couple JWT bibliothèque (SimpleJWT) sur
   `/api/v1/auth/echange/`. Aucune app publique à déclarer chez l'eScolarité ni chez l'ENT.
-  **Sans ressaisie du mot de passe** : côté étudiant, l'app passe d'abord par `get_web_login_link` (lot 18, ouvre la
-  session eScolarité dans le navigateur) ; côté agent, **SysUDDM n'a pas d'équivalent** — l'agent saisit une fois son
-  mot de passe ENT dans le navigateur, sauf à ajouter à SysUDDM un lien de connexion à usage unique (petit lot SysUDDM,
-  optionnel, à décider).
+  **Sans ressaisie du mot de passe** : côté étudiant, l'app appelle `get_web_login_link` avec `suite=bibliotheque_mobile`
+  et son défi PKCE (lot 21 de l'eScolarité). Le lien ouvre la session eScolarité dans le navigateur, puis renvoie au
+  courtier avec ce défi, et l'OIDC trouve la session ouverte. Côté agent, **SysUDDM n'a pas d'équivalent** : l'agent
+  saisit une fois son mot de passe ENT dans le navigateur, sauf à ajouter à SysUDDM un lien de connexion à usage unique
+  (petit lot SysUDDM, optionnel, à décider). Retour vers l'app : `<schéma>://uddm/bibliotheque/connexion` ; go_router
+  retire l'hôte et reçoit directement la route du paquet (lot 7b).
 - **Droits du personnel de la bibliothèque octroyés localement** (`Habilitation` : `bibliothecaire`, `admin_bu`) par un
   `admin_bu` ; aucune fonction SysUDDM ne les confère. Commande `manage.py amorcer_admin` pour le premier compte.
 - Étudiant non inscrit à l'année courante : se connecte, consulte le catalogue, **ne peut ni emprunter ni réserver**.
@@ -133,7 +135,7 @@ bibliotheque/
 5. **Circulation** : règles, prêts, retours, réservations, suspensions, guichet, crons.
 6. **API DRF + courtier mobile** (JWT, échange de code).
 7. **Paquet Flutter `bibliotheque_uddm`** (avec app démo mock).
-7b. **Intégration** dans `Apps/mobile` puis `SysUDDM/mobile` (entrée de menu, routes, lien profond) — modifie deux
+7b. **Intégration** dans `Apps/mobile` puis `SysUDDM/mobile_agent` (entrée de menu, routes, lien profond) — modifie deux
    autres dépôts, chacun dans sa propre livraison.
 8. **Déploiement o2switch** et déclaration des clients chez l'eScolarité (`client_oidc.php creer bibliotheque`) et
    l'ENT (`manage.py client_sso creer`) — **dépend du déploiement du lot 18**.
