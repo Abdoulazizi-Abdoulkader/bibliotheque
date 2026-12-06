@@ -9,7 +9,14 @@
 <body>
   <header class="entete">
     <a class="marque" href="{% url 'accueil' %}">Bibliothèque numérique — UDDM</a>
-    <nav class="compte">{% block compte %}{% endblock %}</nav>
+    <nav class="compte">
+      {% if user.is_authenticated %}
+      <span>{{ user }}</span>
+      <form method="post" action="{% url 'comptes:deconnexion' %}" class="en-ligne">{% csrf_token %}<button type="submit">Se déconnecter</button></form>
+      {% else %}
+      <a href="{% url 'comptes:connexion' %}">Se connecter</a>
+      {% endif %}
+    </nav>
   </header>
   {% if messages %}
   <ul class="messages">

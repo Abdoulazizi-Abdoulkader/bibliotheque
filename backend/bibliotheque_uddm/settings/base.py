@@ -124,3 +124,23 @@ MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
 AUTH_USER_MODEL = "comptes.Lecteur"
 LOGIN_URL = "comptes:connexion"
+LOGIN_REDIRECT_URL = "accueil"
+
+# ─── Connexion unique (OIDC) ────────────────────────────────────────────────
+# Un fournisseur sans CLIENT_ID n'est pas proposé. Clients à déclarer :
+#   eScolarité : php outils/client_oidc.php creer bibliotheque … --retour=<site>/comptes/oidc/escolarite/retour/
+#   ENT        : python manage.py client_sso creer …  (retour <site>/comptes/oidc/ent/retour/)
+OIDC_FOURNISSEURS = {
+    "escolarite": {
+        "libelle": "Étudiant — eScolarité",
+        "metadata": config("ESCOLARITE_OIDC_METADATA", default=""),
+        "client_id": config("ESCOLARITE_OIDC_CLIENT_ID", default=""),
+        "client_secret": config("ESCOLARITE_OIDC_CLIENT_SECRET", default=""),
+    },
+    "ent": {
+        "libelle": "Personnel — ENT",
+        "metadata": config("ENT_OIDC_METADATA", default=""),
+        "client_id": config("ENT_OIDC_CLIENT_ID", default=""),
+        "client_secret": config("ENT_OIDC_CLIENT_SECRET", default=""),
+    },
+}

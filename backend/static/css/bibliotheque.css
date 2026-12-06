@@ -7,3 +7,9 @@ main { max-width: 64rem; margin: 2rem auto; padding: 0 1.5rem; }
 .message { padding: .6rem .9rem; border-radius: .3rem; background: #eef3f7; }
 .message.error { background: #fbe9e7; }
 .message.success { background: #e8f5e9; }
+.compte { display: flex; gap: 1rem; align-items: center; color: #fff; }
+.en-ligne { display: inline; }
+.en-ligne button { background: none; border: 1px solid #fff; border-radius: .3rem; padding: .3rem .7rem; cursor: pointer; }
+.fournisseurs { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 1rem; }
+.bouton { display: inline-block; padding: .8rem 1.4rem; border-radius: .4rem; background: #0b4f6c; color: #fff; text-decoration: none; font-weight: 600; }
+.discret { margin-top: 2rem; font-size: .9rem; }

@@ -1,16 +1,115 @@
 from django.contrib import messages
+from django.contrib.auth import login, logout
+from django.contrib.auth.forms import AuthenticationForm
+from django.contrib.auth.views import LoginView
+from django.core.exceptions import ValidationError
 from django.db.models import Q
+from django.http import Http404
 from django.shortcuts import redirect, render
+from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.http import require_POST
 
+from apps.common.journal import journaliser
 from apps.common.services import ServiceError
 
+from . import oidc
 from .forms import HabilitationForm
 from .habilitations import habilitation_requise, octroyer, retirer
-from .models import Habilitation, Lecteur, Module
+from .models import Fournisseur, Habilitation, Lecteur, Module
+from .services import synchroniser_lecteur
+
+CLE_SUIVANT = "connexion_suivant"
+CLE_FOURNISSEUR = "fournisseur_connexion"
+
+MESSAGES_ERREUR = {
+    "annule": "La connexion a été annulée.",
+    "etat_invalide": "La demande de connexion a expiré ou a déjà servi. Recommencez.",
+    "indisponible": "Service de connexion indisponible, réessayez plus tard.",
+}
+
+
+def _retenir_suivant(request):
+    suivant = request.GET.get("next")
+    if suivant:
+        request.session[CLE_SUIVANT] = suivant
+
+
+def _suivant_sur(request, suivant):
+    if suivant and url_has_allowed_host_and_scheme(
+        suivant, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    ):
+        return suivant
+    return reverse("accueil")
 
 
 def connexion(request):
-    return render(request, "comptes/connexion.html")
+    _retenir_suivant(request)
+    return render(request, "comptes/connexion.html", {"fournisseurs": oidc.fournisseurs_actifs()})
+
+
+def oidc_debut(request, fournisseur):
+    if not oidc.est_actif(fournisseur):
+        raise Http404
+    _retenir_suivant(request)
+    retour = request.build_absolute_uri(reverse("comptes:oidc_retour", args=[fournisseur]))
+    try:
+        return oidc.rediriger_vers(request, fournisseur, retour)
+    except oidc.ErreurConnexion as e:
+        messages.error(request, MESSAGES_ERREUR[e.code])
+        return redirect("comptes:connexion")
+
+
+def oidc_retour(request, fournisseur):
+    if not oidc.est_actif(fournisseur):
+        raise Http404
+    try:
+        lecteur = synchroniser_lecteur(fournisseur, oidc.terminer(request, fournisseur))
+    except oidc.ErreurConnexion as e:
+        messages.error(request, MESSAGES_ERREUR[e.code])
+        return redirect("comptes:connexion")
+    except ServiceError as e:
+        messages.error(request, e.message)
+        return redirect("comptes:connexion")
+    suivant = request.session.pop(CLE_SUIVANT, None)
+    login(request, lecteur, backend="django.contrib.auth.backends.ModelBackend")
+    request.session[CLE_FOURNISSEUR] = fournisseur
+    journaliser("connexion", acteur=lecteur, details=fournisseur, request=request)
+    return redirect(_suivant_sur(request, suivant))
+
+
+class FormulaireConnexionLocale(AuthenticationForm):
+    def confirm_login_allowed(self, user):
+        super().confirm_login_allowed(user)
+        if user.fournisseur != Fournisseur.LOCAL:
+            raise ValidationError(
+                "Ce compte se connecte par l'eScolarité ou l'ENT, pas par mot de passe.", code="compte_sso"
+            )
+
+
+class ConnexionLocale(LoginView):
+    template_name = "comptes/connexion_locale.html"
+    authentication_form = FormulaireConnexionLocale
+
+    def form_valid(self, form):
+        reponse = super().form_valid(form)
+        self.request.session[CLE_FOURNISSEUR] = Fournisseur.LOCAL
+        journaliser("connexion", acteur=form.get_user(), details="local", request=self.request)
+        return reponse
+
+
+@require_POST
+def deconnexion(request):
+    fournisseur = request.session.get(CLE_FOURNISSEUR)
+    if request.user.is_authenticated:
+        journaliser("deconnexion", acteur=request.user, details=fournisseur or "", request=request)
+    logout(request)
+    accueil = reverse("accueil")
+    if fournisseur in (Fournisseur.ESCOLARITE, Fournisseur.ENT):
+        fin = oidc.url_fin_de_session(fournisseur, request.build_absolute_uri(accueil))
+        if fin:
+            return redirect(fin)
+    return redirect(accueil)
 
 
 @habilitation_requise(Module.ADMIN_BU)

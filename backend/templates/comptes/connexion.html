@@ -2,4 +2,15 @@
 {% block title %}Connexion — Bibliothèque numérique{% endblock %}
 {% block contenu %}
 <h1>Connexion</h1>
+{% if fournisseurs %}
+<p>Connectez-vous avec le compte que vous utilisez déjà à l'université.</p>
+<ul class="fournisseurs">
+  {% for code, libelle in fournisseurs %}
+  <li><a class="bouton" href="{% url 'comptes:oidc_debut' code %}">{{ libelle }}</a></li>
+  {% endfor %}
+</ul>
+{% else %}
+<p>Connexion unique non configurée : aucun service de connexion de l'université n'est encore relié à la bibliothèque.</p>
+{% endif %}
+<p class="discret"><a href="{% url 'comptes:connexion_locale' %}">Compte local</a></p>
 {% endblock %}
