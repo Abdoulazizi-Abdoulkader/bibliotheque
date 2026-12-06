@@ -8,6 +8,7 @@ urlpatterns = [
     path("comptes/", include("apps.comptes.urls")),
     path("auth/mobile/<str:fournisseur>/", views_mobile.mobile_debut, name="mobile_debut"),
     path("catalogue/", include("apps.catalogue.urls")),
+    path("gestion/statistiques/", include("apps.statistiques.urls")),
     path("gestion/", include("apps.catalogue.urls_gestion")),
     path("circulation/", include("apps.circulation.urls")),
     path("api/v1/", include("apps.api.urls")),

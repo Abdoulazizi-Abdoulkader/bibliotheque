@@ -82,6 +82,16 @@ def _refus(lecteur, pour: str) -> None:
 
 # ─── Prêt ───────────────────────────────────────────────────────────────────
 
+def copie_du_lecteur(lecteur) -> dict:
+    """Ce que le prêt garde du lecteur pour les statistiques."""
+    return {
+        "categorie_lecteur": lecteur.categorie,
+        "entite_code": lecteur.entite_code,
+        "entite_libelle": lecteur.entite_libelle,
+        "cycle": lecteur.cycle,
+    }
+
+
 def preter(exemplaire, lecteur, *, par) -> Pret:
     """Prête l'exemplaire : disponible, ou mis de côté pour ce lecteur."""
     exiger_droit(par)
@@ -106,7 +116,8 @@ def preter(exemplaire, lecteur, *, par) -> Pret:
         try:
             with transaction.atomic():
                 pret = Pret.objects.create(
-                    exemplaire=ex, lecteur=lecteur, echeance=timezone.localdate() + timedelta(days=regle.duree_jours), prete_par=par
+                    exemplaire=ex, lecteur=lecteur, echeance=timezone.localdate() + timedelta(days=regle.duree_jours), prete_par=par,
+                    **copie_du_lecteur(lecteur),
                 )
         except IntegrityError:
             raise ServiceError("Cet exemplaire est déjà prêté.", code="exemplaire_indisponible") from None

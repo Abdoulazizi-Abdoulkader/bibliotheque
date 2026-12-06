@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Statistiques — Bibliothèque numérique{% endblock %}
+{% block contenu %}
+<h1>Statistiques de la bibliothèque</h1>
+<form method="get" class="actions">
+  <label>Du <input type="date" name="debut" value="{{ debut|date:'Y-m-d' }}"></label>
+  <label>au <input type="date" name="fin" value="{{ fin|date:'Y-m-d' }}"></label>
+  <button type="submit">Afficher</button>
+  <a href="?debut={{ debut|date:'Y-m-d' }}&amp;fin={{ fin|date:'Y-m-d' }}&amp;format=xlsx">Télécharger en Excel</a>
+</form>
+<p class="meta">Période du {{ debut|date:"d/m/Y" }} au {{ fin|date:"d/m/Y" }}. Par défaut : l'année universitaire en cours.</p>
+
+<h2>Synthèse</h2>
+<ul>
+  <li>{{ stats.lecteurs_actifs }} lecteur(s) ayant emprunté (indicatif : les prêts anonymisés n'y figurent plus).</li>
+  <li>{{ stats.retards.retours }} retour(s), dont {{ stats.retards.rendus_en_retard }} en retard ({% widthratio stats.retards.taux 1 100 %} %).</li>
+  <li>Réservations créées : {{ stats.reservations.creees }} — honorées {{ stats.reservations.honorees }}, expirées {{ stats.reservations.expirees }}, annulées {{ stats.reservations.annulees }}.</li>
+</ul>
+
+<h2>Prêts par mois</h2>
+<table>
+  <thead><tr><th scope="col">Mois</th><th scope="col">Prêts</th><th scope="col">Retours</th></tr></thead>
+  <tbody>{% for l in stats.prets_par_mois %}<tr><td>{{ l.mois }}</td><td>{{ l.prets }}</td><td>{{ l.retours }}</td></tr>{% endfor %}</tbody>
+</table>
+
+<h2>Prêts par catégorie de lecteur</h2>
+<table>
+  <thead><tr><th scope="col">Catégorie</th><th scope="col">Prêts</th></tr></thead>
+  <tbody>{% for l in stats.prets_par_categorie %}<tr><td>{{ l.categorie }}</td><td>{{ l.prets }}</td></tr>{% empty %}<tr><td colspan="2">Aucun prêt sur la période.</td></tr>{% endfor %}</tbody>
+</table>
+
+<h2>Prêts par entité</h2>
+<table>
+  <thead><tr><th scope="col">Entité</th><th scope="col">Prêts</th></tr></thead>
+  <tbody>{% for l in stats.prets_par_entite %}<tr><td>{{ l.entite }}</td><td>{{ l.prets }}</td></tr>{% empty %}<tr><td colspan="2">Aucun prêt sur la période.</td></tr>{% endfor %}</tbody>
+</table>
+
+<h2>Ouvrages les plus empruntés</h2>
+<ol>{% for l in stats.plus_empruntes %}<li>{{ l.titre }} — {{ l.prets }} prêt(s)</li>{% empty %}<li>Aucun prêt sur la période.</li>{% endfor %}</ol>
+
+<h2>Documents numériques les plus consultés</h2>
+<ol>{% for l in stats.plus_consultes %}<li>{{ l.titre }} ({{ l.document }}) — {{ l.consultations }} consultation(s)</li>{% empty %}<li>Aucune consultation sur la période.</li>{% endfor %}</ol>
+
+<h2>Fonds (à ce jour)</h2>
+<p>{{ stats.fonds.notices }} notice(s), {{ stats.fonds.ressources_numeriques }} document(s) numérique(s) en ligne.</p>
+<table>
+  <thead><tr><th scope="col">Statut</th><th scope="col">Exemplaires</th></tr></thead>
+  <tbody>{% for l in stats.fonds.exemplaires_par_statut %}<tr><td>{{ l.statut }}</td><td>{{ l.exemplaires }}</td></tr>{% endfor %}</tbody>
+</table>
+<table>
+  <thead><tr><th scope="col">Site</th><th scope="col">Exemplaires (hors perdus et retirés)</th></tr></thead>
+  <tbody>{% for l in stats.fonds.exemplaires_par_site %}<tr><td>{{ l.site }}</td><td>{{ l.exemplaires }}</td></tr>{% endfor %}</tbody>
+</table>
+{% endblock %}

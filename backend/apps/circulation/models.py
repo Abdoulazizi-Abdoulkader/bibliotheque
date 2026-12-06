@@ -50,6 +50,12 @@ class Pret(models.Model):
     derniere_relance = models.DateField(null=True, blank=True)
     prete_par = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     rendu_par = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    # Copiés du lecteur au moment du prêt : les statistiques gardent l'état de ce jour-là,
+    # et survivent à l'anonymisation du prêt.
+    categorie_lecteur = models.CharField("catégorie du lecteur", max_length=20, choices=Categorie.choices, blank=True)
+    entite_code = models.CharField(max_length=50, blank=True)
+    entite_libelle = models.CharField(max_length=200, blank=True)
+    cycle = models.CharField(max_length=50, blank=True)
     # 1 tant que le prêt est en cours, NULL ensuite. MariaDB n'a pas d'index partiel (une
     # UniqueConstraint(condition=…) y serait ignorée) : l'unicité (exemplaire, en_cours_cle)
     # tient lieu de « un seul prêt en cours par exemplaire », les NULL ne se heurtant pas.
