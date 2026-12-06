@@ -4,6 +4,7 @@ Lecture seule. Une erreur de protocole est un XML `<error>` en HTTP 200, jamais 
 Pagination par jeton signé (24 h) : 100 enregistrements par page.
 """
 
+import re
 import xml.etree.ElementTree as ET
 from datetime import date, datetime, time, timedelta, timezone as tz
 
@@ -51,10 +52,18 @@ def _q(nom, ns=OAI):
     return f"{{{ns}}}{nom}"
 
 
+# Caractères interdits en XML 1.0 (un résumé copié d'un PDF peut contenir un saut de page) : retirés.
+INTERDITS_XML = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]")
+
+
+def _propre(valeur) -> str:
+    return INTERDITS_XML.sub("", str(valeur))
+
+
 def _sous(parent, nom, texte=None, ns=OAI, **attributs):
-    e = ET.SubElement(parent, _q(nom, ns), {k: str(v) for k, v in attributs.items()})
+    e = ET.SubElement(parent, _q(nom, ns), {k: _propre(v) for k, v in attributs.items()})
     if texte is not None:
-        e.text = str(texte)
+        e.text = _propre(texte)
     return e
 
 
@@ -73,7 +82,7 @@ def _depots():
 def _depot_par_identifiant(identifiant: str):
     prefixe = f"oai:{settings.OAI_DOMAINE}:depot/"
     pk = identifiant[len(prefixe):] if identifiant.startswith(prefixe) else ""
-    depot = _depots().filter(pk=int(pk)).first() if pk.isdigit() else None
+    depot = _depots().filter(pk=int(pk)).first() if re.fullmatch(r"[0-9]{1,18}", pk) else None
     if depot is None:
         raise ErreurOai("idDoesNotExist", "Identifiant inconnu.")
     return depot
@@ -240,7 +249,7 @@ def point_d_acces(request):
     try:
         args = _lire_arguments(donnees)
         for k, v in args.items():
-            requete.set(k, v)
+            requete.set(k, _propre(v))
         VERBES[args["verb"]](racine, request, args)
     except ErreurOai as e:
         if e.code in ("badVerb", "badArgument"):

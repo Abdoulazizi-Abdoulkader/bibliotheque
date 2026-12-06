@@ -26,6 +26,7 @@ ACTIONS_NOMINATIVES = (
     "pret", "retour", "renouvellement", "perte", "reservation", "reservation_annulee", "reservation_expiree",
     "mise_de_cote", "suspension", "suspension_levee", "connexion", "connexion_mobile", "connexion_sso_creation", "connexion_sso_maj",
     "deconnexion", "jetons_mobiles", "compte_ferme_par_fournisseur",
+    "depot_soumis", "depot_modifie", "depot_retire",
 )
 
 # Actes du personnel sur le fonds et l'organisation : gardés JOURNAL_CONSERVATION_MOIS.
@@ -34,7 +35,7 @@ ACTIONS_NON_NOMINATIVES = (
     "notice_creee", "notice_modifiee", "exemplaires_ajoutes", "statut_exemplaire", "ressource_ajoutee",
     "ressource_modifiee", "ressource_retiree", "ressource_retablie", "site_cree", "site_ouvert", "site_ferme", "regle_circulation",
     "regle_circulation_supprimee", "fermeture", "fermeture_supprimee",
-    "depot_soumis", "depot_modifie", "depot_retire", "depot_a_corriger", "depot_valide", "depot_refuse", "habilitation_octroyee", "habilitation_retiree",
+    "depot_a_corriger", "depot_valide", "depot_refuse", "habilitation_octroyee", "habilitation_retiree",
 )
 
 

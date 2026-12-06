@@ -60,7 +60,7 @@ def depot(request, pk):
                     messages.success(request, "Dépôt retiré.")
                     return redirect("depots:mes_depots")
                 if form.is_valid():
-                    services.modifier_depot(depot, form.donnees(), form.cleaned_data["fichier"], par=request.user)
+                    services.modifier_depot(depot, form.donnees(), form.cleaned_data["fichier"], par=request.user, attestations=True)
                     messages.success(request, "Dépôt mis à jour et renvoyé à la bibliothèque.")
                     return redirect("depots:depot", depot.pk)
             except ServiceError as e:

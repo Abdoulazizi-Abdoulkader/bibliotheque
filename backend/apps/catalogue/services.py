@@ -255,6 +255,32 @@ def _valider_acces(*, libelle: str, visibilite: str, mode: str, categories) -> t
     return libelle, categories
 
 
+ORDRE_VISIBILITE = (Visibilite.RESTREINT, Visibilite.COMMUNAUTE, Visibilite.PUBLIC)
+
+
+def controler_consentement_du_depot(notice: Notice, visibilite: str, mode: str) -> None:
+    """Un mémoire ou une thèse déposé ne se diffuse jamais au-delà de ce que son auteur a accepté.
+
+    Le dépôt validé fixe le plafond : « notice seule » interdit tout document en ligne ; sinon la
+    visibilité ne dépasse pas la diffusion choisie, et « tous droits réservés » impose la lecture seule.
+    """
+    from apps.depots.models import Diffusion, Licence, StatutDepot
+
+    depot = notice.depots.filter(statut=StatutDepot.VALIDE).first()
+    if depot is None:
+        return
+    refus = ServiceError(
+        "Ce travail a été déposé par son auteur avec une diffusion plus restreinte : elle ne peut pas être élargie.",
+        code="diffusion_elargie",
+    )
+    if depot.diffusion == Diffusion.SIGNALEMENT:
+        raise refus
+    if ORDRE_VISIBILITE.index(visibilite) > ORDRE_VISIBILITE.index(depot.diffusion):
+        raise refus
+    if depot.licence == Licence.TOUS_DROITS and mode != ModeAcces.LECTURE_SEULE:
+        raise refus
+
+
 def ajouter_ressource(
     notice: Notice, *, libelle: str, visibilite: str, mode: str, categories=(), fichier=None, url: str = "", par,
     embargo_jusqua=None,
@@ -265,6 +291,7 @@ def ajouter_ressource(
     if bool(fichier) == bool(url):
         raise ServiceError("Donnez soit un fichier, soit un lien (un seul des deux).", code="source_requise")
     libelle, categories = _valider_acces(libelle=libelle, visibilite=visibilite, mode=mode, categories=categories)
+    controler_consentement_du_depot(notice, visibilite, mode)
     if url:
         if not url.lower().startswith("https://"):
             raise ServiceError("Le lien doit commencer par https://.", code="url_non_securisee")
@@ -298,6 +325,7 @@ def modifier_ressource(ressource: RessourceNumerique, *, libelle: str, visibilit
     """Change le libellé et l'accès ; le fichier ne change pas."""
     exiger_droit(par)
     libelle, categories = _valider_acces(libelle=libelle, visibilite=visibilite, mode=mode, categories=categories)
+    controler_consentement_du_depot(ressource.notice, visibilite, mode)
     if ressource.nature == NatureRessource.LIEN:
         mode = ModeAcces.LECTURE_SEULE
     elif ressource.nature == NatureRessource.EPUB and mode == ModeAcces.LECTURE_SEULE:

@@ -35,8 +35,10 @@ def depot(request, pk):
             if action == "valider":
                 form = ValidationForm(request.POST)
                 if form.is_valid():
-                    c = form.cleaned_data
-                    notice = services.valider(depot, par=request.user, corrections={**c, "mots_cles": _decouper(c["mots_cles"])})
+                    c = dict(form.cleaned_data)
+                    version = c.pop("version")
+                    notice = services.valider(depot, par=request.user, version=version,
+                                              corrections={**c, "mots_cles": _decouper(c["mots_cles"])})
                     messages.success(request, "Dépôt validé : la notice est au catalogue.")
                     return redirect("gestion:notice", notice.pk)
             elif action in ("corriger", "refuser"):

@@ -83,24 +83,24 @@ class DepotTests(TestCase):
         d = depot()
         Depot.objects.filter(pk=d.pk).update(statut=StatutDepot.A_CORRIGER, motif_decision="Résumé incomplet")
         d.refresh_from_db()
-        d = services.modifier_depot(d, donnees(resume="Résumé complété : " + "r" * 60), par=d.deposant)
+        d = services.modifier_depot(d, donnees(resume="Résumé complété : " + "r" * 60), par=d.deposant, attestations=True)
         self.assertEqual(d.statut, StatutDepot.SOUMIS)
         self.assertTrue(d.resume.startswith("Résumé complété"))
         ancien = d.fichier.name
-        d = services.modifier_depot(d, donnees(), pdf(), par=d.deposant)
+        d = services.modifier_depot(d, donnees(), pdf(), par=d.deposant, attestations=True)
         self.assertNotEqual(d.fichier.name, ancien)
 
     def test_seul_le_deposant_modifie(self):
         d = depot()
         with self.assertRaises(ServiceError) as e:
-            services.modifier_depot(d, donnees(), par=etudiant())
+            services.modifier_depot(d, donnees(), par=etudiant(), attestations=True)
         self.assertEqual(e.exception.code, "depot_non_modifiable")
 
     def test_depot_valide_non_modifiable(self):
         d = depot()
         Depot.objects.filter(pk=d.pk).update(statut=StatutDepot.VALIDE)
         d.refresh_from_db()
-        for action in (lambda: services.modifier_depot(d, donnees(), par=d.deposant), lambda: services.retirer_depot(d, par=d.deposant)):
+        for action in (lambda: services.modifier_depot(d, donnees(), par=d.deposant, attestations=True), lambda: services.retirer_depot(d, par=d.deposant)):
             with self.assertRaises(ServiceError) as e:
                 action()
             self.assertEqual(e.exception.code, "depot_non_modifiable")

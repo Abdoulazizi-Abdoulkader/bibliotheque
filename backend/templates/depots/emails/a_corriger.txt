@@ -1,4 +1,4 @@
-Votre dépôt est à corriger
+{% autoescape off %}Votre dépôt est à corriger
 Bonjour {{ lecteur.nom_complet }},
 
 La bibliothèque demande une correction de votre dépôt « {{ depot.titre }} » :
@@ -6,4 +6,4 @@ La bibliothèque demande une correction de votre dépôt « {{ depot.titre }} »
 {{ depot.motif_decision }}
 
 Corrigez-le depuis « Mon mémoire » sur le site de la bibliothèque ; il lui sera renvoyé automatiquement.
-La bibliothèque universitaire
+La bibliothèque universitaire{% endautoescape %}

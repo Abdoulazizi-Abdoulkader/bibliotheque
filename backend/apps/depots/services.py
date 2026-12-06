@@ -122,8 +122,13 @@ def _verrouiller_pour_le_deposant(depot: Depot, par) -> Depot:
     return depot
 
 
-def modifier_depot(depot: Depot, donnees: dict, fichier=None, *, par) -> Depot:
-    """Correction par le déposant tant que la BU n'a pas tranché ; un dépôt « à corriger » repasse en « soumis »."""
+def modifier_depot(depot: Depot, donnees: dict, fichier=None, *, par, attestations: bool) -> Depot:
+    """Correction par le déposant tant que la BU n'a pas tranché ; un dépôt « à corriger » repasse en « soumis ».
+
+    Les choix de diffusion peuvent changer : les attestations sont redonnées et réenregistrées.
+    """
+    if not attestations:
+        raise ServiceError("Cochez les deux attestations pour enregistrer.", code="consentement_requis")
     valeurs = _valider(donnees)
     taille = _controler_pdf(fichier) if fichier else None
     with transaction.atomic():
@@ -135,6 +140,7 @@ def modifier_depot(depot: Depot, donnees: dict, fichier=None, *, par) -> Depot:
             _ranger(depot, fichier)
             depot.taille = taille
         depot.statut = StatutDepot.SOUMIS
+        depot.consentement_version, depot.consenti_le = settings.CONSENTEMENT_VERSION, timezone.now()
         depot.save()
     if fichier and ancien:
         depot.fichier.storage.delete(ancien)
@@ -198,7 +204,7 @@ def refuser(depot: Depot, motif: str, *, par) -> Depot:
     return _decider(depot, StatutDepot.REFUSE, motif, par=par, action="depot_refuse", modele="refuse")
 
 
-def valider(depot: Depot, *, par, corrections: dict | None = None) -> Notice:
+def valider(depot: Depot, *, par, corrections: dict | None = None, version: str | None = None) -> Notice:
     """Fait entrer le dépôt au catalogue (notice, et document en ligne sauf « notice seule »).
 
     La BU peut corriger les métadonnées et restreindre la diffusion, jamais l'élargir.
@@ -207,6 +213,12 @@ def valider(depot: Depot, *, par, corrections: dict | None = None) -> Notice:
     corrections = {k: v for k, v in (corrections or {}).items() if k in CHAMPS_CORRIGEABLES + ("cote",)}
     with transaction.atomic():
         depot = _verrouiller_a_traiter(depot, (StatutDepot.SOUMIS,))
+        # `version` : l'état du dépôt que l'agent a relu. Si l'étudiant l'a modifié depuis, on ne valide pas à l'aveugle.
+        if version is not None and version != depot.modifie_le.isoformat():
+            raise ServiceError(
+                "Le dépôt a été modifié par l'étudiant pendant votre relecture : relisez-le avant de valider.",
+                code="depot_modifie_entre_temps",
+            )
         diffusion = corrections.get("diffusion", depot.diffusion)
         if diffusion not in Diffusion.values:
             raise ServiceError("Mode de diffusion inconnu.", code="diffusion_inconnue")

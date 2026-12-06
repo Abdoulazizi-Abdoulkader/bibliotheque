@@ -8,7 +8,7 @@ import re
 from functools import reduce
 from operator import or_
 
-from django.db.models import Q
+from django.db.models import Case, IntegerField, Q, When
 from django.urls import reverse
 
 from apps.catalogue.models import Notice, TypeDocument
@@ -40,6 +40,9 @@ def chercher(texte: str, *, limite: int = 10, seuil: float = 0.3) -> list[dict]:
     notices = (
         Notice.objects.filter(type_document__in=(TypeDocument.MEMOIRE, TypeDocument.THESE))
         .filter(reduce(or_, (Q(texte_recherche__contains=m) for m in requete)))
+        # Les plus pertinents d'abord : un mot courant (« niger ») ne doit pas remplir la coupe à lui seul.
+        .annotate(pertinence=sum(Case(When(texte_recherche__contains=m, then=1), default=0, output_field=IntegerField()) for m in requete))
+        .order_by("-pertinence", "pk")
         .prefetch_related("sujets", "auteurs_lies__auteur", "depots")[:CANDIDATS_MAX]
     )
     for n in notices:

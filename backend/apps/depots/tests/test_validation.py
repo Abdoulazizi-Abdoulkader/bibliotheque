@@ -146,7 +146,7 @@ class GestionTests(TestCase):
         d = depot()
         self.client.force_login(self.b)
         url = reverse("depots_gestion:depot", args=[d.pk])
-        r = self.client.post(url, {"action": "valider", "titre": d.titre, "sous_titre": "", "resume": d.resume,
+        r = self.client.post(url, {"action": "valider", "version": d.modifie_le.isoformat(), "titre": d.titre, "sous_titre": "", "resume": d.resume,
                                    "mots_cles": "irrigation ; Maggia", "cote": "", "diffusion": "COMMUNAUTE"}, follow=True)
         notice = Notice.objects.get()
         self.assertRedirects(r, reverse("gestion:notice", args=[notice.pk]))

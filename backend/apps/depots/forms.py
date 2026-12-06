@@ -69,8 +69,9 @@ class ValidationForm(forms.Form):
     mots_cles = forms.CharField(label="Mots-clés", help_text="Séparés par « ; ».")
     cote = forms.CharField(max_length=50, required=False)
     diffusion = forms.ChoiceField(choices=Diffusion.choices)
+    version = forms.CharField(widget=forms.HiddenInput)
 
     @classmethod
     def depuis(cls, depot):
-        return {"titre": depot.titre, "sous_titre": depot.sous_titre, "resume": depot.resume,
+        return {"version": depot.modifie_le.isoformat(), "titre": depot.titre, "sous_titre": depot.sous_titre, "resume": depot.resume,
                 "mots_cles": " ; ".join(depot.mots_cles), "diffusion": depot.diffusion}

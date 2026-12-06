@@ -179,7 +179,9 @@ PyMySQL — version épinglée, voir le commentaire de `base.py`).
   `A_CORRIGER` ↔ `SOUMIS` → `VALIDE`/`REFUSE` ; `RETIRE` par l'étudiant. Écritures par `depots/services.py` seulement ;
   le fichier d'un dépôt n'est lu que par son auteur et le personnel (`selectors.peut_voir_depot`, sinon même 404).
 - **`valider`** crée la notice et le document **par `creer_notice` / `ajouter_ressource`** (recherche et journal justes) ;
-  la BU peut restreindre la diffusion, jamais l'élargir (`ORDRE_DIFFUSION`, `diffusion_elargie`). Licence CC →
+  la BU peut restreindre la diffusion, jamais l'élargir (`ORDRE_DIFFUSION`, `diffusion_elargie`), ni à la validation ni
+  après : `catalogue.services.controler_consentement_du_depot` borne `ajouter_ressource`/`modifier_ressource`. Validation
+  avec la `version` relue (`modifie_le`) : `depot_modifie_entre_temps` si l'étudiant a changé le dépôt entre-temps. Licence CC →
   téléchargeable. L'embargo est `RessourceNumerique.embargo_jusqua`, appliqué par `peut_lire` (`sous_embargo`).
 - **OAI-PMH** `/oai/` (`depots/oai.py`, `dublin_core.py`) : dépôts validés en `oai_dc`, erreurs OAI en HTTP 200, jeton
   signé 24 h, `deletedRecord no` (à revoir si un service supprime un jour des notices). Ne jamais changer `OAI_DOMAINE`.
