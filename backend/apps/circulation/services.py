@@ -325,3 +325,35 @@ def expirer_reservations(jour=None) -> int:
         journaliser("reservation_expiree", objet=reservation)
         nombre += 1
     return nombre
+
+
+# ─── Relances (cron quotidien) ──────────────────────────────────────────────
+
+JOURS_AVANT_RAPPEL = 2
+INTERVALLE_RELANCE_JOURS = 7
+
+
+def relancer(jour=None) -> dict:
+    """Rappel J-2 et relances de retard (J+1, puis tous les 7 jours). Idempotent dans la journée.
+
+    `derniere_relance` n'est posée que si l'e-mail est parti : un envoi raté est retenté le lendemain.
+    """
+    jour = jour or timezone.localdate()
+    bilan = {"rappels": 0, "retards": 0}
+    en_cours = Pret.objects.filter(date_retour__isnull=True).select_related("lecteur", "exemplaire__notice")
+    rappels = en_cours.filter(echeance=jour + timedelta(days=JOURS_AVANT_RAPPEL)).exclude(derniere_relance=jour)
+    for pret in rappels:
+        if notifications.envoyer(pret.lecteur, "rappel", {"pret": pret}):
+            Pret.objects.filter(pk=pret.pk).update(derniere_relance=jour)
+            bilan["rappels"] += 1
+    # En retard, et aucune relance depuis l'échéance (le rappel J-2 ne compte pas) ou la dernière date de 7 jours.
+    retards = en_cours.filter(echeance__lt=jour).filter(
+        models.Q(derniere_relance__isnull=True)
+        | models.Q(derniere_relance__lte=models.F("echeance"))
+        | models.Q(derniere_relance__lte=jour - timedelta(days=INTERVALLE_RELANCE_JOURS))
+    )
+    for pret in retards:
+        if notifications.envoyer(pret.lecteur, "retard", {"pret": pret, "jours": pret.jours_de_retard(jour)}):
+            Pret.objects.filter(pk=pret.pk).update(derniere_relance=jour)
+            bilan["retards"] += 1
+    return bilan
