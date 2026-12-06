@@ -10,7 +10,8 @@ abstract interface class ClientBibliotheque {
   /// Met le jeton en liste noire si possible, puis efface les jetons quoi qu'il arrive.
   Future<void> deconnecter();
 
-  Future<PageNotices> rechercher({String q = '', String? type, bool disponible = false, bool numerique = false, int page = 1});
+  Future<PageNotices> rechercher(
+      {String q = '', String? type, bool disponible = false, bool numerique = false, int page = 1});
 
   Future<Notice> notice(int id);
 

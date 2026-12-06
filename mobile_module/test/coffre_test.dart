@@ -9,7 +9,10 @@ void main() {
   test('enregistrer puis relire', () async {
     final c = CoffreJetons();
     expect(await c.acces(), isNull);
-    await c.enregistrer(acces: 'a', rafraichissement: 'r', lecteur: const Lecteur(nom: 'Aïcha Issa', categorie: 'ETUDIANT', matricule: 'UDDM26001'));
+    await c.enregistrer(
+        acces: 'a',
+        rafraichissement: 'r',
+        lecteur: const Lecteur(nom: 'Aïcha Issa', categorie: 'ETUDIANT', matricule: 'UDDM26001'));
     expect(await c.acces(), 'a');
     expect(await c.rafraichissement(), 'r');
     expect((await c.lecteur())!.nom, 'Aïcha Issa');

@@ -63,9 +63,8 @@ void main() {
     adaptateur.repondre = (o) => throw DioException.connectionError(requestOptions: o, reason: 'hors ligne');
     await expectLater(
         client().rechercher(q: 'x'),
-        throwsA(isA<ErreurBibliotheque>()
-            .having((e) => e.code, 'code', 'reseau')
-            .having((e) => e.message, 'message', 'Connexion impossible. Vérifiez votre accès à Internet, puis réessayez.')));
+        throwsA(isA<ErreurBibliotheque>().having((e) => e.code, 'code', 'reseau').having(
+            (e) => e.message, 'message', 'Connexion impossible. Vérifiez votre accès à Internet, puis réessayez.')));
   });
 
   test('erreur serveur traduite', () async {
@@ -100,7 +99,8 @@ void main() {
 
   test('rafraîchissement refusé : déconnecte sans boucle', () async {
     adaptateur.repondre = (o) => Reponse(401, {'detail': 'expiré', 'code': 'token_not_valid'});
-    await expectLater(client().moi(), throwsA(isA<ErreurBibliotheque>().having((e) => e.code, 'code', 'session_expiree')));
+    await expectLater(
+        client().moi(), throwsA(isA<ErreurBibliotheque>().having((e) => e.code, 'code', 'session_expiree')));
     expect(adaptateur.vers('auth/rafraichir/'), hasLength(1));
     expect(sessionsExpirees, 1);
     expect(await coffre.acces(), isNull);
@@ -118,7 +118,8 @@ void main() {
     adaptateur.repondre = (o) => Reponse(200, fixture('catalogue.json'));
     final c = client();
     await c.rechercher(q: 'crues', type: 'LIVRE', disponible: true, numerique: true, page: 2);
-    expect(adaptateur.requetes.last.uri.queryParameters, {'q': 'crues', 'type': 'LIVRE', 'disponible': '1', 'numerique': '1', 'page': '2'});
+    expect(adaptateur.requetes.last.uri.queryParameters,
+        {'q': 'crues', 'type': 'LIVRE', 'disponible': '1', 'numerique': '1', 'page': '2'});
     await c.rechercher();
     expect(adaptateur.requetes.last.uri.queryParameters, isEmpty);
   });

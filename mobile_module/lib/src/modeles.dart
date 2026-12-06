@@ -319,7 +319,8 @@ class Reservation {
 }
 
 class PretRendu {
-  const PretRendu({required this.noticeId, required this.titre, required this.datePret, this.dateRetour, this.perdu = false});
+  const PretRendu(
+      {required this.noticeId, required this.titre, required this.datePret, this.dateRetour, this.perdu = false});
 
   final int noticeId;
   final String titre;

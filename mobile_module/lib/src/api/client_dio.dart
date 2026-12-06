@@ -23,7 +23,8 @@ class ClientBibliothequeDio implements ClientBibliotheque {
       ..connectTimeout = const Duration(seconds: 10)
       ..receiveTimeout = const Duration(seconds: 30);
     // Sans intercepteur : pour rafraîchir, et pour les routes `auth/*`.
-    _brut = Dio(BaseOptions(baseUrl: base, connectTimeout: _dio.options.connectTimeout, receiveTimeout: _dio.options.receiveTimeout))
+    _brut = Dio(BaseOptions(
+        baseUrl: base, connectTimeout: _dio.options.connectTimeout, receiveTimeout: _dio.options.receiveTimeout))
       ..httpClientAdapter = _dio.httpClientAdapter;
     _dio.interceptors.add(_Jetons(this));
     // Adresse signée, au porteur : ni authentification, ni journal.
@@ -75,7 +76,8 @@ class ClientBibliothequeDio implements ClientBibliotheque {
   }
 
   @override
-  Future<PageNotices> rechercher({String q = '', String? type, bool disponible = false, bool numerique = false, int page = 1}) =>
+  Future<PageNotices> rechercher(
+          {String q = '', String? type, bool disponible = false, bool numerique = false, int page = 1}) =>
       _appel(
         () => _dio.get('catalogue/', queryParameters: {
           if (q.trim().isNotEmpty) 'q': q.trim(),
@@ -100,7 +102,8 @@ class ClientBibliothequeDio implements ClientBibliotheque {
   Future<Pret> renouveler(int pretId) => _appel(() => _dio.post('prets/$pretId/renouveler/'), Pret.fromJson);
 
   @override
-  Future<Reservation> reserver(int noticeId) => _appel(() => _dio.post('notices/$noticeId/reserver/'), Reservation.fromJson);
+  Future<Reservation> reserver(int noticeId) =>
+      _appel(() => _dio.post('notices/$noticeId/reserver/'), Reservation.fromJson);
 
   @override
   Future<Reservation> annulerReservation(int id) =>
@@ -147,7 +150,9 @@ ErreurBibliotheque traduire(DioException e) {
     return ErreurBibliotheque(corps['detail'] as String? ?? ErreurBibliotheque.inattendue,
         code: corps['code'] as String?, statut: 400);
   }
-  if (statut == 401) return const ErreurBibliotheque(ErreurBibliotheque.sessionExpiree, code: 'session_expiree', statut: 401);
+  if (statut == 401) {
+    return const ErreurBibliotheque(ErreurBibliotheque.sessionExpiree, code: 'session_expiree', statut: 401);
+  }
   if (statut == 404) return const ErreurBibliotheque(ErreurBibliotheque.absent, statut: 404);
   if (statut >= 500) return ErreurBibliotheque(ErreurBibliotheque.serveur, code: 'serveur', statut: statut);
   return ErreurBibliotheque(ErreurBibliotheque.inattendue, statut: statut);

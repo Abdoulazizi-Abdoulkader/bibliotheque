@@ -5,11 +5,14 @@ import '../erreurs.dart';
 /// Bouton d'une action réseau : désactivé pendant l'appel (un double appui n'envoie qu'une requête),
 /// message de l'erreur en `SnackBar`.
 class BoutonAction extends StatefulWidget {
-  const BoutonAction(this.libelle, this.action, {super.key, this.secondaire = false});
+  const BoutonAction(this.libelle, this.action, {super.key, this.secondaire = false, this.confirmer});
 
   final String libelle;
   final Future<void> Function() action;
   final bool secondaire;
+
+  /// Demandée avant l'action (le bouton n'est pas encore « en cours ») ; `false` abandonne.
+  final Future<bool> Function()? confirmer;
 
   @override
   State<BoutonAction> createState() => _BoutonActionState();
@@ -19,6 +22,8 @@ class _BoutonActionState extends State<BoutonAction> {
   bool _enCours = false;
 
   Future<void> _lancer() async {
+    if (widget.confirmer != null && !await widget.confirmer!()) return;
+    if (!mounted) return;
     setState(() => _enCours = true);
     final messager = ScaffoldMessenger.maybeOf(context);
     try {

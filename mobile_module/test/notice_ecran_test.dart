@@ -95,7 +95,8 @@ void main() {
     client.surNotice = (_) => noticeAvec((j) => j['reservation']
       ..['reservee'] = false
       ..['peut_reserver'] = true);
-    client.surReserver = (_) => throw const ErreurBibliotheque('Vous avez déjà réservé ce document.', code: 'deja_reservee', statut: 400);
+    client.surReserver = (_) =>
+        throw const ErreurBibliotheque('Vous avez déjà réservé ce document.', code: 'deja_reservee', statut: 400);
     await tester.pumpWidget(h.app_(const NoticeEcran(id: 15)));
     await tester.pumpAndSettle();
     final bouton = find.widgetWithText(FilledButton, 'Réserver');

@@ -22,7 +22,8 @@ class AdaptateurFactice implements HttpClientAdapter {
   List<RequestOptions> vers(String chemin) => requetes.where((r) => r.uri.path.endsWith(chemin)).toList();
 
   @override
-  Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
+  Future<ResponseBody> fetch(
+      RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
     requetes.add(options);
     final r = await repondre(options);
     if (r.octets != null) {

@@ -11,3 +11,4 @@ export 'src/auth/session.dart' show SessionNotifier;
 export 'src/ecrans/connexion_ecran.dart';
 export 'src/ecrans/recherche_ecran.dart' show RechercheEcran;
 export 'src/ecrans/notice_ecran.dart';
+export 'src/ecrans/compte_ecran.dart';

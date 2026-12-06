@@ -41,7 +41,8 @@ class ClientTest implements ClientBibliotheque {
   }
 
   @override
-  Future<PageNotices> rechercher({String q = '', String? type, bool disponible = false, bool numerique = false, int page = 1}) async {
+  Future<PageNotices> rechercher(
+      {String q = '', String? type, bool disponible = false, bool numerique = false, int page = 1}) async {
     appels.add('rechercher:$q:$type:$disponible:$numerique:$page');
     return surRechercher({'q': q, 'type': type, 'disponible': disponible, 'numerique': numerique, 'page': page});
   }

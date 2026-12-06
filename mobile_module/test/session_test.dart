@@ -81,12 +81,15 @@ void main() {
     final c = h.conteneur(maintenant: maintenant);
     await c.read(sessionProvider.notifier).demarrer();
     await c.read(sessionProvider.notifier).terminer({'code': 'abc'});
-    expect((c.read(sessionProvider).error as ErreurBibliotheque).message, "Ce lien de connexion n'est plus valable : recommencez.");
+    expect((c.read(sessionProvider).error as ErreurBibliotheque).message,
+        "Ce lien de connexion n'est plus valable : recommencez.");
   });
 
   test('session relue au démarrage, puis déconnexion', () async {
     await CoffreJetons().enregistrer(
-        acces: 'a', rafraichissement: 'r', lecteur: const Lecteur(nom: 'Moussa Garba', categorie: 'ENSEIGNANT', matricule: 'UDDM1'));
+        acces: 'a',
+        rafraichissement: 'r',
+        lecteur: const Lecteur(nom: 'Moussa Garba', categorie: 'ENSEIGNANT', matricule: 'UDDM1'));
     final c = h.conteneur();
     expect((await c.read(sessionProvider.future))!.nom, 'Moussa Garba');
     await c.read(sessionProvider.notifier).deconnecter();

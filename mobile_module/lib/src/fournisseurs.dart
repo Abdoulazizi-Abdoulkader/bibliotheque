@@ -22,7 +22,8 @@ final Provider<ClientBibliotheque> clientProvider = Provider<ClientBibliotheque>
   dependencies: [hoteProvider, coffreProvider],
 );
 
-final AsyncNotifierProvider<SessionNotifier, Lecteur?> sessionProvider = AsyncNotifierProvider<SessionNotifier, Lecteur?>(
+final AsyncNotifierProvider<SessionNotifier, Lecteur?> sessionProvider =
+    AsyncNotifierProvider<SessionNotifier, Lecteur?>(
   SessionNotifier.new,
   dependencies: [hoteProvider, coffreProvider, clientProvider, maintenantProvider],
 );
@@ -46,7 +47,12 @@ class Criteres {
 
 /// Pages de résultats cumulées.
 class Resultats {
-  const Resultats({required this.criteres, required this.count, required this.notices, required this.page, required this.aSuivante});
+  const Resultats(
+      {required this.criteres,
+      required this.count,
+      required this.notices,
+      required this.page,
+      required this.aSuivante});
 
   final Criteres criteres;
   final int count;
@@ -62,9 +68,11 @@ class RechercheNotifier extends AutoDisposeAsyncNotifier<Resultats> {
   Future<Resultats> build() => _page(_criteres, 1, const []);
 
   Future<Resultats> _page(Criteres c, int page, List<NoticeResume> avant) async {
-    final p = await ref.read(clientProvider).rechercher(
-          q: c.q, type: c.type, disponible: c.disponible, numerique: c.numerique, page: page);
-    return Resultats(criteres: c, count: p.count, notices: [...avant, ...p.results], page: page, aSuivante: p.aSuivante);
+    final p = await ref
+        .read(clientProvider)
+        .rechercher(q: c.q, type: c.type, disponible: c.disponible, numerique: c.numerique, page: page);
+    return Resultats(
+        criteres: c, count: p.count, notices: [...avant, ...p.results], page: page, aSuivante: p.aSuivante);
   }
 
   Future<void> chercher(Criteres criteres) async {
@@ -84,7 +92,14 @@ class RechercheNotifier extends AutoDisposeAsyncNotifier<Resultats> {
 }
 
 final AutoDisposeAsyncNotifierProvider<RechercheNotifier, Resultats> rechercheProvider =
-    AsyncNotifierProvider.autoDispose<RechercheNotifier, Resultats>(RechercheNotifier.new, dependencies: [clientProvider]);
+    AsyncNotifierProvider.autoDispose<RechercheNotifier, Resultats>(RechercheNotifier.new,
+        dependencies: [clientProvider]);
 
 final AutoDisposeFutureProviderFamily<Notice, int> noticeProvider = FutureProvider.autoDispose
     .family<Notice, int>((ref, id) => ref.watch(clientProvider).notice(id), dependencies: [clientProvider]);
+
+/// Compte du lecteur connecté ; recalculé à chaque changement de session.
+final AutoDisposeFutureProvider<Compte> compteProvider = FutureProvider.autoDispose<Compte>((ref) async {
+  await ref.watch(sessionProvider.future);
+  return ref.watch(clientProvider).moi();
+}, dependencies: [clientProvider, sessionProvider]);

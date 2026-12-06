@@ -38,7 +38,8 @@ class SessionNotifier extends AsyncNotifier<Lecteur?> {
   Future<void> terminer(Map<String, String> parametres) async {
     final erreur = parametres['erreur'];
     if (erreur != null) {
-      state = AsyncError(ErreurBibliotheque(parametres['message'] ?? 'La connexion a échoué.', code: erreur), StackTrace.current);
+      state = AsyncError(
+          ErreurBibliotheque(parametres['message'] ?? 'La connexion a échoué.', code: erreur), StackTrace.current);
       return;
     }
     final code = parametres['code'];
@@ -56,7 +57,8 @@ class SessionNotifier extends AsyncNotifier<Lecteur?> {
         return await ref.read(clientProvider).echanger(code, stocke.$1);
       } on ErreurBibliotheque catch (e) {
         if (e.code == 'code_invalide') {
-          throw const ErreurBibliotheque("Ce lien de connexion n'est plus valable : recommencez.", code: 'code_invalide');
+          throw const ErreurBibliotheque("Ce lien de connexion n'est plus valable : recommencez.",
+              code: 'code_invalide');
         }
         rethrow;
       } finally {

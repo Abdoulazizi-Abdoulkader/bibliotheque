@@ -26,7 +26,8 @@ void main() {
   });
 
   testWidgets("une erreur du courtier s'affiche", (tester) async {
-    await tester.pumpWidget(h.app_(const ConnexionEcran(parametres: {'erreur': 'annule', 'message': 'Connexion annulée.'})));
+    await tester
+        .pumpWidget(h.app_(const ConnexionEcran(parametres: {'erreur': 'annule', 'message': 'Connexion annulée.'})));
     await tester.pumpAndSettle();
     expect(find.text('Connexion annulée.'), findsOneWidget);
     await verifierAccessibilite(tester);

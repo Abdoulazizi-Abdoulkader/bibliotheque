@@ -55,6 +55,5 @@ class BibliothequeScope extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) =>
-      ProviderScope(overrides: [hoteProvider.overrideWithValue(hote)], child: child);
+  Widget build(BuildContext context) => ProviderScope(overrides: [hoteProvider.overrideWithValue(hote)], child: child);
 }
