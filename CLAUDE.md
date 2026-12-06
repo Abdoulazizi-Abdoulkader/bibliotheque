@@ -9,7 +9,7 @@ d'ouvrages papier (prêt, réservation au guichet) et de documents numériques (
 pour les étudiants et le personnel. Les lecteurs extérieurs viendront plus tard.
 
 - **Backend** : Django + DRF sous `backend/` (projet `bibliotheque_uddm`).
-- **Mobile** : pas d'app dédiée. Un paquet Flutter partagé (`mobile_module/`, à venir) est intégré à
+- **Mobile** : pas d'app dédiée. Un paquet Flutter partagé (`mobile_module/`, lot 7) est intégré à
   l'app étudiante (`../Apps/mobile`) et à l'app agent (`../SysUDDM/mobile`).
 - **Conception** : `docs/superpowers/specs/2026-12-06-bibliotheque-design.md`. Plans : `docs/superpowers/plans/`.
 
@@ -240,3 +240,22 @@ PyMySQL — version épinglée, voir le commentaire de `base.py`).
   est revérifiée au téléchargement. `views_lecture.servir_fichier` est partagé avec le web.
 - Les sélecteurs (`circulation.selectors.fiche`, `etat_reservation`, `catalogue.selectors.ressources_listees`) servent le
   web et l'API : une règle ne s'écrit qu'une fois.
+
+## Paquet mobile (`mobile_module/`, lot 7)
+
+- Paquet `bibliotheque_uddm` (Flutter, Riverpod 2, dio) + app démo `example/` (mode factice par défaut). Commandes :
+  `cd mobile_module && flutter analyze && flutter test`, puis `cd example && flutter test`. `README.md` = guide
+  d'intégration du lot 7b (scope, routes go_router 12/14, lien profond, `get_web_login_link`).
+- **Contrat** : `test/fixtures/*.json` sont comparées aux réponses réelles par `apps/api/tests/test_contrat_mobile.py`.
+  Une route ou un champ nouveau de l'API → fixture + modèle (`lib/src/modeles.dart`) + `ClientBibliotheque` (dio **et**
+  `ClientBibliothequeFactice`, mêmes codes d'erreur) + `docs/api-v1.md`.
+- Pas de go_router, d'url_launcher ni de génération de code dans le paquet : l'hôte fournit `HoteBibliotheque`
+  (navigateur, navigation) et place un `BibliothequeScope` au-dessus de son `Navigator`. Tout fournisseur Riverpod qui lit
+  `hoteProvider` (même indirectement) déclare ses `dependencies`, sinon il lit le scope racine et lève `StateError`.
+- Jetons sous les clés `bibliotheque_uddm.*` (jamais celles de l'hôte) ; rafraîchissement unique sur 401 (`QueuedInterceptor`) ;
+  vérificateur PKCE stocké avec son heure (10 min) car Android peut tuer l'app pendant la connexion.
+- Adresse signée d'un fichier : redemandée à chaque ouverture, jamais journalisée ; PDF gardé en mémoire (pdfx, Android/iOS
+  seulement : l'afficheur se surcharge par `afficheurPdfProvider`).
+- Tests d'écran : `test/support/hote_double.dart` (`HoteTest.app_`, `verifierAccessibilite` = cibles tactiles, libellés,
+  contraste, **avant** tout défilement) ; doubles hors du motif `*_test.dart`.
+

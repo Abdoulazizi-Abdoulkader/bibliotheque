@@ -1,39 +1,111 @@
-<!--
-This README describes the package. If you publish this package to pub.dev,
-this README's contents appear on the landing page for your package.
+# bibliotheque_uddm
 
-For information about how to write a good package README, see the guide for
-[writing package pages](https://dart.dev/tools/pub/writing-package-pages).
+Écrans Bibliothèque de l'UDDM, écrits une fois et intégrés à l'app étudiante (`Apps/mobile`) et à l'app agent
+(`SysUDDM/mobile`) : connexion par le courtier, recherche, notice, réservation, mon compte, lecture PDF.
+Contrat avec le backend : `../docs/api-v1.md`.
 
-For general information about developing packages, see the Dart guide for
-[creating packages](https://dart.dev/guides/libraries/create-packages)
-and the Flutter guide for
-[developing packages and plugins](https://flutter.dev/to/develop-packages).
--->
+## Développer
 
-TODO: Put a short description of the package here that helps potential users
-know whether this package might be useful for them.
-
-## Features
-
-TODO: List what your package can do. Maybe include images, gifs, or videos.
-
-## Getting started
-
-TODO: List prerequisites and provide or point to information on how to
-start using the package.
-
-## Usage
-
-TODO: Include short and useful examples for package users. Add longer examples
-to `/example` folder.
-
-```dart
-const like = 'sample';
+```bash
+flutter pub get --offline
+flutter analyze && flutter test
+cd example && flutter test && flutter run      # app démo, mode factice
 ```
 
-## Additional information
+Les fixtures `test/fixtures/*.json` sont comparées aux réponses réelles de l'API par
+`backend/apps/api/tests/test_contrat_mobile.py` : une forme JSON qui change d'un seul côté fait échouer un test.
 
-TODO: Tell users more about the package: where to find more information, how to
-contribute to the package, how to file issues, what response they can expect
-from the package authors, and more.
+## Intégrer dans une app hôte (lot 7b)
+
+### 1. Dépendance
+
+```yaml
+dependencies:
+  bibliotheque_uddm:
+    git:
+      url: <dépôt de la bibliothèque>
+      path: mobile_module
+```
+
+Le paquet ne dépend ni de go_router ni d'url_launcher : chaque app garde les siens. Il demande flutter_riverpod ^2.5,
+dio ^5.4, flutter_secure_storage ^9 et pdfx ^2.11 (lecture PDF : Android et iOS ; `minSdkVersion` 21).
+
+### 2. `HoteBibliotheque` et `BibliothequeScope`
+
+Placer **un** `BibliothequeScope` au-dessus du `Navigator` (ou de la `ShellRoute`) qui porte les écrans du paquet :
+
+```dart
+final hote = HoteBibliotheque(
+  api: Uri.parse('https://bibliotheque.uddm.edu.ne/api/v1/'),
+  site: Uri.parse('https://bibliotheque.uddm.edu.ne'),
+  app: 'etudiant',                // 'agent' dans SysUDDM
+  fournisseur: 'escolarite',      // 'ent' dans SysUDDM
+  ouvrirNavigateur: (uri) => launchUrl(uri, mode: LaunchMode.externalApplication),
+  naviguer: (context, chemin) => context.push(chemin),
+);
+
+MaterialApp.router(
+  routerConfig: routeur,
+  builder: (context, enfant) => BibliothequeScope(hote: hote, child: enfant!),
+);
+```
+
+- **App étudiante** : `ouvrirNavigateur` passe d'abord par `get_web_login_link` (session eScolarité déjà ouverte dans le
+  navigateur, pas de second mot de passe), puis ouvre l'adresse du courtier.
+- **App agent** : l'agent saisit son mot de passe ENT dans le navigateur (SysUDDM n'a pas de lien de connexion à usage
+  unique).
+- Le jeton de la bibliothèque est rangé à part (clés `bibliotheque_uddm.*` de flutter_secure_storage) : il n'écrase ni
+  ne lit celui de l'app hôte.
+
+### 3. Routes
+
+`routesBibliotheque()` décrit les cinq écrans (`/bibliotheque`, `/notice/:id`, `/lire/:id`, `/compte`, `/connexion`) ;
+l'app les déclare avec sa version de go_router (12 et 14 ont la même forme ici) :
+
+```dart
+for (final r in routesBibliotheque())
+  GoRoute(
+    path: r.chemin,
+    builder: (context, etat) => r.construire(context, etat.pathParameters, etat.uri.queryParameters),
+  ),
+```
+
+(go_router 12 : `etat.uri` existe depuis la 10 ; `etat.pathParameters` aussi.)
+
+### 4. Retour du courtier (lien profond)
+
+Le courtier renvoie le navigateur vers `uddmescolarite://bibliotheque/connexion?code=…` (étudiant) ou
+`sysuddm://bibliotheque/connexion?code=…` (agent), ou `…?erreur=…&message=…`.
+
+- **Android** (`AndroidManifest.xml`, activité principale) :
+
+  ```xml
+  <meta-data android:name="flutter_deeplinking_enabled" android:value="true" />
+  <intent-filter>
+    <action android:name="android.intent.action.VIEW" />
+    <category android:name="android.intent.category.DEFAULT" />
+    <category android:name="android.intent.category.BROWSABLE" />
+    <data android:scheme="uddmescolarite" android:host="bibliotheque" android:pathPrefix="/connexion" />
+  </intent-filter>
+  ```
+
+- **iOS** (`Info.plist`) : `CFBundleURLTypes` → `CFBundleURLSchemes` = `uddmescolarite` (ou `sysuddm`), et
+  `FlutterDeepLinkingEnabled` = `YES`.
+- go_router reçoit alors `/connexion?…` : **l'hôte du schéma (`bibliotheque`) est retiré**. Rediriger vers la route du
+  paquet en gardant la requête :
+
+  ```dart
+  redirect: (context, etat) => etat.uri.path == '/connexion'
+      ? Uri(path: '/bibliotheque/connexion', queryParameters: etat.uri.queryParameters).toString()
+      : null,
+  ```
+
+  Vérifier que `/connexion` n'est pas déjà une route de l'app ; sinon choisir un autre chemin dans `APPS_MOBILES`
+  (backend) et dans le filtre ci-dessus.
+
+L'écran de connexion échange le code (vérificateur PKCE relu dans le stockage : l'app peut avoir été tuée pendant la
+connexion), puis revient à l'écran d'où l'on venait, ou ouvre « Mon compte ».
+
+### 5. Tests de l'app hôte
+
+`ClientBibliothequeFactice` (exporté) remplace le réseau : `HoteBibliotheque(client: ClientBibliothequeFactice(latence: Duration.zero), …)`.

@@ -40,4 +40,21 @@ void main() {
     expect(h.client.compte('echanger'), 1);
     expect(h.chemins, ['/bibliotheque/compte']);
   });
+
+  testWidgets("connexion réussie au-dessus d'un écran : retour à cet écran", (tester) async {
+    await CoffreJetons().poserVerificateur('v' * 64, DateTime.now());
+    await tester.pumpWidget(h.app_(Builder(
+      builder: (c) => TextButton(
+        onPressed: () => Navigator.push(
+            c, MaterialPageRoute<void>(builder: (_) => const ConnexionEcran(parametres: {'code': 'abc'}))),
+        child: const Text('Précédent'),
+      ),
+    )));
+    await tester.tap(find.text('Précédent'));
+    await tester.pumpAndSettle();
+    expect(h.client.compte('echanger'), 1);
+    expect(find.byType(ConnexionEcran), findsNothing);
+    expect(find.text('Précédent'), findsOneWidget);
+    expect(h.chemins, isEmpty);
+  });
 }

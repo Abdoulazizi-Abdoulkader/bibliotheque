@@ -49,7 +49,13 @@ class _ConnexionPanneauState extends ConsumerState<ConnexionPanneau> {
     final hote = ref.watch(hoteProvider);
     ref.listen<AsyncValue<Lecteur?>>(sessionProvider, (avant, apres) {
       if (widget.naviguerApres && avant?.value == null && apres.value != null) {
-        hote.naviguer(context, '${hote.prefixe}/compte');
+        // L'écran d'où l'on venait (compte, notice) se met à jour seul : y revenir plutôt qu'empiler.
+        final navigateur = Navigator.of(context);
+        if (navigateur.canPop()) {
+          navigateur.pop();
+        } else {
+          hote.naviguer(context, '${hote.prefixe}/compte');
+        }
       }
     });
     final session = ref.watch(sessionProvider);

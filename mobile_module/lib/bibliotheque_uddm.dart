@@ -14,3 +14,4 @@ export 'src/ecrans/notice_ecran.dart';
 export 'src/ecrans/compte_ecran.dart';
 export 'src/ecrans/liseuse_ecran.dart';
 export 'src/routes.dart';
+export 'src/api/client_factice.dart' show ClientBibliothequeFactice;

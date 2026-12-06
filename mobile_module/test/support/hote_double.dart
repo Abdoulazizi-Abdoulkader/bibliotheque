@@ -36,7 +36,8 @@ class HoteTest {
         locale: const Locale('fr'),
         supportedLocales: const [Locale('fr')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        home: BibliothequeScope(hote: hote, child: ecran),
+        builder: (_, navigateur) => BibliothequeScope(hote: hote, child: navigateur!),
+        home: ecran,
       );
 }
 
