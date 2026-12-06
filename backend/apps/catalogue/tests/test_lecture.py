@@ -5,6 +5,7 @@ import re
 import shutil
 import tempfile
 from pathlib import Path
+from unittest import mock
 
 from django.conf import settings
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -256,3 +257,69 @@ class RechercheTests(Base):
         self.assertContains(page, "Document numérique")
         self.assertContains(page, self.n.titre)
         self.assertNotContains(page, sans.titre)
+
+
+CONTENU_LONG = PDF + bytes(range(256)) * 8  # 2 083 octets
+
+
+class PlageTests(Base):
+    def setUp(self):
+        super().setUp()
+        self.res = self.ressource(contenu=CONTENU_LONG)
+
+    def plage(self, valeur, cible=None):
+        return self.client.get(cible or url("fichier", self.res), HTTP_RANGE=valeur)
+
+    def corps(self, r):
+        return b"".join(r.streaming_content)
+
+    def test_plage_simple_206(self):
+        r = self.plage("bytes=10-19")
+        self.assertEqual(r.status_code, 206)
+        self.assertEqual(self.corps(r), CONTENU_LONG[10:20])
+        self.assertEqual((r["Content-Range"], r["Content-Length"]), (f"bytes 10-19/{len(CONTENU_LONG)}", "10"))
+        self.assertEqual((r["Accept-Ranges"], r["Cache-Control"], r["X-Content-Type-Options"]), ("bytes", "private, no-store", "nosniff"))
+        self.assertEqual(r["Content-Type"], "application/pdf")
+
+    def test_entier_annonce_les_plages(self):
+        r = self.client.get(url("fichier", self.res))
+        self.assertEqual((r.status_code, r["Accept-Ranges"]), (200, "bytes"))
+        self.assertEqual(self.corps(r), CONTENU_LONG)
+
+    def test_plage_ouverte(self):
+        r = self.plage("bytes=2000-")
+        self.assertEqual(r.status_code, 206)
+        self.assertEqual(self.corps(r), CONTENU_LONG[2000:])
+        self.assertEqual(r["Content-Range"], f"bytes 2000-{len(CONTENU_LONG) - 1}/{len(CONTENU_LONG)}")
+
+    def test_plage_suffixe(self):
+        r = self.plage("bytes=-50")
+        self.assertEqual(r.status_code, 206)
+        self.assertEqual(self.corps(r), CONTENU_LONG[-50:])
+        r = self.plage("bytes=0-999999")
+        self.assertEqual((r.status_code, self.corps(r)), (206, CONTENU_LONG))
+
+    def test_plages_invalides(self):
+        for valeur in ("bytes=999999-", "bytes=-0"):
+            with self.subTest(valeur):
+                r = self.plage(valeur)
+                self.assertEqual(r.status_code, 416)
+                self.assertEqual(r["Content-Range"], f"bytes */{len(CONTENU_LONG)}")
+        for valeur in ("bytes=abc", "bytes=5-2", "bytes=0-1,4-5", "octets=0-1", "bytes=-", ""):
+            with self.subTest(valeur):
+                r = self.plage(valeur)
+                self.assertEqual(r.status_code, 200)
+                self.assertEqual(self.corps(r), CONTENU_LONG)
+
+    def test_plage_refusee_sans_droit(self):
+        communaute = self.ressource(Visibilite.COMMUNAUTE, contenu=CONTENU_LONG)
+        with mock.patch("apps.catalogue.views_lecture._ouvrir") as ouvrir:
+            r = self.plage("bytes=0-9", url("fichier", communaute))
+        self.assertEqual(r.status_code, 404)
+        ouvrir.assert_not_called()
+
+    def test_telechargement_accepte_les_plages(self):
+        res = self.ressource(mode=ModeAcces.TELECHARGEABLE, contenu=CONTENU_LONG)
+        r = self.plage("bytes=0-3", url("telecharger", res))
+        self.assertEqual((r.status_code, self.corps(r)), (206, b"%PDF"))
+        self.assertTrue(r["Content-Disposition"].startswith("attachment"))

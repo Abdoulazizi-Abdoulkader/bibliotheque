@@ -124,8 +124,9 @@ PyMySQL — version épinglée, voir le commentaire de `base.py`).
 - Consultations : compteur anonyme par jour (`compter_consultation`, ne lève jamais).
 - **pdf.js embarqué** dans `static/vendor/pdfjs/` (build « legacy », version dans `VERSION`, source et sha1 dans
   `SOURCE.txt`) ; pour le mettre à jour, remplacer les deux `.mjs` et `LICENSE` depuis le paquet npm
-  `pdfjs-dist` et changer `VERSION` (le test `test_pdfjs_embarque` la vérifie). Pas de requêtes partielles
-  (`disableRange`). Les adresses passent par `json_script` (`liseuse-donnees`).
+  `pdfjs-dist` et changer `VERSION` (le test `test_pdfjs_embarque` la vérifie). Requêtes partielles admises
+  (`disableRange: false`) : `servir_fichier(..., plage=request.headers.get("Range"))`, une seule plage (206), hors fichier 416,
+  sinon fichier entier. Les adresses passent par `json_script` (`liseuse-donnees`).
 
 
 ## Circulation (`apps/circulation`, lot 5)

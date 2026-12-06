@@ -106,4 +106,4 @@ def fichier(request, jeton):
     ressource = _lisible(lecteur, contenu.get("r"))
     if ressource.nature == NatureRessource.LIEN:
         raise Http404
-    return servir_fichier(ressource, telechargement=ressource.nature == NatureRessource.EPUB)
+    return servir_fichier(ressource, telechargement=ressource.nature == NatureRessource.EPUB, plage=request.headers.get("Range"))

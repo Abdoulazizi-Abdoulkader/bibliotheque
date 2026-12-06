@@ -117,7 +117,9 @@ Valeurs inconnues ignorées.
 
 ### `GET /api/v1/fichiers/{jeton}/` — par adresse signée
 
-Le fichier : PDF `inline`, EPUB en pièce jointe, `Cache-Control: private, no-store`. Le droit est **revérifié** : jeton
+Le fichier : PDF `inline`, EPUB en pièce jointe, `Cache-Control: private, no-store`, `Accept-Ranges: bytes`. Accepte
+un en-tête `Range` d'**une seule plage** (`bytes=0-65535`, `bytes=1000-`, `bytes=-500`) → **206** avec `Content-Range` ;
+plage hors du fichier → **416** ; en-tête mal formé ou plusieurs plages → fichier entier (200). Le droit est **revérifié** : jeton
 modifié ou expiré, ressource retirée depuis, lecteur désactivé ou qui a perdu le droit : 404. Ne pas mettre en cache
 l'adresse : redemander `acces/` à chaque ouverture.
 

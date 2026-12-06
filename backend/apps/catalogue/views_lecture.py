@@ -4,7 +4,9 @@ Toutes passent par `selectors.peut_lire`. Absent, retiré, refusé : même 404, 
 pour ne rien révéler de l'existence d'un document.
 """
 
-from django.http import FileResponse, Http404
+import re
+
+from django.http import FileResponse, Http404, HttpResponse, StreamingHttpResponse
 from django.shortcuts import redirect, render
 from django.templatetags.static import static
 from django.urls import reverse
@@ -33,6 +35,7 @@ def _ouvrir(ressource):
 
 
 def _proteger(reponse):
+    reponse["Accept-Ranges"] = "bytes"
     reponse["X-Content-Type-Options"] = "nosniff"
     reponse["Cache-Control"] = "private, no-store"
     return reponse
@@ -40,11 +43,72 @@ def _proteger(reponse):
 
 def fichier(request, pk):
     """Le PDF lui-même, affiché par la liseuse. Jamais le nom d'origine, jamais en pièce jointe."""
-    return servir_fichier(_ressource_lisible(request, pk, NatureRessource.PDF))
+    return servir_fichier(_ressource_lisible(request, pk, NatureRessource.PDF), plage=request.headers.get("Range"))
 
 
-def servir_fichier(ressource, *, telechargement: bool = False):
-    """Réponse du fichier protégé (partagée avec l'API). Le contrôle d'accès est à l'appelant."""
+PLAGE = re.compile(r"bytes=(\d*)-(\d*)")
+HORS_FICHIER = "hors"
+BLOC = 64 * 1024
+
+
+def _lire_plage(entete: str | None, taille: int):
+    """(début, fin) inclus pour une plage unique valide ; HORS_FICHIER si elle ne tombe pas
+    dans le fichier (416) ; None sinon (en-tête absent, mal formé, ou plusieurs plages : fichier entier)."""
+    m = PLAGE.fullmatch((entete or "").strip())
+    if m is None or m.groups() == ("", ""):
+        return None
+    debut, fin = m.groups()
+    if debut == "":  # suffixe : les `fin` derniers octets
+        n = int(fin)
+        return (max(0, taille - n), taille - 1) if n and taille else HORS_FICHIER
+    debut = int(debut)
+    if fin and int(fin) < debut:
+        return None
+    if debut >= taille:
+        return HORS_FICHIER
+    return debut, min(int(fin), taille - 1) if fin else taille - 1
+
+
+def _morceaux(f, debut: int, longueur: int):
+    try:
+        f.seek(debut)
+        while longueur > 0:
+            bloc = f.read(min(BLOC, longueur))
+            if not bloc:
+                break
+            longueur -= len(bloc)
+            yield bloc
+    finally:
+        f.close()
+
+
+def servir_fichier(ressource, *, telechargement: bool = False, plage: str | None = None):
+    """Réponse du fichier protégé (partagée avec l'API). Le contrôle d'accès est à l'appelant.
+
+    `plage` : l'en-tête `Range`. Une plage unique valide → 206 (la liseuse ouvre un gros PDF
+    sans tout télécharger) ; hors du fichier → 416 ; sinon le fichier entier.
+    """
+    if plage:
+        f = _ouvrir(ressource)
+        taille = f.size
+        bornes = _lire_plage(plage, taille)
+        if bornes == HORS_FICHIER:
+            f.close()
+            reponse = HttpResponse(status=416)
+            reponse["Content-Range"] = f"bytes */{taille}"
+            return _proteger(reponse)
+        if bornes is not None:
+            debut, fin = bornes
+            reponse = StreamingHttpResponse(
+                _morceaux(f, debut, fin - debut + 1), status=206, content_type=TYPES_CONTENU[ressource.nature]
+            )
+            reponse["Content-Range"] = f"bytes {debut}-{fin}/{taille}"
+            reponse["Content-Length"] = str(fin - debut + 1)
+            reponse["Content-Disposition"] = (
+                f'attachment; filename="{nom_de_telechargement(ressource)}"' if telechargement else "inline"
+            )
+            return _proteger(reponse)
+        f.close()
     if telechargement:
         reponse = FileResponse(
             _ouvrir(ressource), as_attachment=True, filename=nom_de_telechargement(ressource),
@@ -65,7 +129,7 @@ def telecharger(request, pk):
     ressource = _ressource_lisible(request, pk, NatureRessource.PDF, NatureRessource.EPUB)
     if ressource.mode != ModeAcces.TELECHARGEABLE:
         raise Http404()
-    reponse = servir_fichier(ressource, telechargement=True)
+    reponse = servir_fichier(ressource, telechargement=True, plage=request.headers.get("Range"))
     compter_consultation(ressource)
     return reponse
 

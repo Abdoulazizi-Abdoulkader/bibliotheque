@@ -56,7 +56,7 @@ window.addEventListener("resize", () => { clearTimeout(attente); attente = setTi
 try {
   const pdfjs = await import(donnees.pdfjs);
   pdfjs.GlobalWorkerOptions.workerSrc = donnees.worker;
-  documentPdf = await pdfjs.getDocument({ url: donnees.url, disableRange: true, disableStream: true }).promise;
+  documentPdf = await pdfjs.getDocument({ url: donnees.url, disableRange: false, disableStream: true }).promise;
   total.textContent = documentPdf.numPages;
   champNumero.max = documentPdf.numPages;
   etat.hidden = true;

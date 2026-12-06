@@ -99,6 +99,14 @@ class AccesTests(ApiBase):
         self.assertEqual(f["Cache-Control"], "private, no-store")
         self.assertTrue(b"".join(f.streaming_content).startswith(b"%PDF"))
 
+    def test_api_fichier_signe_accepte_les_plages(self):
+        url = self.acces(self.ressource()).json()["url"]
+        self.api.force_authenticate(user=None)
+        r = self.api.get(url, HTTP_RANGE="bytes=0-3")
+        self.assertEqual(r.status_code, 206)
+        self.assertEqual(b"".join(r.streaming_content), b"%PDF")
+        self.assertEqual(r["Accept-Ranges"], "bytes")
+
     def test_acces_communaute_refuse_a_l_anonyme_404(self):
         res = self.ressource(Visibilite.COMMUNAUTE)
         self.assertEqual(self.acces(res).status_code, 404)
