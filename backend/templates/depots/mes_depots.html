@@ -5,7 +5,7 @@
 <p>Déposez la version définitive de votre travail, validée par le jury. La bibliothèque la vérifie puis l'ajoute au
 catalogue, selon les choix de diffusion que vous faites.</p>
 {% if peut_deposer %}<p class="actions"><a class="bouton" href="{% url 'depots:nouveau' %}">Déposer un travail</a></p>{% endif %}
-<table>
+<div class="tableau-defilant"><table>
   <thead><tr><th scope="col">Titre</th><th scope="col">Déposé le</th><th scope="col">État</th></tr></thead>
   <tbody>
   {% for d in depots %}
@@ -14,5 +14,5 @@ catalogue, selon les choix de diffusion que vous faites.</p>
     <tr><td colspan="3">Aucun dépôt pour l'instant.</td></tr>
   {% endfor %}
   </tbody>
-</table>
+</table></div>
 {% endblock %}

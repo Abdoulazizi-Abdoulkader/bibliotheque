@@ -8,7 +8,7 @@
 
 <h2>Mes prêts en cours</h2>
 {% if prets %}
-<table>
+<div class="tableau-defilant"><table>
   <thead><tr><th scope="col">Document</th><th scope="col">À rendre le</th><th scope="col"></th></tr></thead>
   <tbody>
   {% for p in prets %}
@@ -19,7 +19,7 @@
     </tr>
   {% endfor %}
   </tbody>
-</table>
+</table></div>
 <p class="meta">{{ prets|length }} prêt{% if prets|length > 1 %}s{% endif %} en cours sur {{ max_prets }}.</p>
 {% else %}<p>Aucun prêt en cours.</p>{% endif %}
 
@@ -38,12 +38,12 @@
 
 <h2>Historique</h2>
 {% if historique %}
-<table>
+<div class="tableau-defilant"><table>
   <thead><tr><th scope="col">Document</th><th scope="col">Emprunté le</th><th scope="col">Rendu le</th></tr></thead>
   <tbody>
   {% for p in historique %}<tr><td>{{ p.exemplaire.notice.titre }}</td><td>{{ p.date_pret|date:"d/m/Y" }}</td><td>{% if p.perdu %}Déclaré perdu{% else %}{{ p.date_retour|date:"d/m/Y" }}{% endif %}</td></tr>{% endfor %}
   </tbody>
-</table>
+</table></div>
 {% else %}<p>Aucun prêt rendu.</p>{% endif %}
 
 <h2>Mes suggestions d'achat</h2>

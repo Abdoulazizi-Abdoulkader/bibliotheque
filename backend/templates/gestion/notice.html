@@ -10,7 +10,7 @@
 <p><a href="{% url 'gestion:notice_modifier' notice.pk %}">Modifier la notice</a></p>
 
 <h2>Exemplaires</h2>
-<table>
+<div class="tableau-defilant"><table>
   <thead><tr><th scope="col">Code-barres</th><th scope="col">Site</th><th scope="col">Cote</th><th scope="col">Statut</th><th scope="col">Changer le statut</th></tr></thead>
   <tbody>
   {% for e in exemplaires %}
@@ -32,11 +32,11 @@
     <tr><td colspan="5">Aucun exemplaire.</td></tr>
   {% endfor %}
   </tbody>
-</table>
+</table></div>
 
 <h2>Documents numériques</h2>
 <p class="meta">La lecture en ligne seule décourage la copie sans l'empêcher.</p>
-<table>
+<div class="tableau-defilant"><table>
   <thead><tr><th scope="col">Libellé</th><th scope="col">Nature</th><th scope="col">Accès</th><th scope="col">Mode</th><th scope="col">Taille</th><th scope="col">Consultations</th><th scope="col">État</th><th scope="col"></th></tr></thead>
   <tbody>
   {% for r in ressources %}
@@ -60,7 +60,7 @@
     <tr><td colspan="8">Aucun document numérique.</td></tr>
   {% endfor %}
   </tbody>
-</table>
+</table></div>
 
 <h3>Ajouter un document</h3>
 <form method="post" action="{% url 'gestion:ressource_ajouter' notice.pk %}" enctype="multipart/form-data" class="formulaire">{% csrf_token %}

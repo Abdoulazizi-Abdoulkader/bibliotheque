@@ -5,7 +5,7 @@
 <p>Les fonctions exercées dans l'université ne donnent aucun droit ici : chaque droit s'attribue sur cet écran.</p>
 
 <h2>Droits attribués</h2>
-<table>
+<div class="tableau-defilant"><table>
   <thead><tr><th scope="col">Lecteur</th><th scope="col">Droit</th><th scope="col">Depuis le</th><th scope="col"></th></tr></thead>
   <tbody>
   {% for h in habilitations %}
@@ -26,7 +26,7 @@
     <tr><td colspan="4">Aucun droit attribué.</td></tr>
   {% endfor %}
   </tbody>
-</table>
+</table></div>
 
 <h2>Attribuer un droit</h2>
 <form method="get">
@@ -35,7 +35,7 @@
   <button type="submit">Rechercher</button>
 </form>
 {% if q %}
-<table>
+<div class="tableau-defilant"><table>
   <tbody>
   {% for l in resultats %}
     <tr>
@@ -54,6 +54,6 @@
     <tr><td>Aucun lecteur trouvé. Un lecteur apparaît ici après sa première connexion.</td></tr>
   {% endfor %}
   </tbody>
-</table>
+</table></div>
 {% endif %}
 {% endblock %}

@@ -3,7 +3,10 @@ body { font-family: system-ui, sans-serif; margin: 0; color: #1d2733; }
 .evitement { position: absolute; left: -10000px; top: 0; z-index: 10; padding: .6rem 1rem; background: #fff; color: #0b4f6c; font-weight: 600; }
 .evitement:focus { left: 1rem; top: .5rem; }
 main:focus { outline: none; }
-.entete { display: flex; justify-content: space-between; align-items: center; padding: .8rem 1.5rem; background: #0b4f6c; }
+/* Focus clavier toujours visible (RGAA 10.7) : ocre sur fond clair, crème sur l'en-tête bleu. */
+:focus-visible { outline: 3px solid #b77d00; outline-offset: 2px; }
+.entete :focus-visible { outline-color: #fff3cd; }
+.entete { display: flex; flex-wrap: wrap; gap: .5rem 1rem; justify-content: space-between; align-items: center; padding: .8rem 1.5rem; background: #0b4f6c; }
 .entete a, .entete button { color: #fff; }
 .marque { font-weight: 600; text-decoration: none; }
 main { max-width: 64rem; margin: 2rem auto; padding: 0 1.5rem; }
@@ -11,9 +14,10 @@ main { max-width: 64rem; margin: 2rem auto; padding: 0 1.5rem; }
 .message { padding: .6rem .9rem; border-radius: .3rem; background: #eef3f7; }
 .message.error { background: #fbe9e7; }
 .message.success { background: #e8f5e9; }
-.compte { display: flex; gap: 1rem; align-items: center; color: #fff; }
+.compte { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; color: #fff; }
 .en-ligne { display: inline; }
-.en-ligne button { background: none; border: 1px solid #fff; border-radius: .3rem; padding: .3rem .7rem; cursor: pointer; }
+.en-ligne button { background: #fff; color: #0b4f6c; border: 1px solid #0b4f6c; border-radius: .3rem; padding: .3rem .7rem; cursor: pointer; }
+.entete .en-ligne button { background: none; color: #fff; border-color: #fff; }
 .fournisseurs { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 1rem; }
 .bouton { display: inline-block; padding: .8rem 1.4rem; border-radius: .4rem; background: #0b4f6c; color: #fff; text-decoration: none; font-weight: 600; }
 .discret { margin-top: 2rem; font-size: .9rem; }
@@ -26,6 +30,8 @@ main { max-width: 64rem; margin: 2rem auto; padding: 0 1.5rem; }
 .notice dt { font-weight: 600; }
 .couverture { float: right; max-width: 10rem; margin: 0 0 1rem 1rem; }
 table { border-collapse: collapse; }
+/* Un tableau large défile dans son cadre au lieu d'élargir la page (RGAA 10.11, 320 px). */
+.tableau-defilant { overflow-x: auto; max-width: 100%; }
 th, td { text-align: left; padding: .4rem .8rem; border-bottom: 1px solid #dde3e8; }
 .actions { display: flex; gap: 1rem; align-items: center; }
 .formulaire p, .formulaire > div { margin: .7rem 0; }
@@ -43,7 +49,7 @@ body.liseuse { margin: 0; background: #3a3a3a; }
 .liseuse-barre { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center;
   padding: .5rem 1rem; background: #fff; border-bottom: 1px solid #ccc; }
 .liseuse-barre a { white-space: nowrap; }
-.liseuse-titre { flex: 1; min-width: 10rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.liseuse-titre { font-size: 1rem; margin: 0; flex: 1; min-width: 10rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .liseuse-barre nav { display: flex; gap: .4rem; align-items: center; }
 .liseuse-barre nav button { min-width: 2.2rem; }
 #numero { width: 4rem; }
@@ -62,7 +68,7 @@ body.liseuse { margin: 0; background: #3a3a3a; }
 .onglets a[aria-current] { font-weight: 600; border-bottom: 3px solid #0b4f6c; }
 .scan { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 1rem 0; }
 .scan label { flex-basis: 100%; font-weight: 600; }
-.scan input { font-size: 1.3rem; padding: .5rem; min-width: 18rem; }
+.scan input { font-size: 1.3rem; padding: .5rem; min-width: min(18rem, 100%); }
 .refus { color: #b3261e; font-weight: 600; }
 .evidence, .message.evidence { background: #fff3cd; border-left: 6px solid #b77d00; padding: .7rem 1rem; font-size: 1.15rem; font-weight: 600; }
 .message.warning { background: #fff8e1; }

@@ -3,7 +3,7 @@
 {% block contenu %}
 <h1>Règles de prêt</h1>
 <p>Le nombre de prêts simultanés se lit sur la règle générale de la catégorie, tous documents confondus. Une règle par type de document ne change que la durée et les renouvellements.</p>
-<table>
+<div class="tableau-defilant"><table>
   <thead><tr><th scope="col">Catégorie</th><th scope="col">Documents</th><th scope="col">Prêts simultanés</th><th scope="col">Durée</th><th scope="col">Renouvellements</th><th scope="col"></th></tr></thead>
   <tbody>
   {% for r in regles %}
@@ -17,7 +17,7 @@
     </tr>
   {% endfor %}
   </tbody>
-</table>
+</table></div>
 <h2>Modifier ou ajouter une règle</h2>
 <p>Une règle qui existe déjà pour la même catégorie et le même type est remplacée.</p>
 <form method="post" class="formulaire">{% csrf_token %}

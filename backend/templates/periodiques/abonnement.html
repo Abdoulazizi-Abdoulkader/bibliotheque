@@ -11,7 +11,7 @@
 </div>
 
 <h2>À recevoir</h2>
-<table>
+<div class="tableau-defilant"><table>
   <thead><tr><th scope="col">Numéro</th><th scope="col">Attendu le</th><th scope="col">Réception</th></tr></thead>
   <tbody>
   {% for n in a_recevoir %}
@@ -25,7 +25,7 @@
   </tr>
   {% empty %}<tr><td colspan="3">Aucun numéro attendu.</td></tr>{% endfor %}
   </tbody>
-</table>
+</table></div>
 
 <h2>Ajouter un hors-série</h2>
 <form method="post" class="formulaire">{% csrf_token %}
@@ -35,11 +35,11 @@
 </form>
 
 <h2>Reçus</h2>
-<table>
+<div class="tableau-defilant"><table>
   <thead><tr><th scope="col">Numéro</th><th scope="col">Reçu le</th><th scope="col">Exemplaire</th></tr></thead>
   <tbody>
   {% for n in recus %}<tr><td>{{ n.libelle }}</td><td>{{ n.recu_le|date:"d/m/Y" }}</td><td>{% if n.exemplaire %}{{ n.exemplaire.code_barres }} ({{ n.exemplaire.get_statut_display|lower }}){% else %}—{% endif %}</td></tr>
   {% empty %}<tr><td colspan="3">Aucun numéro reçu.</td></tr>{% endfor %}
   </tbody>
-</table>
+</table></div>
 {% endblock %}

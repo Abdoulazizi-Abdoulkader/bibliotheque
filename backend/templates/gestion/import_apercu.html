@@ -9,14 +9,14 @@
 <ul>{% for a in analyse.avertissements %}<li>{{ a }}</li>{% endfor %}</ul>
 {% endif %}
 <h2>Premières lignes</h2>
-<table>
+<div class="tableau-defilant"><table>
   <thead><tr><th scope="col">Ligne</th><th scope="col">Titre</th><th scope="col">Auteurs</th><th scope="col">Année</th><th scope="col">Exemplaires</th><th scope="col">Site</th></tr></thead>
   <tbody>
   {% for l in apercu %}
     <tr><td>{{ l.numero }}</td><td>{{ l.donnees.titre }}</td><td>{{ l.auteurs|join:" ; " }}</td><td>{{ l.donnees.annee|default_if_none:"" }}</td><td>{{ l.exemplaires }}</td><td>{{ l.site_code }}</td></tr>
   {% endfor %}
   </tbody>
-</table>
+</table></div>
 <form method="post">{% csrf_token %}
   <input type="hidden" name="confirmer" value="1">
   <input type="hidden" name="jeton" value="{{ jeton }}">

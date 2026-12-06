@@ -18,22 +18,22 @@
 </ul>
 
 <h2>Prêts par mois</h2>
-<table>
+<div class="tableau-defilant"><table>
   <thead><tr><th scope="col">Mois</th><th scope="col">Prêts</th><th scope="col">Retours</th></tr></thead>
   <tbody>{% for l in stats.prets_par_mois %}<tr><td>{{ l.mois }}</td><td>{{ l.prets }}</td><td>{{ l.retours }}</td></tr>{% endfor %}</tbody>
-</table>
+</table></div>
 
 <h2>Prêts par catégorie de lecteur</h2>
-<table>
+<div class="tableau-defilant"><table>
   <thead><tr><th scope="col">Catégorie</th><th scope="col">Prêts</th></tr></thead>
   <tbody>{% for l in stats.prets_par_categorie %}<tr><td>{{ l.categorie }}</td><td>{{ l.prets }}</td></tr>{% empty %}<tr><td colspan="2">Aucun prêt sur la période.</td></tr>{% endfor %}</tbody>
-</table>
+</table></div>
 
 <h2>Prêts par entité</h2>
-<table>
+<div class="tableau-defilant"><table>
   <thead><tr><th scope="col">Entité</th><th scope="col">Prêts</th></tr></thead>
   <tbody>{% for l in stats.prets_par_entite %}<tr><td>{{ l.entite }}</td><td>{{ l.prets }}</td></tr>{% empty %}<tr><td colspan="2">Aucun prêt sur la période.</td></tr>{% endfor %}</tbody>
-</table>
+</table></div>
 
 <h2>Ouvrages les plus empruntés</h2>
 <ol>{% for l in stats.plus_empruntes %}<li>{{ l.titre }} — {{ l.prets }} prêt(s)</li>{% empty %}<li>Aucun prêt sur la période.</li>{% endfor %}</ol>
@@ -43,12 +43,12 @@
 
 <h2>Fonds (à ce jour)</h2>
 <p>{{ stats.fonds.notices }} notice(s), {{ stats.fonds.ressources_numeriques }} document(s) numérique(s) en ligne.</p>
-<table>
+<div class="tableau-defilant"><table>
   <thead><tr><th scope="col">Statut</th><th scope="col">Exemplaires</th></tr></thead>
   <tbody>{% for l in stats.fonds.exemplaires_par_statut %}<tr><td>{{ l.statut }}</td><td>{{ l.exemplaires }}</td></tr>{% endfor %}</tbody>
-</table>
-<table>
+</table></div>
+<div class="tableau-defilant"><table>
   <thead><tr><th scope="col">Site</th><th scope="col">Exemplaires (hors perdus et retirés)</th></tr></thead>
   <tbody>{% for l in stats.fonds.exemplaires_par_site %}<tr><td>{{ l.site }}</td><td>{{ l.exemplaires }}</td></tr>{% endfor %}</tbody>
-</table>
+</table></div>
 {% endblock %}

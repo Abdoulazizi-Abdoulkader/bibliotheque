@@ -14,7 +14,7 @@
   <p class="evidence">Exemplaire {{ r.exemplaire.code_barres }} mis de côté pour ce lecteur ({{ r.exemplaire.site }}) jusqu'au {{ r.expire_le|date:"d/m/Y" }} : « {{ r.notice.titre }} ».</p>
   {% endif %}{% endfor %}
   {% if prets %}
-  <table>
+  <div class="tableau-defilant"><table>
     <thead><tr><th scope="col">Document</th><th scope="col">Exemplaire</th><th scope="col">Échéance</th><th scope="col"></th></tr></thead>
     <tbody>
     {% for p in prets %}
@@ -29,6 +29,6 @@
       </tr>
     {% endfor %}
     </tbody>
-  </table>
+  </table></div>
   {% endif %}
 </section>

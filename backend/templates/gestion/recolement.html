@@ -26,9 +26,9 @@
 <p><a href="{% url 'gestion:recolement_pdf' r.pk %}">Bilan imprimable (PDF)</a></p>
 {% if manquants %}
 <h3>Manquants{% if bilan.nb_manquants > manquants|length %} (200 premiers — liste complète dans le PDF){% endif %}</h3>
-<table><thead><tr><th scope="col">Code-barres</th><th scope="col">Cote</th><th scope="col">Titre</th></tr></thead><tbody>
+<div class="tableau-defilant"><table><thead><tr><th scope="col">Code-barres</th><th scope="col">Cote</th><th scope="col">Titre</th></tr></thead><tbody>
   {% for m in manquants %}<tr><td>{{ m.code_barres }}</td><td>{{ m.cote }}</td><td>{{ m.titre }}</td></tr>{% endfor %}
-</tbody></table>
+</tbody></table></div>
 {% endif %}
 {% if not r.clos_le and droits.admin_bu %}
 <h2>Clôturer</h2>

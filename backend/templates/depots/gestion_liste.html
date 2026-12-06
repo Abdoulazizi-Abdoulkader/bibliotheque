@@ -3,7 +3,7 @@
 {% block contenu %}
 <h1>Dépôts de mémoires et thèses</h1>
 <p class="actions">{% for code, libelle in statuts %}{% if code == statut %}<strong>{{ libelle }}</strong>{% else %}<a href="?statut={{ code }}">{{ libelle }}</a>{% endif %}{% if not forloop.last %} · {% endif %}{% endfor %}</p>
-<table>
+<div class="tableau-defilant"><table>
   <thead><tr><th scope="col">Titre</th><th scope="col">Auteur</th><th scope="col">Entité</th><th scope="col">Déposé le</th></tr></thead>
   <tbody>
   {% for d in depots %}
@@ -12,5 +12,5 @@
     <tr><td colspan="4">Aucun dépôt dans cet état.</td></tr>
   {% endfor %}
   </tbody>
-</table>
+</table></div>
 {% endblock %}
