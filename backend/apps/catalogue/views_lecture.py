@@ -40,9 +40,19 @@ def _proteger(reponse):
 
 def fichier(request, pk):
     """Le PDF lui-même, affiché par la liseuse. Jamais le nom d'origine, jamais en pièce jointe."""
-    ressource = _ressource_lisible(request, pk, NatureRessource.PDF)
-    reponse = FileResponse(_ouvrir(ressource), content_type="application/pdf")
-    reponse["Content-Disposition"] = "inline"
+    return servir_fichier(_ressource_lisible(request, pk, NatureRessource.PDF))
+
+
+def servir_fichier(ressource, *, telechargement: bool = False):
+    """Réponse du fichier protégé (partagée avec l'API). Le contrôle d'accès est à l'appelant."""
+    if telechargement:
+        reponse = FileResponse(
+            _ouvrir(ressource), as_attachment=True, filename=nom_de_telechargement(ressource),
+            content_type=TYPES_CONTENU[ressource.nature],
+        )
+    else:
+        reponse = FileResponse(_ouvrir(ressource), content_type=TYPES_CONTENU[ressource.nature])
+        reponse["Content-Disposition"] = "inline"
     return _proteger(reponse)
 
 
@@ -55,12 +65,9 @@ def telecharger(request, pk):
     ressource = _ressource_lisible(request, pk, NatureRessource.PDF, NatureRessource.EPUB)
     if ressource.mode != ModeAcces.TELECHARGEABLE:
         raise Http404()
-    reponse = FileResponse(
-        _ouvrir(ressource), as_attachment=True, filename=nom_de_telechargement(ressource),
-        content_type=TYPES_CONTENU[ressource.nature],
-    )
+    reponse = servir_fichier(ressource, telechargement=True)
     compter_consultation(ressource)
-    return _proteger(reponse)
+    return reponse
 
 
 def liseuse(request, pk):
