@@ -12,3 +12,5 @@ export 'src/ecrans/connexion_ecran.dart';
 export 'src/ecrans/recherche_ecran.dart' show RechercheEcran;
 export 'src/ecrans/notice_ecran.dart';
 export 'src/ecrans/compte_ecran.dart';
+export 'src/ecrans/liseuse_ecran.dart';
+export 'src/routes.dart';
