@@ -30,7 +30,7 @@ from .models import CodeEchange
 CLE_SESSION = "courtier_mobile"
 DUREE_CODE = timedelta(seconds=60)
 DUREE_MARQUEUR = timedelta(minutes=10)
-DEFI_VALIDE = re.compile(r"^[A-Za-z0-9_-]{43}$")
+DEFI_VALIDE = re.compile(r"[A-Za-z0-9_-]{43}")  # fullmatch : « $ » accepterait un saut de ligne final
 
 
 def empreinte(code: str) -> str:
@@ -49,7 +49,7 @@ def demarrer(request, fournisseur: str, app: str, defi: str, methode: str) -> No
         or declaree["fournisseur"] != fournisseur
         or not oidc.est_actif(fournisseur)
         or methode != "S256"
-        or not DEFI_VALIDE.match(defi or "")
+        or not DEFI_VALIDE.fullmatch(defi or "")
     ):
         raise ServiceError("Demande de connexion mobile invalide.", code="demande_invalide")
     request.session[CLE_SESSION] = {"app": app, "defi": defi, "fournisseur": fournisseur}

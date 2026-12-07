@@ -26,6 +26,23 @@ class SessionBibliotheque extends ChangeNotifier {
   int _generation = 0;
   Future<void>? _restauration;
 
+  /// Fermée par `BibliothequeScope` : une opération encore en vol ne notifie plus personne.
+  bool _fermee = false;
+
+  /// Avancée par chaque déconnexion : un échange commencé avant n'a plus le droit de reposer son lecteur.
+  int _epoque = 0;
+
+  @override
+  void notifyListeners() {
+    if (!_fermee) super.notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _fermee = true;
+    super.dispose();
+  }
+
   Lecteur? get lecteur => _lecteur;
 
   String? _identite;
@@ -122,8 +139,15 @@ class SessionBibliotheque extends ChangeNotifier {
     _erreur = null;
     _enCours = true;
     notifyListeners();
+    final epoque = _epoque;
     try {
-      _changerLecteur(await _echanger(code));
+      final lecteur = await _echanger(code);
+      if (epoque != _epoque) {
+        // Déconnecté pendant l'échange (l'hôte, sur un téléphone partagé) : les jetons tout juste écrits sont effacés.
+        await client.deconnecter();
+        return;
+      }
+      _changerLecteur(lecteur);
       _restauree = true;
       await _verifierIdentite();
     } on ErreurBibliotheque catch (e) {
@@ -155,6 +179,7 @@ class SessionBibliotheque extends ChangeNotifier {
   }
 
   Future<void> deconnecter() async {
+    _epoque++;
     await client.deconnecter();
     _erreur = null;
     _lecteur = null;

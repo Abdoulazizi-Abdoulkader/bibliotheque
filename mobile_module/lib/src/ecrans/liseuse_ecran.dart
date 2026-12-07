@@ -30,11 +30,29 @@ class _Message extends _Etat {
   final String texte;
 }
 
+/// Rouverte quand le lecteur change (déconnexion, expiration, autre compte) : le document affiché est toujours celui que
+/// le lecteur courant a le droit de lire.
 class _LiseuseEcranState extends State<LiseuseEcran> {
-  late Future<_Etat> _etat = _ouvrir();
+  Future<_Etat>? _etat;
+  int? _generation;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final session = BibliothequeScope.of(context).session;
+    // Avant la relecture du coffre, la génération bouge sans changement de lecteur : ne rien rouvrir.
+    if (!session.restauree) {
+      _etat ??= _ouvrir();
+      return;
+    }
+    final avant = _generation;
+    _generation = session.generation;
+    if (_etat == null || (avant != null && avant != session.generation)) _etat = _ouvrir();
+  }
 
   Future<_Etat> _ouvrir() async {
     final etat = BibliothequeScope.lire(context);
+    await etat.session.restauration;
     final client = etat.client;
     final hote = etat.hote;
     final acces = await client.acces(widget.ressourceId);

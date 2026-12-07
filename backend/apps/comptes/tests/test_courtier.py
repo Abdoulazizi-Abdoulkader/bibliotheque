@@ -58,6 +58,7 @@ class CourtierTests(TestCase):
             ("escolarite", {"code_challenge": None}),
             ("escolarite", {"code_challenge": "court"}),
             ("escolarite", {"code_challenge": "!" * 43}),
+            ("escolarite", {"code_challenge": DEFI + "\n"}),
             ("escolarite", {"code_challenge_method": "plain"}),
             ("local", {}),
         ]

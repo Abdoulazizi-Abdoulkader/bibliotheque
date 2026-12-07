@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:bibliotheque_uddm/bibliotheque_uddm.dart';
 import 'package:bibliotheque_uddm/src/auth/coffre.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -128,6 +130,72 @@ void main() {
       expect(find.text('Se connecter'), findsNothing);
       expect(find.textContaining('Aïcha Issa'), findsOneWidget);
       await tester.tap(find.text('Mon compte'));
+      expect(h.chemins, ['/bibliotheque/compte']);
+    });
+  });
+
+  group('Points mineurs reportés', () {
+    test('M2 — fermée pendant une restauration : aucune notification après dispose', () async {
+      await coffreConnecte();
+      final s = h.session();
+      final enVol = s.restaurer();
+      s.dispose();
+      await enVol;
+    });
+
+    test('M2 — fermée pendant un échange ou une déconnexion : aucune notification après dispose', () async {
+      final s = h.session();
+      await s.restaurer();
+      await s.demarrer();
+      final echange = s.terminer({'code': 'abc'});
+      final sortie = s.deconnecter();
+      s.dispose();
+      await echange;
+      await sortie;
+    });
+
+    test("M3 — déconnexion de l'hôte pendant l'échange : le lecteur n'est pas reposé", () async {
+      final echange = Completer<Lecteur>();
+      client.surEchanger = (_, __) => echange.future;
+      final s = h.session();
+      await s.restaurer();
+      await s.demarrer();
+      final enCours = s.terminer({'code': 'abc'});
+      await pumpEventQueue();
+      await s.deconnecter();
+      echange.complete(aicha);
+      await enCours;
+      expect(s.lecteur, isNull);
+      expect(await CoffreJetons().rafraichissement(), isNull);
+    });
+
+    testWidgets('M5 — la liseuse redemande l\'accès quand le lecteur change', (tester) async {
+      await coffreConnecte();
+      h.afficheurPdf = (_, Uint8List o) => Text('PDF de ${o.length} octets', textDirection: TextDirection.ltr);
+      await tester.pumpWidget(h.app_(const LiseuseEcran(ressourceId: 5)));
+      await tester.pumpAndSettle();
+      expect(client.compte('acces'), 1);
+      client.surAcces = (_) => throw const ErreurBibliotheque('Document introuvable.', code: 'introuvable');
+      final session = BibliothequeScope.lire(tester.element(find.byType(LiseuseEcran))).session;
+      await tester.runAsync(session.deconnecter);
+      await tester.pumpAndSettle();
+      expect(client.compte('acces'), 2);
+      expect(find.text('PDF de 4 octets'), findsNothing);
+    });
+
+    testWidgets('M7 — déjà connecté à froid : « Mon compte » attend la fin de l\'échange', (tester) async {
+      await coffreConnecte();
+      await CoffreJetons().poserVerificateur('v' * 64, DateTime.now());
+      final echange = Completer<Lecteur>();
+      client.surEchanger = (_, __) => echange.future;
+      await tester.pumpWidget(h.app_(const ConnexionEcran(parametres: {'code': 'abc'})));
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+      expect(client.compte('echanger'), 1);
+      expect(h.chemins, isEmpty);
+      echange.complete(aicha);
+      await tester.pumpAndSettle();
       expect(h.chemins, ['/bibliotheque/compte']);
     });
   });
