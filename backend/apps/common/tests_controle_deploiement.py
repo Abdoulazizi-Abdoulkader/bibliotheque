@@ -7,11 +7,15 @@ from unittest import mock
 
 import requests
 from django.core.management import CommandError, call_command
+from django.db import connection
 from django.test import TestCase, override_settings
 
 from apps.catalogue.tests.fabriques import lecteur
 from apps.comptes.models import Habilitation, Module
 from apps.comptes.tests.test_oidc import DEUX_FOURNISSEURS
+
+# Les tests tournent d'ordinaire sur SQLite, mais aussi sur MariaDB (CLAUDE.md) : là, le point du moteur est vert.
+SUR_MARIADB = connection.vendor == "mysql"
 
 
 class ControleDeploiementTests(TestCase):
@@ -38,8 +42,9 @@ class ControleDeploiementTests(TestCase):
         reussi, texte = self.controler("--sans-reseau")
         self.assertFalse(reussi)
         echecs = "\n".join(self.lignes(texte, "ÉCHEC"))
-        for point in ("production", "MariaDB", "admin_bu", "e-mail"):
+        for point in ("production", "admin_bu", "e-mail"):
             self.assertIn(point, echecs)
+        self.assertEqual("MariaDB" in echecs, not SUR_MARIADB)
         oks = "\n".join(self.lignes(texte, "  ok"))
         for point in ("migrations", "dossiers"):
             self.assertIn(point, oks)
@@ -55,10 +60,13 @@ class ControleDeploiementTests(TestCase):
         self.assertEqual(len([l for l in self.lignes(texte, "ÉCHEC") if "fournisseur" in l]), 2)
 
     @override_settings(DJANGO_ENV="prod", EMAIL_HOST="smtp.test", DEFAULT_FROM_EMAIL="bu@test")
-    def test_seul_le_moteur_echoue_en_test(self):
+    def test_seul_le_moteur_echoue_hors_mariadb(self):
         Habilitation.objects.create(lecteur=lecteur(), module=Module.ADMIN_BU)
         reussi, texte = self.controler("--sans-reseau")
-        self.assertFalse(reussi)
         echecs = self.lignes(texte, "ÉCHEC")
-        self.assertEqual(len(echecs), 1, texte)
-        self.assertIn("MariaDB", echecs[0])
+        if SUR_MARIADB:
+            self.assertEqual((reussi, echecs), (True, []), texte)
+        else:
+            self.assertFalse(reussi)
+            self.assertEqual(len(echecs), 1, texte)
+            self.assertIn("MariaDB", echecs[0])
