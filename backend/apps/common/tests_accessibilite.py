@@ -168,6 +168,7 @@ PAGES = [
 
 # Routes sans page HTML à vérifier, avec la raison.
 HORS_PARCOURS = {
+    "couverture": "image de couverture, pas une page",
     "admin": "admin Django, hors de notre charte",
     "api": "API JSON (contrat docs/api-v1.md)",
     "oai": "XML OAI-PMH",
