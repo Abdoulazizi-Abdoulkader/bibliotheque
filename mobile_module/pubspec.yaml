@@ -1,6 +1,6 @@
 name: bibliotheque_uddm
 description: "Écrans Bibliothèque de l'UDDM, partagés par l'app étudiante et l'app agent."
-version: 0.1.0
+version: 1.0.0
 publish_to: none
 
 environment:
