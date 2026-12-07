@@ -25,8 +25,9 @@ scripts/demo.sh --garder    # relance sur la base de démo existante
 HOTE=0.0.0.0 scripts/demo.sh   # ouverte au réseau local (téléphone, autre poste)
 ```
 
-Comptes locaux (`/comptes/connexion/locale/`, mot de passe `demo-uddm`) : `local:admin`, `local:biblio`,
-`local:etudiant`, `local:etudiant2` (prêt en retard), `local:enseignant`. Les données viennent de `python manage.py donnees_demo`
+Comptes locaux (`/comptes/connexion/locale/`, mot de passe `demo-uddm`) : l'équipe de la BU — `local:chef`
+(cheffe de la bibliothèque), `local:agent1`, `local:agent2`, `local:agent3` (agents) — et les lecteurs `local:etudiant`,
+`local:etudiant2` (prêt en retard), `local:enseignant`. `local:admin` est le compte technique d'amorçage. Les données viennent de `python manage.py donnees_demo`
 (`apps/common/management/commands/`), qui refuse la production et un catalogue déjà rempli ; la base de
 développement n'est jamais touchée. L'app mobile de démonstration se lance à part : `cd mobile_module/example && flutter run`
 (mode factice, sans serveur).

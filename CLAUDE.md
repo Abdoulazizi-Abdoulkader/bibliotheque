@@ -78,7 +78,8 @@ PyMySQL — version épinglée, voir le commentaire de `base.py`).
 - **Un rôle ne confère jamais un pouvoir** : ni une fonction transmise par l'ENT (recteur, doyen…), ni
   `is_superuser` ne donnent `bibliothecaire` / `admin_bu`. Seule une `Habilitation` octroyée sur
   `/comptes/habilitations/` compte (`habilitations.a_habilitation`, décorateur `habilitation_requise`).
-  Le dernier `admin_bu` ne peut pas être retiré.
+  Le dernier `admin_bu` ne peut pas être retiré. Libellés affichés : `bibliothecaire` = « Agent de la bibliothèque »,
+  `admin_bu` = « Chef de la bibliothèque » (plusieurs agents, un chef à la tête ; un adjoint peut aussi recevoir le droit).
 - Premier compte : `python manage.py amorcer_admin --identifiant admin --mot-de-passe …` (compte `LOCAL`,
   connexion sur `/comptes/connexion/locale/`, refusée aux comptes eScolarité/ENT).
 

@@ -30,11 +30,17 @@ from apps.periodiques import services as periodiques
 from apps.periodiques.models import Periodicite
 
 ANNEE = "2026-2027"
+BU = ("BU", "Bibliothèque universitaire", "", "", "")
 
 # identifiant : (nom, catégorie, habilitations, (entité code, entité, section code, section, cycle) ou None)
 COMPTES = {
+    # Compte technique d'amorçage (amorcer_admin) : garde le droit de chef, mais n'est pas une personne.
     "admin": ("Administration de la bibliothèque", Categorie.TECHNIQUE, [Module.ADMIN_BU], None),
-    "biblio": ("Mariama Souley", Categorie.PAT, [Module.BIBLIOTHECAIRE], ("BU", "Bibliothèque universitaire", "", "", "")),
+    # L'équipe : une cheffe à la tête, trois agents.
+    "chef": ("Rakiatou Abdou", Categorie.PAT, [Module.ADMIN_BU], BU),
+    "agent1": ("Mariama Souley", Categorie.PAT, [Module.BIBLIOTHECAIRE], BU),
+    "agent2": ("Issaka Moussa", Categorie.PAT, [Module.BIBLIOTHECAIRE], BU),
+    "agent3": ("Fati Garba", Categorie.PAT, [Module.BIBLIOTHECAIRE], ("FLSH", "Faculté des lettres et sciences humaines", "", "", "")),
     "etudiant": ("Aïcha Maman Sani", Categorie.ETUDIANT, [], ("FSA", "Faculté des sciences agronomiques", "AGRO", "Agronomie", "Master")),
     "etudiant2": ("Ɗanladi Issoufou", Categorie.ETUDIANT, [], ("FLSH", "Faculté des lettres et sciences humaines", "GEO", "Géographie", "Licence")),
     "enseignant": ("Zeinabou Hamani", Categorie.ENSEIGNANT, [], ("FSA", "Faculté des sciences agronomiques", "", "", "")),
@@ -132,9 +138,9 @@ class Command(BaseCommand):
     # -- Catalogue et documents numériques -------------------------------------------------------------
 
     def catalogue(self, comptes):
-        admin, biblio = comptes["admin"], comptes["biblio"]
+        chef, biblio = comptes["chef"], comptes["agent1"]
         sites = {"BUC": Site.objects.get(code="BUC")}
-        sites["FLSH"] = catalogue.creer_site("FLSH", "Bibliothèque de la Faculté des lettres", par=admin)
+        sites["FLSH"] = catalogue.creer_site("FLSH", "Bibliothèque de la Faculté des lettres", par=chef)
         notices = {}
         for (titre, sous_titre, auteurs, editeur, annee, type_doc, langue, cote, sujets, resume, exemplaires) in NOTICES + [REVUE]:
             notice = catalogue.creer_notice(
@@ -166,7 +172,7 @@ class Command(BaseCommand):
     # -- Circulation -----------------------------------------------------------------------------------
 
     def circulation(self, comptes, notices):
-        biblio, etudiant, etudiant2, enseignant = (comptes[k] for k in ("biblio", "etudiant", "etudiant2", "enseignant"))
+        biblio, etudiant, etudiant2, enseignant = (comptes[k] for k in ("agent2", "etudiant", "etudiant2", "enseignant"))
         aujourdhui = timezone.localdate()
 
         def exemplaire(titre, rang=0):
@@ -204,12 +210,12 @@ class Command(BaseCommand):
 
         # Une fermeture annoncée.
         debut = aujourdhui + timedelta(days=20)
-        circulation.enregistrer_fermeture(debut, debut + timedelta(days=2), "Inventaire annuel", par=comptes["admin"])
+        circulation.enregistrer_fermeture(debut, debut + timedelta(days=2), "Inventaire annuel", par=comptes["chef"])
 
     # -- Dépôts et suggestions -------------------------------------------------------------------------
 
     def depots_et_suggestions(self, comptes):
-        biblio, etudiant, etudiant2 = comptes["biblio"], comptes["etudiant"], comptes["etudiant2"]
+        biblio, etudiant, etudiant2 = comptes["agent3"], comptes["etudiant"], comptes["etudiant2"]
         valide = depots.deposer(etudiant, {
             "type_document": "MEMOIRE", "titre": "Irrigation goutte à goutte dans la vallée de la Maggia",
             "resume": "Ce mémoire compare le rendement de l'oignon irrigué au goutte à goutte et à la raie "
@@ -235,7 +241,7 @@ class Command(BaseCommand):
     # -- Périodiques -----------------------------------------------------------------------------------
 
     def periodiques(self, comptes):
-        biblio = comptes["biblio"]
+        biblio = comptes["agent1"]
         revue = Notice.objects.get(titre=REVUE[0])
         aujourdhui = timezone.localdate()
         abonnement = periodiques.creer_abonnement(revue, periodicite=Periodicite.MENSUELLE,

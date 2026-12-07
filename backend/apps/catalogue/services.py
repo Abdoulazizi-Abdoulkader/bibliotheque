@@ -208,7 +208,7 @@ def changer_statut(exemplaire: Exemplaire, statut: str, *, par, motif: str = "")
 
 def _exiger_admin(par) -> None:
     if not a_habilitation(par, "admin_bu"):
-        raise ServiceError("Réservé à l'administration de la bibliothèque.", code="interdit")
+        raise ServiceError("Réservé au chef de la bibliothèque.", code="interdit")
 
 
 def creer_site(code: str, libelle: str, *, par) -> Site:

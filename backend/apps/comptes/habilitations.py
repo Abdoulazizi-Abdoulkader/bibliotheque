@@ -29,7 +29,7 @@ def _verifier(module: str, par) -> None:
     if module not in Module.values:
         raise ServiceError("Droit inconnu.", code="module_inconnu")
     if not a_habilitation(par, Module.ADMIN_BU):
-        raise ServiceError("Seule l'administration de la bibliothèque attribue les droits.", code="interdit")
+        raise ServiceError("Seul le chef de la bibliothèque attribue les droits.", code="interdit")
 
 
 def octroyer(lecteur, module: str, *, par) -> Habilitation:

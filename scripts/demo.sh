@@ -47,11 +47,16 @@ cat <<FIN
   Connexion : http://$HOTE:$PORT/comptes/connexion/locale/   (mot de passe : $MOT_DE_PASSE)
   Identifiant à saisir : « local: » suivi du compte, par exemple local:etudiant
 
-    admin       administration de la BU (règles, sites, fermetures, droits du personnel)
-    biblio      bibliothécaire : guichet, catalogue, dépôts à valider, périodiques, statistiques
+    chef        Rakiatou Abdou, cheffe de la bibliothèque : tout, plus règles de prêt, sites,
+                fermetures, récolement et droits du personnel
+    agent1      Mariama Souley, agente : catalogue et périodiques
+    agent2      Issaka Moussa, agent : guichet (prêts, retours, réservations)
+    agent3      Fati Garba, agente (bibliothèque des lettres) : mémoires déposés, suggestions d'achat
     etudiant    Aïcha Maman Sani, master d'agronomie : 2 prêts, 1 réservation, 1 mémoire validé
     etudiant2   Ɗanladi Issoufou, licence de géographie : 1 prêt en retard (bloqué), 1 mémoire à valider
     enseignant  Zeinabou Hamani : 3 prêts, lit le guide réservé aux enseignants
+
+    (les trois agents ont les mêmes droits ; admin est le compte technique d'amorçage)
 
   Les e-mails s'affichent ici, dans la console. Ctrl+C pour arrêter.
 

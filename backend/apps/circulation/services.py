@@ -27,7 +27,7 @@ LIBELLES_BORNES = {"max_prets": "Le nombre de prêts", "duree_jours": "La durée
 
 def exiger_admin_bu(par) -> None:
     if not a_habilitation(par, "admin_bu"):
-        raise ServiceError("Réservé à l'administration de la bibliothèque.", code="interdit")
+        raise ServiceError("Réservé au chef de la bibliothèque.", code="interdit")
 
 
 # ─── Règles ─────────────────────────────────────────────────────────────────

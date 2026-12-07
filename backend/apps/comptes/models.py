@@ -59,8 +59,8 @@ class Lecteur(AbstractUser):
 
 
 class Module(models.TextChoices):
-    BIBLIOTHECAIRE = "bibliothecaire", "Bibliothécaire"
-    ADMIN_BU = "admin_bu", "Administration de la bibliothèque"
+    BIBLIOTHECAIRE = "bibliothecaire", "Agent de la bibliothèque"
+    ADMIN_BU = "admin_bu", "Chef de la bibliothèque"
 
 
 class Habilitation(models.Model):

@@ -147,7 +147,7 @@ class EcranTests(Base):
         self.assertEqual(self.client.get(reverse("gestion:recolement_pdf", args=[self.r.pk]))["Content-Type"], "application/pdf")
         r = self.client.post(url, {"action": "cloturer", "declarer_perdus": "on"})
         self.assertEqual(r.status_code, 200)
-        self.assertContains(r, escape("Réservé à l'administration"))
+        self.assertContains(r, escape("Réservé au chef de la bibliothèque"))
         self.r.refresh_from_db()
         self.assertIsNone(self.r.clos_le)
 
