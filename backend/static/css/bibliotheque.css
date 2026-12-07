@@ -88,7 +88,11 @@ button:hover, .bouton:hover { background: var(--indigo); border-color: var(--ind
     linear-gradient(315deg, var(--indigo) 25%, transparent 25%), linear-gradient(45deg, var(--indigo) 25%, transparent 25%);
   background-size: 18px 18px; background-position: -9px 0, -9px 0, 0 0, 0 0; }
 .entete a, .entete button { color: #ffffff; }
-.marque { text-decoration: none; display: flex; flex-wrap: wrap; flex-direction: column; line-height: 1.15; }
+.marque { text-decoration: none; display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; line-height: 1.15; }
+/* Logo officiel (static/img/SOURCE.txt) : décoratif, le nom écrit à côté donne le nom du lien. */
+/* Posé sur une pastille blanche : sur l'indigo, l'anneau vert et les lettres bleues se perdaient. */
+.marque-logo { display: block; width: auto; height: 3.4rem; padding: .2rem .25rem; background: #ffffff; border-radius: 6px; }
+.marque-texte { display: flex; flex-wrap: wrap; flex-direction: column; flex: 1 1 12rem; min-width: 0; }
 .marque-nom { font-family: var(--livre); font-size: 1.45rem; font-weight: 600; }
 .marque-univ { font-size: .8rem; color: #d9def0; }
 .compte { display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; align-items: center; color: #ffffff; }
