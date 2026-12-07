@@ -1,0 +1,31 @@
+# ============================================================
+# Bibliothèque UDDM — .htaccess du document root du sous-domaine (o2switch / cPanel).
+#
+# À recopier dans le document root du sous-domaine servant l'application.
+#
+# ⚠️  cPanel « Setup Python App » écrit lui-même dans ce fichier un bloc
+#     encadré par :
+#         # DO NOT REMOVE. CLOUDLINUX PASSENGER CONFIGURATION BEGIN
+#         ...
+#         # DO NOT REMOVE. CLOUDLINUX PASSENGER CONFIGURATION END
+#     Ce bloc porte le mapping Passenger (PassengerAppRoot, PassengerPython…).
+#     Ne jamais le supprimer ni le réécrire à la main : il est régénéré à chaque
+#     modification de l'application dans cPanel. Coller les règles ci-dessous
+#     EN DESSOUS de ce bloc.
+#
+# Ne déclarer AUCUN alias vers les documents protégés (PROTEGE_ROOT) ni vers
+# les couvertures (MEDIA_ROOT) : l'application les sert elle-même, après avoir
+# vérifié les droits du lecteur pour les premiers.
+# ============================================================
+
+# --- Redirection HTTPS ---------------------------------------
+# La redirection est faite ici, et non par Django (SECURE_SSL_REDIRECT=False
+# dans le .env) : LiteSpeed termine le TLS, et forcer la redirection côté
+# application provoquerait une boucle si le schéma d'origine n'est pas propagé
+# au process WSGI.
+#
+# Une requête en http:// est redirigée en 301, ce qui fait perdre le corps des
+# POST : les applications mobiles doivent viser l'adresse en https://.
+RewriteEngine On
+RewriteCond %{HTTPS} off
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
