@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ depot.titre }} — dépôt{% endblock %}
+{% block contenu %}
+<h1>{{ depot.titre }}</h1>
+<p><strong>{{ depot.get_statut_display }}</strong> — {{ depot.get_type_document_display }} déposé le {{ depot.cree_le|date:"d/m/Y" }}.</p>
+{% if depot.motif_decision and depot.statut != "VALIDE" %}<p class="message warning">Message de la bibliothèque : {{ depot.motif_decision }}</p>{% endif %}
+{% if depot.notice_id %}<p><a href="{% url 'catalogue:notice' depot.notice_id %}">Voir la notice au catalogue</a></p>{% endif %}
+<p><a href="{% url 'depots:fichier' depot.pk %}">Ouvrir le PDF déposé</a> ({{ depot.taille|filesizeformat }})</p>
+<ul>
+  <li>Diffusion : {{ depot.get_diffusion_display }} ; licence : {{ depot.get_licence_display }}</li>
+  <li>Embargo : {% if depot.embargo_mois %}{{ depot.embargo_mois }} mois ({{ depot.motif_embargo }}){% else %}aucun{% endif %}</li>
+</ul>
+{% if form %}
+<h2>Corriger le dépôt</h2>
+<p>Joignez un nouveau PDF seulement s'il remplace le précédent. Le dépôt corrigé est renvoyé à la bibliothèque.</p>
+<form method="post" enctype="multipart/form-data" class="formulaire">{% csrf_token %}
+  {% include "depots/_champs.html" %}
+  <button type="submit">Enregistrer et renvoyer</button>
+</form>
+<form method="post" class="en-ligne">{% csrf_token %}<input type="hidden" name="action" value="retirer"><button type="submit">Retirer ce dépôt</button></form>
+{% endif %}
+{% endblock %}

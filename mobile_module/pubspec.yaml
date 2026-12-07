@@ -1,0 +1,25 @@
+name: bibliotheque_uddm
+description: "Écrans Bibliothèque de l'UDDM, partagés par l'app étudiante et l'app agent."
+version: 1.0.0
+publish_to: none
+
+environment:
+  sdk: ">=3.3.0 <4.0.0"
+  flutter: ">=3.29.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  dio: ^5.4.3
+  flutter_secure_storage: ">=9.0.0 <12.0.0"
+  crypto: ^3.0.3
+  pdfx: ^2.11.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:

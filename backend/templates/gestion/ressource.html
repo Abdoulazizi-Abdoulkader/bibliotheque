@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Accès au document — Gestion{% endblock %}
+{% block contenu %}
+<p><a href="{% url 'gestion:notice' ressource.notice_id %}">← {{ ressource.notice.titre }}</a></p>
+<h1>Accès au document « {{ ressource.libelle }} »</h1>
+<p class="meta">{{ ressource.get_nature_display }}{% if ressource.taille %}, {{ ressource.taille|filesizeformat }}{% endif %}{% if ressource.url %} — {{ ressource.url }}{% endif %}{% if ressource.retiree %} — retiré{% endif %}</p>
+<p class="meta">La lecture en ligne seule décourage la copie sans l'empêcher.</p>
+<form method="post" class="formulaire">{% csrf_token %}
+  <input type="hidden" name="action" value="modifier">
+  {% include "_obligatoires.html" with formulaire=form %}
+  {{ form.as_div }}
+  <button type="submit">Enregistrer</button>
+</form>
+{% endblock %}

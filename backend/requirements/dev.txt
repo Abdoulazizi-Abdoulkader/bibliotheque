@@ -1,0 +1,2 @@
+# Développement et tests.
+-r o2switch.txt

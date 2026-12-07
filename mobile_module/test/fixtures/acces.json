@@ -1,0 +1,6 @@
+{
+  "nature": "PDF",
+  "url": "https://bibliotheque.uddm.edu.ne/api/v1/fichiers/jeton-de-demonstration/",
+  "expire_dans": 300,
+  "telechargeable": false
+}

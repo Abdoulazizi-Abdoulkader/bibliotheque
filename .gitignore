@@ -1,0 +1,11 @@
+venv/
+__pycache__/
+*.pyc
+*.sqlite3
+backend/.env
+backend/media/
+backend/staticfiles/
+.superpowers/
+backend/fichiers_proteges/
+.playwright-mcp/
+backend/demo_fichiers/

@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% load circulation langues %}
+{% block title %}{{ notice.titre }} — Bibliothèque numérique{% endblock %}
+{% block contenu %}
+<p><a href="{% url 'catalogue:recherche' %}">← Catalogue</a></p>
+<article class="notice">
+  <div class="notice-entete">
+  {% if notice.couverture %}<img class="couverture" src="{{ notice.couverture.url }}" alt="Couverture de {{ notice.titre }}">{% endif %}
+  <div>
+  <h1{% attributs_langue notice.langue %}>{{ notice.titre }}</h1>
+  {% if notice.sous_titre %}<p class="sous-titre">{{ notice.sous_titre }}</p>{% endif %}
+  <dl>
+    {% if auteurs %}<dt>Auteur{{ auteurs|pluralize }}</dt><dd>{% for a in auteurs %}{{ a.nom }}{% if not forloop.last %} ; {% endif %}{% endfor %}</dd>{% endif %}
+    <dt>Type</dt><dd>{{ notice.get_type_document_display }}</dd>
+    {% if notice.editeur %}<dt>Éditeur</dt><dd>{{ notice.editeur }}</dd>{% endif %}
+    {% if notice.annee %}<dt>Année</dt><dd>{{ notice.annee }}</dd>{% endif %}
+    {% if notice.isbn %}<dt>ISBN</dt><dd>{{ notice.isbn }}</dd>{% endif %}
+    <dt>Langue</dt><dd>{{ notice.langue }}</dd>
+    {% if notice.cote %}<dt>Cote</dt><dd>{{ notice.cote }}</dd>{% endif %}
+    {% with sujets=notice.sujets.all %}{% if sujets %}<dt>Sujets</dt><dd>{% for s in sujets %}<a href="{% url 'catalogue:recherche' %}?q={{ s.libelle|urlencode }}">{{ s.libelle }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endif %}{% endwith %}
+  </dl>
+  </div>
+  </div>
+  {% if notice.resume %}<h2>Résumé</h2><p>{{ notice.resume|linebreaksbr }}</p>{% endif %}
+
+  {% if documents %}
+  <h2>Documents numériques</h2>
+  <ul class="documents">
+    {% for d in documents %}{% with r=d.ressource %}
+    <li>
+      <strong>{{ r.libelle }}</strong> <span class="meta">({{ r.get_nature_display }}{% if r.taille %}, {{ r.taille|filesizeformat }}{% endif %}{% if r.retiree %}, retiré{% endif %})</span>
+      {% if d.lisible %}
+        {% if r.nature == "LIEN" %}<a class="bouton" href="{% url 'catalogue:liseuse' r.pk %}" rel="noopener" target="_blank">Ouvrir le lien</a>
+        {% else %}
+          {% if r.est_pdf %}<a class="bouton" href="{% url 'catalogue:liseuse' r.pk %}">Lire en ligne</a>{% endif %}
+          {% if r.mode == "TELECHARGEABLE" %}<a class="bouton" href="{% url 'catalogue:telecharger' r.pk %}">Télécharger</a>{% endif %}
+        {% endif %}
+      {% else %}
+        <span class="raison">{{ d.raison }}</span>
+        {% if not user.is_authenticated %}<a href="{% url 'comptes:connexion' %}?next={{ request.path|urlencode }}">Se connecter</a>{% endif %}
+      {% endif %}
+    </li>
+    {% endwith %}{% endfor %}
+  </ul>
+  {% endif %}
+
+  <h2>Disponibilité</h2>
+  {% if disponibilite %}
+  <div class="tableau-defilant"><table>
+    <thead><tr><th scope="col">Site</th><th scope="col">Exemplaires</th></tr></thead>
+    <tbody>
+      {% for d in disponibilite %}<tr><td>{{ d.site.libelle }}</td><td{% if d.disponibles %} class="etat-dispo"{% endif %}>{{ d.disponibles }} disponible{{ d.disponibles|pluralize }} sur {{ d.total }}</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <p>Aucun exemplaire disponible.</p>
+  {% endif %}
+  {% if numeros %}
+  <h2>Numéros reçus</h2>
+  <div class="tableau-defilant"><table>
+    <thead><tr><th scope="col">Numéro</th><th scope="col">Reçu le</th><th scope="col">Exemplaire</th></tr></thead>
+    <tbody>
+      {% for n in numeros %}<tr><td>{{ n.libelle }}</td><td>{{ n.recu_le|date:"d/m/Y" }}</td><td>{% if n.exemplaire %}{{ n.exemplaire.get_statut_display }} — {{ n.exemplaire.site.libelle }}{% else %}Consultation sur place{% endif %}</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+  {% endif %}
+  {% bloc_reservation notice %}
+</article>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% autoescape off %}Bibliothèque UDDM — l'ouvrage que vous avez proposé est arrivé
+Bonjour {{ lecteur.nom_complet|default:lecteur.username }},
+
+L'ouvrage que vous avez proposé est arrivé à la bibliothèque :
+
+  {{ suggestion.notice.titre|default:suggestion.titre }}
+
+Retrouvez-le dans le catalogue pour l'emprunter ou le réserver.
+
+— La bibliothèque de l'UDDM{% endautoescape %}

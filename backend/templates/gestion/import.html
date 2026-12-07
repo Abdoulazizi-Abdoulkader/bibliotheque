@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Import Excel — Gestion{% endblock %}
+{% block contenu %}
+<p><a href="{% url 'gestion:accueil' %}">← Gestion</a></p>
+<h1>Importer des notices depuis Excel</h1>
+
+{% if bilan %}
+  {% if lien_etiquettes %}<p><a class="bouton" href="{{ lien_etiquettes }}" target="_blank">Imprimer les étiquettes des exemplaires importés</a></p>
+  {% elif bilan.exemplaires %}<p>Plus de 500 exemplaires : imprimez les étiquettes depuis la fiche de chaque notice.</p>{% endif %}
+{% endif %}
+
+{% if analyse.erreurs %}
+<div class="erreurs" role="alert">
+  <h2>Le fichier contient des erreurs : rien n'a été importé</h2>
+  <p>Corrigez ces lignes dans Excel, puis renvoyez le fichier.</p>
+  <ul>{% for e in analyse.erreurs %}<li>{{ e }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+
+<p>Le fichier est d'abord vérifié en entier ; rien n'est écrit avant votre confirmation, et la moindre erreur bloque tout l'import.
+Une ligne dont l'ISBN est déjà au catalogue ajoute ses exemplaires à la notice existante. 2 000 lignes au plus par fichier.</p>
+<p><a href="{% url 'gestion:import_modele' %}">Télécharger le modèle Excel</a> — colonnes : titre (obligatoire), sous_titre, auteurs et sujets (séparés par « ; »), editeur, annee, isbn, langue, type, cote, resume, exemplaires (1 par défaut), site (BUC par défaut).</p>
+<form method="post" enctype="multipart/form-data" class="formulaire">{% csrf_token %}
+  <p><label for="fichier">Classeur Excel (.xlsx)</label><input id="fichier" type="file" name="fichier" accept=".xlsx" required></p>
+  <button type="submit" class="bouton">Vérifier le fichier</button>
+</form>
+{% endblock %}

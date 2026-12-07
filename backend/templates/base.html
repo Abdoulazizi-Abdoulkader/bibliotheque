@@ -1,0 +1,40 @@
+{% load static %}<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Bibliothèque numérique — UDDM{% endblock %}</title>
+  <link rel="preload" href="{% static 'vendor/polices/atkinson-hyperlegible-next-latin-400-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{% static 'vendor/polices/literata-latin-400-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" href="{% static 'img/favicon.ico' %}" sizes="16x16 32x32 48x48">
+  <link rel="icon" href="{% static 'img/favicon-32.png' %}" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="{% static 'img/apple-touch-icon.png' %}">
+  <link rel="stylesheet" href="{% static 'css/bibliotheque.css' %}">
+</head>
+<body>
+  <a class="evitement" href="#contenu">Aller au contenu</a>
+  <header class="entete">
+    <a class="marque" href="{% url 'accueil' %}"><img class="marque-logo" src="{% static 'img/logo_uddm_128.png' %}" alt="" width="46" height="51"><span class="marque-texte"><span class="marque-nom">Bibliothèque UDDM</span> <span class="marque-univ">Université Dan Dicko Dankoulodo de Maradi</span></span></a>
+    <nav class="compte" aria-label="Menu principal">
+      {% url 'catalogue:recherche' as u_catalogue %}<a href="{{ u_catalogue }}"{% if request.path == u_catalogue %} aria-current="page"{% endif %}>Catalogue</a>
+      {% if user.is_authenticated %}
+      {% url 'circulation:guichet' as u_guichet %}{% url 'gestion:accueil' as u_gestion %}{% url 'circulation:compte' as u_compte %}{% url 'depots:mes_depots' as u_depots %}
+      {% if droits.gestion %}<a href="{{ u_guichet }}"{% if request.path == u_guichet %} aria-current="page"{% endif %}>Guichet</a> <a href="{{ u_gestion }}"{% if request.path == u_gestion %} aria-current="page"{% endif %}>Gestion</a>{% endif %}
+      <a href="{{ u_compte }}"{% if request.path == u_compte %} aria-current="page"{% endif %}>Mon compte</a>
+      {% if user.categorie == "ETUDIANT" %}<a href="{{ u_depots }}"{% if request.path == u_depots %} aria-current="page"{% endif %}>Mon mémoire</a>{% endif %}
+      <span class="utilisateur">{{ user }}</span>
+      <form method="post" action="{% url 'comptes:deconnexion' %}" class="en-ligne">{% csrf_token %}<button type="submit">Se déconnecter</button></form>
+      {% else %}
+      {% url 'comptes:connexion' as u_connexion %}<a href="{{ u_connexion }}"{% if request.path == u_connexion %} aria-current="page"{% endif %}>Se connecter</a>
+      {% endif %}
+    </nav>
+  </header>
+  {% if messages %}
+  <ul class="messages">
+    {% for message in messages %}<li class="message {{ message.tags }}" role="{% if message.level_tag == 'error' %}alert{% else %}status{% endif %}">{{ message }}</li>{% endfor %}
+  </ul>
+  {% endif %}
+  <main id="contenu" tabindex="-1">{% block contenu %}{% endblock %}</main>
+  <footer class="pied"><ul><li><a href="{% url 'confidentialite' %}">Vos données personnelles</a></li><li><a href="{% url 'accessibilite' %}">Accessibilité : partiellement conforme</a></li></ul></footer>
+</body>
+</html>

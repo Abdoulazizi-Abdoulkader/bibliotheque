@@ -1,0 +1,13 @@
+{% autoescape off %}Bibliothèque UDDM — votre réservation vous attend
+Bonjour {{ lecteur.nom_complet|default:lecteur.username }},
+
+Le document que vous avez réservé est mis de côté pour vous :
+
+  {{ reservation.notice.titre }}
+  Exemplaire {{ reservation.exemplaire.code_barres }}, à retirer à : {{ reservation.exemplaire.site }}
+
+Il vous attend jusqu'au {{ reservation.expire_le|date:"d/m/Y" }} inclus. Passé ce jour, il sera proposé au lecteur suivant.
+
+Présentez votre carte au guichet de la bibliothèque.
+
+— La bibliothèque de l'UDDM{% endautoescape %}

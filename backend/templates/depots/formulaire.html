@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Déposer un travail — Bibliothèque numérique{% endblock %}
+{% block contenu %}
+<h1>Déposer un mémoire ou une thèse</h1>
+<form method="post" enctype="multipart/form-data" class="formulaire">{% csrf_token %}
+  {% include "depots/_champs.html" %}
+  <button type="submit">Déposer</button>
+</form>
+{% endblock %}

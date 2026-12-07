@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block contenu %}
+<section class="accueil">
+  <h1>Trouver un ouvrage, un mémoire, une revue</h1>
+  <form method="get" action="{% url 'catalogue:recherche' %}" class="recherche accueil-recherche" role="search">
+    <input type="search" name="q" placeholder="Titre, auteur, sujet, ISBN…" aria-label="Rechercher dans le catalogue">
+    <button type="submit">Rechercher</button>
+  </form>
+  <p class="accueil-precision">Les livres papier s'empruntent au guichet de la bibliothèque ; les documents numériques se lisent en ligne.</p>
+  <ul class="accueil-raccourcis">
+    <li><a href="{% url 'catalogue:recherche' %}">Derniers ouvrages entrés</a></li>
+    <li><a href="{% url 'catalogue:recherche' %}?numerique=1">Documents à lire en ligne</a></li>
+    {% if user.is_authenticated %}<li><a href="{% url 'circulation:compte' %}">Mes prêts et réservations</a></li>{% endif %}
+  </ul>
+</section>
+{% endblock %}

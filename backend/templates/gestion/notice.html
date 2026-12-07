@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}{{ notice.titre }} — Gestion{% endblock %}
+{% block contenu %}
+<p><a href="{% url 'gestion:accueil' %}">← Gestion</a> · <a href="{% url 'catalogue:notice' notice.pk %}">Voir la page publique</a></p>
+<h1>{{ notice.titre }}</h1>
+<p class="meta">
+  {% for a in auteurs %}{{ a.nom }}{% if not forloop.last %} ; {% endif %}{% endfor %}
+  {% if notice.annee %} — {{ notice.annee }}{% endif %} — {{ notice.get_type_document_display }}{% if notice.cote %} — cote {{ notice.cote }}{% endif %}
+</p>
+<p><a href="{% url 'gestion:notice_modifier' notice.pk %}">Modifier la notice</a></p>
+
+<h2>Exemplaires</h2>
+<div class="tableau-defilant"><table>
+  <thead><tr><th scope="col">Code-barres</th><th scope="col">Site</th><th scope="col">Cote</th><th scope="col">Statut</th><th scope="col">Changer le statut</th></tr></thead>
+  <tbody>
+  {% for e in exemplaires %}
+    <tr>
+      <td>{{ e.code_barres }}</td><td>{{ e.site }}</td><td>{{ e.cote_effective }}</td><td>{{ e.get_statut_display }}</td>
+      <td>
+        {% if e.statut == "PRETE" or e.statut == "RESERVE" %}<span class="meta">Géré au guichet</span>{% else %}
+        <form method="post" class="en-ligne">{% csrf_token %}
+          <input type="hidden" name="action" value="statut">
+          <input type="hidden" name="exemplaire" value="{{ e.pk }}">
+          <select name="statut" aria-label="Nouveau statut">{% for code, libelle in statuts %}<option value="{{ code }}"{% if code == e.statut %} selected{% endif %}>{{ libelle }}</option>{% endfor %}</select>
+          <input name="motif" placeholder="Motif" aria-label="Motif">
+          <button type="submit">Appliquer</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="5">Aucun exemplaire.</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+
+<h2>Documents numériques</h2>
+<p class="meta">La lecture en ligne seule décourage la copie sans l'empêcher.</p>
+<div class="tableau-defilant"><table>
+  <thead><tr><th scope="col">Libellé</th><th scope="col">Nature</th><th scope="col">Accès</th><th scope="col">Mode</th><th scope="col">Taille</th><th scope="col">Consultations</th><th scope="col">État</th><th scope="col"></th></tr></thead>
+  <tbody>
+  {% for r in ressources %}
+    <tr>
+      <td>{% if r.nature == "LIEN" or r.est_pdf %}<a href="{% url 'catalogue:liseuse' r.pk %}">{{ r.libelle }}</a>{% else %}{{ r.libelle }}{% endif %}</td>
+      <td>{{ r.get_nature_display }}</td>
+      <td>{{ r.get_visibilite_display }}{% if r.categories %} ({{ r.categories|join:", " }}){% endif %}</td>
+      <td>{{ r.get_mode_display }}</td>
+      <td>{% if r.taille %}{{ r.taille|filesizeformat }}{% endif %}</td>
+      <td>{{ r.vues|default:0 }}</td>
+      <td>{% if r.retiree %}Retiré{% else %}En ligne{% endif %}</td>
+      <td>
+        <a href="{% url 'gestion:ressource' r.pk %}">Modifier l'accès</a>
+        <form method="post" action="{% url 'gestion:ressource' r.pk %}" class="en-ligne">{% csrf_token %}
+          {% if r.retiree %}<input type="hidden" name="action" value="retablir"><button type="submit">Rétablir</button>
+          {% else %}<input type="hidden" name="action" value="retirer"><button type="submit">Retirer</button>{% endif %}
+        </form>
+      </td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="8">Aucun document numérique.</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+
+<h3>Ajouter un document</h3>
+<form method="post" action="{% url 'gestion:ressource_ajouter' notice.pk %}" enctype="multipart/form-data" class="formulaire">{% csrf_token %}
+  {% include "_obligatoires.html" with formulaire=ressource_form %}
+  {{ ressource_form.as_div }}
+  <button type="submit">Ajouter le document</button>
+</form>
+
+<h2>Étiquettes</h2>
+<form method="get" action="{% url 'gestion:etiquettes' %}" target="_blank" class="en-ligne-formulaire">
+  <input type="hidden" name="notice" value="{{ notice.pk }}">
+  <label for="depart">Première étiquette libre sur la planche (1 à 24)</label>
+  <input id="depart" type="number" name="depart" value="1" min="1" max="24">
+  <button type="submit">Imprimer les étiquettes</button>
+</form>
+
+<h2>Ajouter des exemplaires</h2>
+<form method="post" class="formulaire en-ligne-formulaire">{% csrf_token %}
+  <input type="hidden" name="action" value="ajouter">
+  {% include "_obligatoires.html" with formulaire=ajout_form %}
+  {{ ajout_form.as_div }}
+  <button type="submit">Ajouter</button>
+</form>
+{% endblock %}

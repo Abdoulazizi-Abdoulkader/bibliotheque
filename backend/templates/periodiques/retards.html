@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Réclamations — Périodiques{% endblock %}
+{% block contenu %}
+<p><a href="{% url 'periodiques:liste' %}">← Périodiques</a></p>
+<h1>Réclamations</h1>
+<p>Numéros attendus depuis plus de 30 jours et non reçus, au {{ jour|date:"d/m/Y" }}, par fournisseur. Imprimez cette page pour les réclamer.</p>
+<div class="tableau-defilant"><table>
+  <thead><tr><th scope="col">Fournisseur</th><th scope="col">Revue</th><th scope="col">Numéro</th><th scope="col">Attendu le</th></tr></thead>
+  <tbody>
+  {% for n in numeros %}<tr><td>{{ n.abonnement.fournisseur|default:"(non renseigné)" }}</td><td><a href="{% url 'periodiques:abonnement' n.abonnement.pk %}">{{ n.abonnement.notice.titre }}</a></td><td>{{ n.libelle }}</td><td>{{ n.date_prevue|date:"d/m/Y" }}</td></tr>
+  {% empty %}<tr><td colspan="4">Aucun numéro en retard.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

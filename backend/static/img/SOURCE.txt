@@ -1,0 +1,5 @@
+Logo officiel de l'Université Dan Dicko Dankoulodo de Maradi.
+logo_uddm.png : copie de SysUDDM/backend/static/img/UDDM.png (720 × 801, sha1 803a34a06e554e90f692ee4f2c5a39b837705aa1),
+identique à Apps/mobile/assets/images/Logo_UDDM.png.
+Dérivés (Pillow, LANCZOS) : logo_uddm_128.png (hauteur 128, en-tête), favicon-32.png, favicon.ico (16/32/48),
+apple-touch-icon.png (180, fond blanc). Les régénérer si le logo change.

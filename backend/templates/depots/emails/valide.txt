@@ -1,0 +1,8 @@
+{% autoescape off %}Votre dépôt a été validé par la bibliothèque
+Bonjour {{ lecteur.nom_complet }},
+
+La bibliothèque de l'UDDM a validé le dépôt de « {{ depot.titre }} ». Il figure désormais au catalogue{% if depot.diffusion == "SIGNALEMENT" %} (notice seule, le texte n'est pas diffusé en ligne){% else %}, diffusé selon votre choix : {{ depot.get_diffusion_display }}{% endif %}.
+{% if depot.embargo_mois %}Le texte restera sous embargo pendant {{ depot.embargo_mois }} mois.
+{% endif %}
+Merci pour votre contribution.
+La bibliothèque universitaire{% endautoescape %}

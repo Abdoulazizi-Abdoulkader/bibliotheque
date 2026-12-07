@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Export UNIMARC — Gestion{% endblock %}
+{% block contenu %}
+<p><a href="{% url 'gestion:accueil' %}">← Retour</a></p>
+<h1>Export UNIMARC</h1>
+<p>Fichier ISO 2709 en UTF-8 (<code>.mrc</code>), lisible par Koha, PMB ou MarcEdit. Les exemplaires perdus ou retirés n'y figurent pas.</p>
+<form method="get" class="formulaire">
+  <input type="hidden" name="format" value="mrc">
+  <p><label for="type">Notices à exporter</label>
+    <select name="type" id="type">
+      <option value="">Tout le catalogue</option>
+      {% for valeur, libelle in types %}<option value="{{ valeur }}">{{ libelle }}</option>{% endfor %}
+    </select></p>
+  <button type="submit" class="bouton">Télécharger</button>
+</form>
+{% endblock %}

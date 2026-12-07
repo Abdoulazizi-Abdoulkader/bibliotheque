@@ -1,0 +1,46 @@
+{
+  "nom": "Aïcha Issa",
+  "matricule": "UDDM26001",
+  "fournisseur": "escolarite",
+  "categorie": "ETUDIANT",
+  "categorie_libelle": "Étudiant",
+  "entite": "Faculté des sciences agronomiques",
+  "section": "Licence 2 — Agronomie",
+  "email": "etudiant@etu.uddm.edu.ne",
+  "motif_refus": null,
+  "suspendu_jusqua": null,
+  "max_prets": 3,
+  "prets": [
+    {
+      "id": 7,
+      "notice_id": 12,
+      "titre": "Hydrologie du Niger",
+      "code_barres": "EX0000006",
+      "site": "BU centrale",
+      "echeance": "2026-12-20",
+      "jours_de_retard": 0,
+      "renouvellements": 0,
+      "renouvelable": true
+    }
+  ],
+  "reservations": [
+    {
+      "id": 3,
+      "notice_id": 15,
+      "titre": "Rapport sur les crues de 2020",
+      "statut": "EN_ATTENTE",
+      "rang": 1,
+      "site": null,
+      "expire_le": null
+    }
+  ],
+  "historique": [
+    {
+      "notice_id": 9,
+      "titre": "Agronomie sahélienne",
+      "date_pret": "2026-10-01",
+      "date_retour": "2026-10-12",
+      "perdu": false
+    }
+  ]
+}

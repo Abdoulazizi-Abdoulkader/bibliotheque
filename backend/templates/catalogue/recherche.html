@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% load langues %}
+{% block title %}Catalogue — Bibliothèque numérique{% endblock %}
+{% block contenu %}
+<h1>Catalogue</h1>
+<form method="get" class="recherche" role="search">
+  <input type="search" name="q" value="{{ q }}" placeholder="Titre, auteur, sujet, ISBN…" aria-label="Rechercher">
+  <button type="submit">Rechercher</button>
+  <fieldset class="filtres">
+  <legend>Affiner</legend>
+  <select name="type" aria-label="Type de document">
+    <option value="">Tous les types</option>
+    {% for code, libelle in types %}<option value="{{ code }}"{% if code == filtres.type_document %} selected{% endif %}>{{ libelle }}</option>{% endfor %}
+  </select>
+  <input type="number" name="annee_min" value="{{ filtres.annee_min|default_if_none:'' }}" placeholder="Année de" aria-label="Année minimale">
+  <input type="number" name="annee_max" value="{{ filtres.annee_max|default_if_none:'' }}" placeholder="à" aria-label="Année maximale">
+  <select name="site" aria-label="Site">
+    <option value="">Tous les sites</option>
+    {% for s in sites %}<option value="{{ s.code }}"{% if s.code == filtres.site %} selected{% endif %}>{{ s.libelle }}</option>{% endfor %}
+  </select>
+  <label><input type="checkbox" name="disponible" value="1"{% if filtres.disponible %} checked{% endif %}> Disponible</label>
+  <label><input type="checkbox" name="numerique" value="1"{% if filtres.numerique %} checked{% endif %}> Document numérique</label>
+  </fieldset>
+</form>
+
+<p class="compte-resultats">{{ page.paginator.count }} résultat{{ page.paginator.count|pluralize }}{% if not q %} — derniers ouvrages entrés au catalogue{% endif %}</p>
+<ol class="resultats">
+  {% for n in page.object_list %}
+  <li>
+    <a href="{% url 'catalogue:notice' n.pk %}"{% attributs_langue n.langue %}>{{ n.titre }}</a>{% if n.sous_titre %} : {{ n.sous_titre }}{% endif %}
+    <div class="meta">
+      {% for lien in n.auteurs_lies.all %}{{ lien.auteur.nom }}{% if not forloop.last %} ; {% endif %}{% endfor %}
+      {% if n.annee %} — {{ n.annee }}{% endif %} — {{ n.get_type_document_display }}
+    </div>
+  </li>
+  {% empty %}
+  <li>Aucun ouvrage ne correspond à cette recherche.</li>
+  {% endfor %}
+</ol>
+
+{% if page.has_other_pages %}
+<nav class="pagination">
+  {% if page.has_previous %}<a href="?{{ parametres }}&page={{ page.previous_page_number }}">Précédente</a>{% endif %}
+  <span>Page {{ page.number }} sur {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a href="?{{ parametres }}&page={{ page.next_page_number }}">Suivante</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

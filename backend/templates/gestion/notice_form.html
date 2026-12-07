@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ titre_page }} — Gestion{% endblock %}
+{% block contenu %}
+<p><a href="{% if notice %}{% url 'gestion:notice' notice.pk %}{% else %}{% url 'gestion:accueil' %}{% endif %}">← Retour</a></p>
+<h1>{{ titre_page }}</h1>
+{% if prefill %}
+<div class="message {% if prefill.etat == 'trouve' %}success{% else %}warning{% endif %}" role="status">
+  {% if prefill.etat == "trouve" %}Notice trouvée ({{ prefill.source }}) : vérifiez chaque champ avant d'enregistrer.
+  {% elif prefill.etat == "existe" %}Cet ISBN est déjà au catalogue : <a href="{% url 'gestion:notice' prefill.notice.pk %}">{{ prefill.notice.titre }}</a>. Ajoutez-y plutôt des exemplaires.
+  {% elif prefill.etat == "invalide" %}ISBN invalide : vérifiez les chiffres saisis.
+  {% else %}Aucune notice trouvée pour cet ISBN à la BnF ni sur Open Library : saisissez-la à la main.{% endif %}
+</div>
+{% endif %}
+<form method="post" enctype="multipart/form-data" class="formulaire">{% csrf_token %}
+  {% if not notice %}<p>Saisissez l'ISBN puis « Pré-remplir » pour reprendre la notice de la BnF ou d'Open Library. Seul l'ISBN leur est transmis.</p>{% endif %}
+  {% include "_obligatoires.html" with formulaire=form %}
+  {{ form.as_div }}
+  <button type="submit" class="bouton">Enregistrer</button>
+  {% if not notice %}<button type="submit" name="action" value="prefill" class="bouton" formnovalidate>Pré-remplir par l'ISBN</button>{% endif %}
+</form>
+{% endblock %}

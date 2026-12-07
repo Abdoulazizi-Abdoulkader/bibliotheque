@@ -1,0 +1,24 @@
+name: bibliotheque_uddm_demo
+description: "App démo du paquet bibliotheque_uddm (mode factice par défaut)."
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ">=3.3.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  flutter_secure_storage: ^9.0.0
+  bibliotheque_uddm:
+    path: ../
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true

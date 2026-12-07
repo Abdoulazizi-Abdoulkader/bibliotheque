@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Aperçu de l'import — Gestion{% endblock %}
+{% block contenu %}
+<p><a href="{% url 'gestion:import' %}">← Envoyer un autre fichier</a></p>
+<h1>Aperçu de l'import</h1>
+<p>Le fichier est correct : {{ nouvelles }} notice{{ nouvelles|pluralize }} à créer, {{ nombre_exemplaires }} exemplaire{{ nombre_exemplaires|pluralize }} à ajouter.</p>
+{% if analyse.avertissements %}
+<h2>À savoir</h2>
+<ul>{% for a in analyse.avertissements %}<li>{{ a }}</li>{% endfor %}</ul>
+{% endif %}
+<h2>Premières lignes</h2>
+<div class="tableau-defilant"><table>
+  <thead><tr><th scope="col">Ligne</th><th scope="col">Titre</th><th scope="col">Auteurs</th><th scope="col">Année</th><th scope="col">Exemplaires</th><th scope="col">Site</th></tr></thead>
+  <tbody>
+  {% for l in apercu %}
+    <tr><td>{{ l.numero }}</td><td>{{ l.donnees.titre }}</td><td>{{ l.auteurs|join:" ; " }}</td><td>{{ l.donnees.annee|default_if_none:"" }}</td><td>{{ l.exemplaires }}</td><td>{{ l.site_code }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+<form method="post">{% csrf_token %}
+  <input type="hidden" name="confirmer" value="1">
+  <input type="hidden" name="jeton" value="{{ jeton }}">
+  <button type="submit" class="bouton">Confirmer l'import</button>
+</form>
+{% endblock %}

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}{{ depot.titre }} — dépôt à traiter{% endblock %}
+{% block contenu %}
+<h1>{{ depot.titre }}</h1>
+{% if erreur %}<p class="message error">{{ erreur }}</p>{% endif %}
+<p><strong>{{ depot.get_statut_display }}</strong> — {{ depot.get_type_document_display }} de {{ depot.deposant.nom_complet }}
+({{ depot.deposant.sub }}), {{ depot.section_libelle }} {{ depot.cycle }}, {{ depot.entite_libelle }}.</p>
+<ul>
+  <li>Soutenu le {{ depot.date_soutenance|date:"d/m/Y" }} ; directeur : {{ depot.directeur }}{% if depot.co_auteurs %} ; co-auteurs : {{ depot.co_auteurs|join:", " }}{% endif %}</li>
+  <li>Diffusion choisie : {{ depot.get_diffusion_display }} ; licence : {{ depot.get_licence_display }}</li>
+  <li>Embargo : {% if depot.embargo_mois %}{{ depot.embargo_mois }} mois — {{ depot.motif_embargo }}{% else %}aucun{% endif %}</li>
+  <li>Attestations acceptées le {{ depot.consenti_le|date:"d/m/Y H:i" }} (texte {{ depot.consentement_version }})</li>
+</ul>
+<p><a href="{% url 'depots:fichier' depot.pk %}">Ouvrir le PDF</a> ({{ depot.taille|filesizeformat }})</p>
+{% if depot.modifiable %}
+  {% if depot.statut == "SOUMIS" %}
+  <h2>Valider</h2>
+  <p>La diffusion peut être restreinte, jamais élargie par rapport au choix de l'étudiant.</p>
+  <form method="post" class="formulaire">{% csrf_token %}<input type="hidden" name="action" value="valider">
+    {% include "_obligatoires.html" with formulaire=form %}
+    {{ form.as_div }}
+    <button type="submit">Valider et cataloguer</button>
+  </form>
+  {% endif %}
+  <h2>Demander une correction ou refuser</h2>
+  <form method="post" class="formulaire">{% csrf_token %}
+    <p><label for="motif">Motif (envoyé à l'étudiant)</label> <textarea id="motif" name="motif" rows="4"></textarea></p>
+    <button type="submit" name="action" value="corriger">Demander une correction</button>
+    <button type="submit" name="action" value="refuser">Refuser</button>
+  </form>
+{% elif depot.notice_id %}
+  <p><a href="{% url 'gestion:notice' depot.notice_id %}">Notice au catalogue</a></p>
+{% endif %}
+{% endblock %}

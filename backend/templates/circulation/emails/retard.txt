@@ -1,0 +1,10 @@
+{% autoescape off %}Bibliothèque UDDM — document en retard
+Bonjour {{ lecteur.nom_complet|default:lecteur.username }},
+
+Ce document devait être rendu le {{ pret.echeance|date:"d/m/Y" }} ({{ jours }} jour{{ jours|pluralize }} de retard) :
+
+  {{ pret.exemplaire.notice.titre }} (exemplaire {{ pret.exemplaire.code_barres }})
+
+Rapportez-le au plus vite. Chaque jour de retard vaut un jour de suspension des emprunts après le retour, et vous ne pouvez rien emprunter ni réserver tant qu'il n'est pas rendu.
+
+— La bibliothèque de l'UDDM{% endautoescape %}

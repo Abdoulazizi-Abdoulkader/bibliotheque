@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Récolement {{ r.site.libelle }} — Gestion{% endblock %}
+{% block contenu %}
+<p><a href="{% url 'gestion:recolements' %}">← Toutes les campagnes</a></p>
+<h1>Récolement — {{ r.site.libelle }}</h1>
+<p class="meta">Ouvert le {{ r.ouvert_le|date:"d/m/Y" }}{% if r.clos_le %} · clos le {{ r.clos_le|date:"d/m/Y" }}{% if r.manquants_declares_perdus %}, manquants déclarés perdus{% endif %}{% endif %}.</p>
+{% if erreur %}<p class="message error" role="alert">{{ erreur }}</p>{% endif %}
+{% if resultat %}<p class="message evidence{% if resultat.statut == 'vu' or resultat.statut == 'retrouve' %} success{% else %} warning{% endif %}" role="status">{{ resultat.message }}</p>{% endif %}
+{% if not r.clos_le %}
+<form method="post" data-guichet class="formulaire">{% csrf_token %}
+  <input type="hidden" name="action" value="pointer">
+  <p><label for="code">Code-barres de l'exemplaire</label>
+    <input type="text" name="code" id="code" autocomplete="off" autofocus required></p>
+  <button type="submit" class="bouton">Pointer</button>
+</form>
+{% endif %}
+<h2>Bilan{% if not r.clos_le %} provisoire{% endif %}</h2>
+<ul>
+  <li>Exemplaires attendus : {{ bilan.total }}</li>
+  <li>Vus en rayon : {{ bilan.vus }}</li>
+  <li>Prêtés ou réservés (comptés présents) : {{ bilan.presents_en_circulation }}</li>
+  <li>En réparation : {{ bilan.en_reparation }}</li>
+  <li>Manquants : {{ bilan.nb_manquants }}</li>
+</ul>
+<p><a href="{% url 'gestion:recolement_pdf' r.pk %}">Bilan imprimable (PDF)</a></p>
+{% if manquants %}
+<h3>Manquants{% if bilan.nb_manquants > manquants|length %} (200 premiers — liste complète dans le PDF){% endif %}</h3>
+<div class="tableau-defilant"><table><thead><tr><th scope="col">Code-barres</th><th scope="col">Cote</th><th scope="col">Titre</th></tr></thead><tbody>
+  {% for m in manquants %}<tr><td>{{ m.code_barres }}</td><td>{{ m.cote }}</td><td>{{ m.titre }}</td></tr>{% endfor %}
+</tbody></table></div>
+{% endif %}
+{% if not r.clos_le and droits.admin_bu %}
+<h2>Clôturer</h2>
+<form method="post" class="formulaire">{% csrf_token %}
+  <input type="hidden" name="action" value="cloturer">
+  <p><label><input type="checkbox" name="declarer_perdus"> Déclarer perdus les {{ bilan.nb_manquants }} exemplaire(s) manquant(s)</label></p>
+  <button type="submit" class="bouton">Clôturer le récolement</button>
+</form>
+{% endif %}
+<script src="{% static 'js/guichet.js' %}"></script>
+{% endblock %}

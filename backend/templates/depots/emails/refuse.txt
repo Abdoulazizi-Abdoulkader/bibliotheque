@@ -1,0 +1,9 @@
+{% autoescape off %}Votre dépôt a été refusé
+Bonjour {{ lecteur.nom_complet }},
+
+La bibliothèque n'a pas pu accepter votre dépôt « {{ depot.titre }} » :
+
+{{ depot.motif_decision }}
+
+Pour toute question, adressez-vous au guichet de la bibliothèque.
+La bibliothèque universitaire{% endautoescape %}

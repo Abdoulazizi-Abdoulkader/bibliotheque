@@ -1,0 +1,41 @@
+{
+  "id": 15,
+  "titre": "Rapport sur les crues de 2020",
+  "sous_titre": "",
+  "auteurs": [],
+  "annee": 2021,
+  "type_document": "LIVRE",
+  "type_libelle": "Livre",
+  "couverture": null,
+  "exemplaires_disponibles": 0,
+  "exemplaires": 0,
+  "numerique": true,
+  "editeur": "",
+  "isbn": "",
+  "langue": "Français",
+  "cote": "",
+  "resume": "",
+  "sujets": [],
+  "disponibilite": [],
+  "ressources": [
+    {
+      "id": 1,
+      "libelle": "Texte intégral",
+      "nature": "PDF",
+      "taille": 35,
+      "mode": "LECTURE_SEULE",
+      "lisible": true,
+      "raison": null
+    },
+    {
+      "id": 2,
+      "libelle": "Annexes",
+      "nature": "PDF",
+      "taille": 35,
+      "mode": "TELECHARGEABLE",
+      "lisible": false,
+      "raison": "Sous embargo jusqu'au 06/03/2027."
+    }
+  ],
+  "reservation": null
+}

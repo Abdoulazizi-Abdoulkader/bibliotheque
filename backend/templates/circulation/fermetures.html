@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Jours de fermeture — Bibliothèque{% endblock %}
+{% block contenu %}
+<h1>Jours de fermeture</h1>
+<p>Une échéance qui tombe un jour fermé passe au jour d'ouverture suivant ; les jours fermés ne comptent ni dans un
+retard ni dans le délai de retrait d'une réservation. Les échéances déjà fixées ne changent pas.</p>
+<div class="tableau-defilant"><table>
+  <thead><tr><th scope="col">Du</th><th scope="col">Au</th><th scope="col">Motif</th><th scope="col"></th></tr></thead>
+  <tbody>
+  {% for f in fermetures %}
+    <tr>
+      <td>{{ f.debut|date:"d/m/Y" }}</td><td>{{ f.fin|date:"d/m/Y" }}</td><td>{{ f.motif }}</td>
+      <td><form method="post" class="en-ligne">{% csrf_token %}<input type="hidden" name="action" value="supprimer"><input type="hidden" name="fermeture" value="{{ f.pk }}"><button type="submit">Supprimer</button></form></td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="4">Aucune période de fermeture saisie.</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+<h2>Ajouter une période</h2>
+<form method="post" class="formulaire">{% csrf_token %}
+  {% include "_obligatoires.html" with formulaire=form %}
+  {{ form.as_div }}
+  <button type="submit">Enregistrer</button>
+</form>
+{% endblock %}
