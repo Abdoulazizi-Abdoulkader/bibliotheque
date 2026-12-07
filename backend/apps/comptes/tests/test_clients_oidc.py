@@ -28,8 +28,9 @@ class ClientsOidcTests(TestCase):
     def test_commandes_exactes(self):
         texte = sortie()
         self.assertIn(
-            'php outils/client_oidc.php creer bibliotheque "Bibliothèque numérique" '
-            "--retour=https://bu.test/comptes/oidc/escolarite/retour/ --deconnexion=https://bu.test/",
+            # Options AVANT les arguments : le getopt de PHP s'arrête au premier argument qui n'en est pas une.
+            "php outils/client_oidc.php --retour=https://bu.test/comptes/oidc/escolarite/retour/ "
+            '--deconnexion=https://bu.test/ creer bibliotheque "Bibliothèque numérique"',
             texte,
         )
         self.assertIn(

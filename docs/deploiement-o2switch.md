@@ -111,8 +111,8 @@ après avoir vérifié les droits du lecteur.
    $PY manage.py clients_oidc
    ```
 
-2. Sur le serveur de **l'eScolarité**, à la racine du site, lancer la commande `php outils/client_oidc.php creer …`
-   imprimée. Activer ensuite **Paramètres → Sécurité → « Connexion des étudiants aux services de l'université
+2. Sur le serveur de **l'eScolarité**, à la racine du site, lancer la commande `php outils/client_oidc.php --retour=… --deconnexion=… creer …`
+   imprimée, sans changer l'ordre (options d'abord, sinon l'outil ne les lit pas). Activer ensuite **Paramètres → Sécurité → « Connexion des étudiants aux services de l'université
    (OIDC) »** (paramètre `oidc_etudiants`).
 3. Sur le serveur de **SysUDDM**, dans `backend/`, virtualenv activé, lancer la commande `client_sso creer …`
    imprimée (une commande de SysUDDM, pas de la bibliothèque).

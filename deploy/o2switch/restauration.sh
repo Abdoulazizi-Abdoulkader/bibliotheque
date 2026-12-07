@@ -44,11 +44,12 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 RACINE="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 ENV_FILE="${ENV_FILE:-${RACINE}/backend/.env}"
 
+# shellcheck source=lire_env.sh
+. "${SCRIPT_DIR}/lire_env.sh"
 if [ -f "${ENV_FILE}" ]; then
-    set -a
-    # shellcheck disable=SC1090
-    . "${ENV_FILE}"
-    set +a
+    lire_env "${ENV_FILE}" DB_NAME DB_USER DB_PASSWORD DB_HOST DB_PORT PROTEGE_ROOT MEDIA_ROOT BACKUP_ENCRYPTION_PASSPHRASE
+    # openssl lit la passphrase dans l'environnement (-pass env:…), jamais en ligne de commande (`ps aux`).
+    export BACKUP_ENCRYPTION_PASSPHRASE="${BACKUP_ENCRYPTION_PASSPHRASE:-}"
 else
     echo "ERREUR : ${ENV_FILE} introuvable." >&2
     exit 1
@@ -74,21 +75,14 @@ dechiffrer() {
             : "${BACKUP_ENCRYPTION_PASSPHRASE:?Archive chiffrée mais BACKUP_ENCRYPTION_PASSPHRASE est vide}"
             openssl enc -d -aes-256-cbc -pbkdf2 \
                 -in "${source}" -out "${cible}" \
-                -pass pass:"${BACKUP_ENCRYPTION_PASSPHRASE}"
+                -pass env:BACKUP_ENCRYPTION_PASSPHRASE
             ;;
         *) cp "${source}" "${cible}" ;;
     esac
 }
 
 CNF_TEMP="${TRAVAIL}/my.cnf"
-cat > "${CNF_TEMP}" <<EOF
-[client]
-user=${DB_USER}
-password=${DB_PASSWORD}
-host=${DB_HOST}
-port=${DB_PORT}
-EOF
-chmod 600 "${CNF_TEMP}"
+fichier_client_mysql "${CNF_TEMP}"
 
 echo "[$(date -Is)] Restauration de la base…"
 dechiffrer "${ARCHIVE_DB}" "${TRAVAIL}/base.sql.gz"

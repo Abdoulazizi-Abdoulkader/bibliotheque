@@ -36,11 +36,12 @@ RACINE="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 ENV_FILE="${ENV_FILE:-${RACINE}/backend/.env}"
 BACKUP_DIR="${BACKUP_DIR:-${HOME}/backups}"
 
+# shellcheck source=lire_env.sh
+. "${SCRIPT_DIR}/lire_env.sh"
 if [ -f "${ENV_FILE}" ]; then
-    set -a
-    # shellcheck disable=SC1090
-    . "${ENV_FILE}"
-    set +a
+    lire_env "${ENV_FILE}" DB_NAME DB_USER DB_PASSWORD DB_HOST DB_PORT PROTEGE_ROOT MEDIA_ROOT BACKUP_ENCRYPTION_PASSPHRASE BACKUP_DESTINATION_DISTANTE BACKUP_RETENTION_DAYS
+    # openssl lit la passphrase dans l'environnement (-pass env:…), jamais en ligne de commande (`ps aux`).
+    export BACKUP_ENCRYPTION_PASSPHRASE="${BACKUP_ENCRYPTION_PASSPHRASE:-}"
 else
     echo "[$(date -Is)] ERREUR : ${ENV_FILE} introuvable." >&2
     exit 1
@@ -67,15 +68,8 @@ echo "[$(date -Is)] Sauvegarde de ${DB_NAME} sur ${DB_HOST}…"
 # Le mot de passe passe par un fichier d'options temporaire et non par `-p…` : sur un serveur mutualisé, la ligne
 # de commande d'un processus est lisible par les autres comptes (`ps aux`).
 CNF_TEMP="$(mktemp)"
-chmod 600 "${CNF_TEMP}"
 trap 'rm -f "${CNF_TEMP}"' EXIT
-cat > "${CNF_TEMP}" <<EOF
-[client]
-user=${DB_USER}
-password=${DB_PASSWORD}
-host=${DB_HOST}
-port=${DB_PORT}
-EOF
+fichier_client_mysql "${CNF_TEMP}"
 
 # --single-transaction : dump cohérent sans verrouiller les tables (le guichet reste ouvert).
 mysqldump --defaults-extra-file="${CNF_TEMP}" \
@@ -105,10 +99,10 @@ chiffrer() {
     local fichier="$1"
     openssl enc -aes-256-cbc -salt -pbkdf2 \
         -in "${fichier}" -out "${fichier}.enc" \
-        -pass pass:"${BACKUP_ENCRYPTION_PASSPHRASE}"
+        -pass env:BACKUP_ENCRYPTION_PASSPHRASE
     # Le clair n'est supprimé qu'après relecture du chiffré.
     openssl enc -d -aes-256-cbc -pbkdf2 -in "${fichier}.enc" \
-        -pass pass:"${BACKUP_ENCRYPTION_PASSPHRASE}" | gzip -t
+        -pass env:BACKUP_ENCRYPTION_PASSPHRASE | gzip -t
     rm -f "${fichier}"
     echo "[$(date -Is)] Chiffré et relu : ${fichier}.enc"
 }

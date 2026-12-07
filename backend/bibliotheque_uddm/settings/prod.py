@@ -24,7 +24,8 @@ CSRF_TRUSTED_ORIGINS = [SITE_URL]
 def _hors_du_code(nom: str) -> str:
     """Un dossier de données hors du code déployé : la mise à jour remplace le dossier du code par renommage."""
     chemin = Path(config(nom)).expanduser().resolve()
-    code = Path(BASE_DIR).resolve()
+    # La racine du dépôt, pas seulement backend/ : la mise à jour renomme tout ~/bibliotheque (guide, § 9).
+    code = Path(BASE_DIR).resolve().parent
     if chemin == code or code in chemin.parents:
         raise ImproperlyConfigured(f"{nom} doit être hors du code déployé ({code}) : une mise à jour l'effacerait.")
     return str(chemin)

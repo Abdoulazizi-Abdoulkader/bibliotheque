@@ -25,7 +25,9 @@ class ProductionTests(SimpleTestCase):
         self.dehors = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.dehors, ignore_errors=True)
         # Copie du code sans .env : decouple ne doit lire que l'environnement fourni.
-        self.code = self.dehors / "code"
+        # Le code dans depot/backend : une mise à jour renomme tout le dépôt, pas seulement backend/.
+        self.depot = self.dehors / "depot"
+        self.code = self.depot / "backend"
         shutil.copytree(BACKEND, self.code, ignore=shutil.ignore_patterns(
             ".env", "*.sqlite3", "fichiers_proteges", "demo_fichiers", "media", "staticfiles", "__pycache__"))
         for d in ("documents", "couvertures", "logs"):
@@ -73,6 +75,11 @@ class ProductionTests(SimpleTestCase):
 
     def test_documents_dans_le_code_refuses(self):
         r = self.lancer("manage.py", "check", PROTEGE_ROOT=str(self.code / "fichiers_proteges"))
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("hors du code", r.stderr)
+
+    def test_documents_dans_le_depot_refuses(self):
+        r = self.lancer("manage.py", "check", PROTEGE_ROOT=str(self.depot / "donnees" / "documents"))
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("hors du code", r.stderr)
 

@@ -26,7 +26,9 @@ class Command(BaseCommand):
         self.stdout.write(f"""\
 1. eScolarité — sur son serveur, à la racine du site :
 
-   php outils/client_oidc.php creer {IDENTIFIANT} "{LIBELLE}" --retour={retour["escolarite"]} --deconnexion={accueil}
+   php outils/client_oidc.php --retour={retour["escolarite"]} --deconnexion={accueil} creer {IDENTIFIANT} "{LIBELLE}"
+
+   (Options d'abord : placées après « creer », l'outil ne les lirait pas.)
 
    Puis activer « Connexion des étudiants aux services » (eScolarité, Paramètres → Sécurité).
 
