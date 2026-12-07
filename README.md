@@ -17,6 +17,20 @@ python manage.py migrate
 python manage.py runserver
 ```
 
+## Démo
+
+```bash
+scripts/demo.sh             # base neuve backend/demo.sqlite3 + données de démo, puis http://127.0.0.1:8000
+scripts/demo.sh --garder    # relance sur la base de démo existante
+HOTE=0.0.0.0 scripts/demo.sh   # ouverte au réseau local (téléphone, autre poste)
+```
+
+Comptes locaux (`/comptes/connexion/locale/`, mot de passe `demo-uddm`) : `local:admin`, `local:biblio`,
+`local:etudiant`, `local:etudiant2` (prêt en retard), `local:enseignant`. Les données viennent de `python manage.py donnees_demo`
+(`apps/common/management/commands/`), qui refuse la production et un catalogue déjà rempli ; la base de
+développement n'est jamais touchée. L'app mobile de démonstration se lance à part : `cd mobile_module/example && flutter run`
+(mode factice, sans serveur).
+
 ## Tests
 
 ```bash

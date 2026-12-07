@@ -8,3 +8,4 @@ backend/staticfiles/
 .superpowers/
 backend/fichiers_proteges/
 .playwright-mcp/
+backend/demo_fichiers/
