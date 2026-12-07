@@ -258,7 +258,7 @@ PyMySQL — version épinglée, voir le commentaire de `base.py`).
   et reçoit la route du paquet. L'hôte la laisse passer avant toute garde. `HoteBibliotheque.ouvrirConnexion(courtier, defi)` :
   l'app étudiante passe par `get_web_login_link` (`suite=bibliotheque_mobile`, `code_challenge`, lot 21 de l'eScolarité),
   sans second mot de passe.
-- Jetons sous les clés `bibliotheque_uddm.*`, dans le `FlutterSecureStorage` **de l'hôte et avec ses options** (`HoteBibliotheque.stockage` : deux modes Android mêlés migrent les clés) ; `deconnecterBibliotheque(hote)` à la déconnexion de l'hôte ; rafraîchissement unique sur 401 (`QueuedInterceptor`) ;
+- Jetons sous les clés `bibliotheque_uddm.*`, dans le `FlutterSecureStorage` **de l'hôte et avec ses options** (`HoteBibliotheque.stockage` : deux modes Android mêlés migrent les clés) ; `deconnecterBibliotheque(hote)` à la déconnexion de l'hôte, **avant** d'effacer les clés `bibliotheque_uddm.*` (le jeton y est lu pour être révoqué) ; rafraîchissement unique sur 401 (`QueuedInterceptor`) ;
   vérificateur PKCE stocké avec son heure (10 min) car Android peut tuer l'app pendant la connexion.
 - **Démarrage à froid et téléphone partagé** : `BibliothequeScope(identite: matricule de l'hôte)` déconnecte un lecteur
   d'un autre matricule (`autre_lecteur`) ; le lien de retour remplace la pile de l'hôte, qui la rebâtit dans

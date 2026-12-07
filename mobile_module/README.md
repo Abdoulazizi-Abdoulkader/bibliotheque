@@ -69,6 +69,8 @@ MaterialApp.router(
   courtier. Passer l'instance de l'hôte (SysUDDM, en mode par défaut, peut l'omettre).
 - **Déconnexion de l'app** : appeler `await deconnecterBibliotheque(hote)` dans la déconnexion de l'hôte. Sinon, sur un
   téléphone partagé, le lecteur suivant hériterait du compte bibliothèque (prêts, réservations) du précédent.
+  Ne pas effacer les clés `bibliotheque_uddm.*` avant cet appel (un `deleteAll()` de l'hôte, par exemple) : le paquet
+  y lit le jeton qu'il met en liste noire sur le serveur, puis les efface lui-même.
 - **`identite`** (de `BibliothequeScope`) : le matricule du compte connecté dans l'hôte, `null` tant que personne ne
   l'est et en mode factice. Un lecteur de la bibliothèque d'un autre matricule (casse et espaces ignorés) est
   déconnecté, avec le message « La bibliothèque était ouverte sous un autre compte… ». Cela couvre ce que
