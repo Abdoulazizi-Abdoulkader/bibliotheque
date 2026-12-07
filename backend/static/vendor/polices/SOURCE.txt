@@ -1,0 +1,5 @@
+Literata 5.3.1 et Atkinson Hyperlegible Next 5.3.1, SIL Open Font License 1.1 (OFL-*.txt).
+Source : https://registry.npmjs.org/@fontsource/literata/-/literata-5.3.1.tgz (sha1 314377099355bb7e6ff5d0dd281e2685131a5a1e)
+Source : https://registry.npmjs.org/@fontsource/atkinson-hyperlegible-next/-/atkinson-hyperlegible-next-5.3.1.tgz (sha1 232e19f9c6212d54e55dcae2db52ccbd380b0cfa)
+Fichiers : package/files/<famille>-{latin,latin-ext}-<graisse>-normal.woff2 (Literata 400 et 600, Atkinson 400 et 700), package/LICENSE.
+latin-ext couvre les lettres haoussas (ɓ ɗ ƙ ƴ). Les plages unicode-range de bibliotheque.css viennent de package/unicode.json.

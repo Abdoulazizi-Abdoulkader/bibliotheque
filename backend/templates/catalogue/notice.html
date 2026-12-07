@@ -4,7 +4,9 @@
 {% block contenu %}
 <p><a href="{% url 'catalogue:recherche' %}">← Catalogue</a></p>
 <article class="notice">
+  <div class="notice-entete">
   {% if notice.couverture %}<img class="couverture" src="{{ notice.couverture.url }}" alt="Couverture de {{ notice.titre }}">{% endif %}
+  <div>
   <h1{% attributs_langue notice.langue %}>{{ notice.titre }}</h1>
   {% if notice.sous_titre %}<p class="sous-titre">{{ notice.sous_titre }}</p>{% endif %}
   <dl>
@@ -17,6 +19,8 @@
     {% if notice.cote %}<dt>Cote</dt><dd>{{ notice.cote }}</dd>{% endif %}
     {% with sujets=notice.sujets.all %}{% if sujets %}<dt>Sujets</dt><dd>{% for s in sujets %}<a href="{% url 'catalogue:recherche' %}?q={{ s.libelle|urlencode }}">{{ s.libelle }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endif %}{% endwith %}
   </dl>
+  </div>
+  </div>
   {% if notice.resume %}<h2>Résumé</h2><p>{{ notice.resume|linebreaksbr }}</p>{% endif %}
 
   {% if documents %}
@@ -45,7 +49,7 @@
   <div class="tableau-defilant"><table>
     <thead><tr><th scope="col">Site</th><th scope="col">Exemplaires</th></tr></thead>
     <tbody>
-      {% for d in disponibilite %}<tr><td>{{ d.site.libelle }}</td><td>{{ d.disponibles }} disponible{{ d.disponibles|pluralize }} sur {{ d.total }}</td></tr>{% endfor %}
+      {% for d in disponibilite %}<tr><td>{{ d.site.libelle }}</td><td{% if d.disponibles %} class="etat-dispo"{% endif %}>{{ d.disponibles }} disponible{{ d.disponibles|pluralize }} sur {{ d.total }}</td></tr>{% endfor %}
     </tbody>
   </table></div>
   {% else %}

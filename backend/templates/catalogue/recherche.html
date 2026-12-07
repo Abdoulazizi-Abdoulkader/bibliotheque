@@ -3,8 +3,11 @@
 {% block title %}Catalogue — Bibliothèque numérique{% endblock %}
 {% block contenu %}
 <h1>Catalogue</h1>
-<form method="get" class="recherche">
+<form method="get" class="recherche" role="search">
   <input type="search" name="q" value="{{ q }}" placeholder="Titre, auteur, sujet, ISBN…" aria-label="Rechercher">
+  <button type="submit">Rechercher</button>
+  <fieldset class="filtres">
+  <legend>Affiner</legend>
   <select name="type" aria-label="Type de document">
     <option value="">Tous les types</option>
     {% for code, libelle in types %}<option value="{{ code }}"{% if code == filtres.type_document %} selected{% endif %}>{{ libelle }}</option>{% endfor %}
@@ -17,7 +20,7 @@
   </select>
   <label><input type="checkbox" name="disponible" value="1"{% if filtres.disponible %} checked{% endif %}> Disponible</label>
   <label><input type="checkbox" name="numerique" value="1"{% if filtres.numerique %} checked{% endif %}> Document numérique</label>
-  <button type="submit">Rechercher</button>
+  </fieldset>
 </form>
 
 <p class="compte-resultats">{{ page.paginator.count }} résultat{{ page.paginator.count|pluralize }}{% if not q %} — derniers ouvrages entrés au catalogue{% endif %}</p>

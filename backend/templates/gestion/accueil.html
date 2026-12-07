@@ -2,11 +2,20 @@
 {% block title %}Gestion — Bibliothèque numérique{% endblock %}
 {% block contenu %}
 <h1>Gestion du catalogue</h1>
-<p class="actions">
-  <a class="bouton" href="{% url 'gestion:notice_nouvelle' %}">Nouvelle notice</a>
-  <a href="{% url 'gestion:import' %}">Importer depuis Excel</a> · <a href="{% url 'gestion:export' %}">Export UNIMARC</a> · <a href="{% url 'gestion:recolements' %}">Récolement</a> · <a href="{% url 'acquisitions_gestion:liste' %}">Suggestions d'achat</a> · <a href="{% url 'periodiques:liste' %}">Périodiques</a> · <a href="{% url 'statistiques:tableau' %}">Statistiques</a> · <a href="{% url 'depots_gestion:liste' %}">Dépôts à traiter ({{ depots_a_traiter }})</a>
-  {% if droits.admin_bu %}<a href="{% url 'gestion:sites' %}">Sites</a> · <a href="{% url 'circulation:fermetures' %}">Jours de fermeture</a> · <a href="{% url 'comptes:habilitations' %}">Droits du personnel</a>{% endif %}
-</p>
+<p class="actions"><a class="bouton" href="{% url 'gestion:notice_nouvelle' %}">Nouvelle notice</a></p>
+<h2>Outils</h2>
+<ul class="outils">
+  <li><a href="{% url 'gestion:import' %}">Importer depuis Excel</a></li>
+  <li><a href="{% url 'gestion:export' %}">Export UNIMARC</a></li>
+  <li><a href="{% url 'gestion:recolements' %}">Récolement</a></li>
+  <li><a href="{% url 'acquisitions_gestion:liste' %}">Suggestions d'achat</a></li>
+  <li><a href="{% url 'periodiques:liste' %}">Périodiques</a></li>
+  <li><a href="{% url 'statistiques:tableau' %}">Statistiques</a></li>
+  <li><a href="{% url 'depots_gestion:liste' %}">Dépôts à traiter ({{ depots_a_traiter }})</a></li>
+  {% if droits.admin_bu %}<li><a href="{% url 'gestion:sites' %}">Sites</a></li>
+  <li><a href="{% url 'circulation:fermetures' %}">Jours de fermeture</a></li>
+  <li><a href="{% url 'comptes:habilitations' %}">Droits du personnel</a></li>{% endif %}
+</ul>
 <h2>Dernières notices saisies</h2>
 <ul>
   {% for n in notices %}<li><a href="{% url 'gestion:notice' n.pk %}">{{ n.titre }}</a> <span class="meta">— {{ n.cree_le|date:"d/m/Y H:i" }}</span></li>

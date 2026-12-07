@@ -27,7 +27,9 @@ def regles() -> dict[str, dict[str, str]]:
 
 
 def couleur(selecteur: str, propriete: str) -> str:
-    valeur = regles()[selecteur][propriete]
+    """Couleur hexadécimale d'une déclaration ; un var(--x) est lu dans :root."""
+    toutes = regles()
+    valeur = re.sub(r"var\((--[\w-]+)\)", lambda m: toutes[":root"][m.group(1)], toutes[selecteur][propriete])
     m = HEX.search(valeur)
     assert m, f"{selecteur} {{ {propriete} }} sans couleur hexadécimale : {valeur}"
     h = m.group(1)
@@ -67,6 +69,18 @@ class StylesTests(SimpleTestCase):
             "en-tête": (couleur(".entete a", "color"), couleur(".entete", "background")),
             "bouton": (couleur(".bouton", "color"), couleur(".bouton", "background")),
             "astérisque": (couleur(".requis > label::after", "color"), BLANC),
+            "lien": (couleur("a", "color"), BLANC),
+            "lien sur papier": (couleur("a", "color"), couleur(".filtres", "background")),
+            "texte sur papier": (texte, couleur(".notice dl", "background")),
+            "méta sur papier": (couleur(".meta", "color"), couleur(".notice dl", "background")),
+            "titres": (couleur("h1", "color"), BLANC),
+            "titres sur papier": (couleur("thead th", "color"), couleur("thead th", "background")),
+            "université sous la marque": (couleur(".marque-univ", "color"), couleur(".entete", "background")),
+            "nom du lecteur dans l'en-tête": (couleur(".utilisateur", "color"), couleur(".entete", "background")),
+            "disponible": (couleur(".etat-dispo", "color"), BLANC),
+            "raison sur avertissement": (couleur(".documents .raison", "color"), couleur(".evidence", "background")),
+            "bouton survolé": (couleur("button", "color"), couleur("button:hover", "background")),
+            "champ": (couleur("textarea", "color"), BLANC),
         }
         for nom, (avant, fond) in paires.items():
             with self.subTest(nom):
@@ -85,6 +99,12 @@ class StylesTests(SimpleTestCase):
         self.assertTrue(largeur and int(largeur.group(1)) >= 2, contour)
         self.assertGreaterEqual(contraste(couleur(":focus-visible", "outline"), BLANC), 3)
         self.assertGreaterEqual(contraste(couleur(".entete :focus-visible", "outline-color"), couleur(".entete", "background")), 3)
+        self.assertGreaterEqual(contraste(couleur(":focus-visible", "outline"), couleur(".filtres", "background")), 3)
+
+    def test_bords_des_champs(self):
+        # RGAA 3.3 : le contour d'un champ se distingue du fond (3:1).
+        self.assertGreaterEqual(contraste(couleur("textarea", "border"), BLANC), 3)
+        self.assertGreaterEqual(contraste(couleur("button", "background"), BLANC), 3)
 
     def test_affichage_etroit(self):
         r = regles()
