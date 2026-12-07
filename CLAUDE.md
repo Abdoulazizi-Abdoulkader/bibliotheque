@@ -268,3 +268,9 @@ PyMySQL — version épinglée, voir le commentaire de `base.py`).
 - Tests d'écran : `test/support/hote_double.dart` (`HoteTest.app_`, `verifierAccessibilite` = cibles tactiles, libellés,
   contraste, **avant** tout défilement) ; doubles hors du motif `*_test.dart`.
 
+## Déploiement (o2switch, lot 8)
+
+- Guide : `docs/deploiement-o2switch.md` (testé : chaque `manage.py <commande>` existe, chaque `NOM=` est dans `backend/.env.prod.example`, crons). Archive : `deploy/o2switch/faire_archive.sh` (liste blanche, refuse `.env`, SQLite, données) ; `sauvegarde.sh` / `restauration.sh --oui`.
+- `settings/prod.py` exige `SITE_URL` en `https://` (CSRF et toutes les adresses absolues par `apps.common.adresses.absolue`, jamais `build_absolute_uri`), `PROTEGE_ROOT` et `MEDIA_ROOT` **hors du code**. Une variable lue par `config("X")` doit figurer dans `.env.prod.example` (`tests_production`).
+- Couvertures servies par l'application (`common.views.couverture`, images seulement) ; aucun alias web vers les données.
+- `manage.py clients_oidc` imprime les déclarations chez l'eScolarité et l'ENT depuis `SITE_URL` ; `manage.py controle_deploiement [--sans-reseau]` après chaque mise en ligne.
