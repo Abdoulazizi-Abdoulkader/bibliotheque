@@ -11,8 +11,11 @@ BACKEND = Path(__file__).resolve().parents[2]
 
 
 def verifier_prod(**variables) -> subprocess.CompletedProcess:
-    env = {k: v for k, v in os.environ.items() if k not in ("PROTEGE_ROOT", "DJANGO_SETTINGS_MODULE")}
-    env.update({"DJANGO_ENV": "prod", "SECRET_KEY": "x" * 60, "ALLOWED_HOSTS": "bibliotheque.uddm.edu.ne"}, **variables)
+    env = {k: v for k, v in os.environ.items() if k not in ("PROTEGE_ROOT", "MEDIA_ROOT", "DJANGO_SETTINGS_MODULE")}
+    # Lot 8 : SITE_URL et MEDIA_ROOT (hors du code) sont aussi obligatoires en production.
+    env.update({"DJANGO_ENV": "prod", "SECRET_KEY": "x" * 60, "ALLOWED_HOSTS": "bibliotheque.uddm.edu.ne",
+                "SITE_URL": "https://bibliotheque.uddm.edu.ne", "MEDIA_ROOT": "/home/uddm/couvertures_bibliotheque"},
+               **variables)
     return subprocess.run(
         [sys.executable, "manage.py", "check"], cwd=BACKEND, env=env, capture_output=True, text=True, timeout=60
     )
