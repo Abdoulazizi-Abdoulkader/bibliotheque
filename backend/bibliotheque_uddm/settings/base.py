@@ -9,6 +9,9 @@ BASE_DIR = Path(__file__).resolve().parent.parent.parent
 SECRET_KEY = config("SECRET_KEY", default="")
 DEBUG = False
 ALLOWED_HOSTS = config("ALLOWED_HOSTS", default="", cast=lambda v: [h.strip() for h in v.split(",") if h.strip()])
+# Adresse publique de la bibliothèque (lot 8) : fait foi pour les adresses absolues (retour OIDC, API, OAI).
+# Vide en développement : l'adresse de la requête est prise.
+SITE_URL = config("SITE_URL", default="").rstrip("/")
 
 INSTALLED_APPS = [
     "django.forms",  # gabarits de formulaire par défaut, surchargés dans templates/django/forms/

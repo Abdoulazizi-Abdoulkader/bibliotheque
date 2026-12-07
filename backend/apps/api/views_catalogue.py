@@ -23,6 +23,7 @@ from apps.catalogue.selectors import peut_lire, ressources_listees
 from apps.catalogue.services import compter_consultation
 from apps.catalogue.views_lecture import servir_fichier
 from apps.circulation.selectors import etat_reservation
+from apps.common.adresses import absolue
 
 from . import serializers
 
@@ -86,7 +87,7 @@ def acces(request, pk):
     )
     return Response({
         "nature": ressource.nature,
-        "url": request.build_absolute_uri(reverse("api:fichier", args=[jeton])),
+        "url": absolue(request, reverse("api:fichier", args=[jeton])),
         "expire_dans": DUREE_ADRESSE,
         "telechargeable": ressource.mode == ModeAcces.TELECHARGEABLE,
     })

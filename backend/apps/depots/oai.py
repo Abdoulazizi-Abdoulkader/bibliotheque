@@ -15,6 +15,8 @@ from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 
+from apps.common.adresses import absolue
+
 from . import dublin_core
 from .models import Depot, StatutDepot, TypeDepot
 
@@ -102,7 +104,7 @@ def _instant(jour: date) -> datetime:
 
 
 def _base_url(request) -> str:
-    return request.build_absolute_uri("/")
+    return absolue(request, "/")
 
 
 # ─── Verbes ─────────────────────────────────────────────────────────────────
@@ -110,7 +112,7 @@ def _base_url(request) -> str:
 def _identify(racine, request, args):
     i = _sous(racine, "Identify")
     _sous(i, "repositoryName", "Bibliothèque numérique de l'UDDM — mémoires et thèses")
-    _sous(i, "baseURL", request.build_absolute_uri(request.path))
+    _sous(i, "baseURL", absolue(request, request.path))
     _sous(i, "protocolVersion", "2.0")
     _sous(i, "adminEmail", settings.OAI_EMAIL_ADMIN)
     premier = _depots().order_by("modifie_le").values_list("modifie_le", flat=True).first()
@@ -244,7 +246,7 @@ def _lire_arguments(donnees) -> dict:
 def point_d_acces(request):
     racine = ET.Element(_q("OAI-PMH"), {_q("schemaLocation", XSI): f"{OAI} http://www.openarchives.org/OAI/2.0/OAI-PMH.xsd"})
     _sous(racine, "responseDate", f"{timezone.now().astimezone(tz.utc):%Y-%m-%dT%H:%M:%SZ}")
-    requete = _sous(racine, "request", request.build_absolute_uri(request.path))
+    requete = _sous(racine, "request", absolue(request, request.path))
     donnees = request.POST if request.method == "POST" else request.GET
     try:
         args = _lire_arguments(donnees)

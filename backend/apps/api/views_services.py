@@ -8,6 +8,7 @@ from rest_framework.decorators import api_view, authentication_classes, permissi
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
+from apps.common.adresses import absolue
 from apps.depots import doublons as recherche_doublons
 
 REQUETE_MAX = 500
@@ -38,5 +39,5 @@ def doublons(request):
     resultats = recherche_doublons.chercher(q)
     for r in resultats:
         if r["url"]:
-            r["url"] = request.build_absolute_uri(r["url"])
+            r["url"] = absolue(request, r["url"])
     return Response({"resultats": resultats})

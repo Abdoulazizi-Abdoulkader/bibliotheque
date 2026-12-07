@@ -10,6 +10,7 @@ from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
+from apps.common.adresses import absolue
 from apps.common.journal import journaliser
 from apps.common.services import ServiceError
 
@@ -53,7 +54,7 @@ def connexion(request):
 
 
 def retour_oidc_url(request, fournisseur) -> str:
-    return request.build_absolute_uri(reverse("comptes:oidc_retour", args=[fournisseur]))
+    return absolue(request, reverse("comptes:oidc_retour", args=[fournisseur]))
 
 
 def oidc_debut(request, fournisseur):
@@ -132,7 +133,7 @@ def deconnexion(request):
     logout(request)
     accueil = reverse("accueil")
     if fournisseur in (Fournisseur.ESCOLARITE, Fournisseur.ENT):
-        fin = oidc.url_fin_de_session(fournisseur, request.build_absolute_uri(accueil))
+        fin = oidc.url_fin_de_session(fournisseur, absolue(request, accueil))
         if fin:
             return redirect(fin)
         messages.warning(

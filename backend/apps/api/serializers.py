@@ -5,6 +5,7 @@ from django.utils import timezone
 
 from apps.catalogue.models import HORS_FONDS, RessourceNumerique, StatutExemplaire
 from apps.circulation.services import rang_dans_la_file
+from apps.common.adresses import absolue
 
 
 def annoter(notices):
@@ -29,7 +30,7 @@ def notice_resume(n, request) -> dict:
         "annee": n.annee,
         "type_document": n.type_document,
         "type_libelle": n.get_type_document_display(),
-        "couverture": request.build_absolute_uri(n.couverture.url) if n.couverture else None,
+        "couverture": absolue(request, n.couverture.url) if n.couverture else None,
         "exemplaires_disponibles": n.nb_disponibles,
         "exemplaires": n.nb_exemplaires,
         "numerique": n.a_numerique,
